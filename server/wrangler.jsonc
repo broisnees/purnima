@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "thithi",
+  "main": "worker/index.ts",
+  "account_id": "16b2c363a412bfaaec2a5a2572964728",
+  "compatibility_date": "2026-12-17",
+  // node:crypto (hashes, random tokens), node:dns for unfurl, and process.env.
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "build": { "command": "bun scripts/build-assets.ts" },
+  "assets": { "directory": "./dist" },
+  "durable_objects": {
+    "bindings": [{ "name": "THITHI", "class_name": "Thithi" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Thithi"] }],
+  "vars": {
+    "THITHI_PUBLIC_URL": "https://thithi.jotko.workers.dev"
+  },
+  "observability": { "enabled": true }
+}

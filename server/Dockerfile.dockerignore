@@ -1,0 +1,6 @@
+# BuildKit reads this for server/Dockerfile. The context is the repo root; send only what the image needs.
+*
+!shared
+!src/lib
+!server/package.json
+!server/src
