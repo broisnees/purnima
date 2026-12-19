@@ -1,0 +1,15 @@
+{
+  "$comment": "The core calendar every app follows. Change it with a reviewed commit, then restart the server. Dates are \"bs:YYYY-MM-DD\" or \"ad:YYYY-MM-DD\". bsYears corrects or extends month lengths, tithis corrects a computed tithi (0 to 29), events are national days. An event with \"hides\" replaces a computed festival (see GET /v1/festival-keys). Check with: bun run core:check",
+  "bsYears": {},
+  "tithis": {},
+  "events": [
+    {
+      "id": "national-childrens-day",
+      "title": "National Children's Day",
+      "titleNe": "राष्ट्रिय बाल दिवस",
+      "start": "bs:2083-05-29",
+      "icon": "heart",
+      "repeat": "yearly-bs"
+    }
+  ]
+}
