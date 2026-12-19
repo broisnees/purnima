@@ -1,0 +1,374 @@
+/**
+ * The month as a day-by-day agenda: a header row per day with both dates and the tithi, then one
+ * row per event, holiday and reminder in full. Every row type has a fixed shape (no child count
+ * that depends on the data), so binding a recycled cell only swaps strings and colours instead of
+ * creating native views. Rows are prepared once per month or data change.
+ */
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { List, ListDataSource, View, type ListItem, type ListRenderers } from 'nitro-ui-renderer'
+import { tithiName } from '../lib/astro'
+import { dayToAd, dayToBs } from '../lib/bs'
+import type { Festival } from '../lib/festivals'
+import { adLabel, bsLabel, formatTime } from '../lib/format'
+import { WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
+import type { MonthModel } from '../lib/month'
+import { eventsForYear } from '../lib/remote'
+import type { AgendaItem } from '../state/agenda'
+import { isDone } from '../state/routines'
+import { useSettings, type TimelinePrefs } from '../state/settings'
+import { useTabReselect } from '../state/tabs'
+import { orgProfile } from '../state/sync'
+import { eventTone } from '../ui/CalendarBits'
+import { festivalIcon } from '../lib/festivalIcons'
+import { canExplain, explain } from '../ui/ExplainSheet'
+import { Icon, type IconName } from '../ui/Icon'
+import { Pressable } from '../ui/Pressable'
+import { T } from '../ui/T'
+import { DARK, LIGHT, useTheme } from '../ui/theme'
+
+interface Line {
+  readonly f?: Festival
+  readonly text: string
+  readonly sub: string
+  readonly color: string
+  readonly icon: IconName
+}
+
+interface Item {
+  readonly id: string
+  readonly text: string
+  readonly routine: boolean
+  readonly done: boolean
+}
+
+/** The Timeline preferences a row needs to draw itself, plus a key that changes with any of them. */
+interface Look {
+  readonly right: boolean
+  readonly compact: boolean
+  readonly tile: boolean
+  readonly large: boolean
+  readonly dark: boolean
+  readonly key: string
+}
+
+interface DayData {
+  readonly day: number
+  readonly num: string
+  readonly title: string
+  readonly sub: string
+  readonly red: boolean
+  readonly today: boolean
+  readonly selected: boolean
+  /** Before today, drawn faded. */
+  readonly past: boolean
+  readonly look: Look
+  /** Preview rows ignore taps. */
+  readonly inert: boolean
+  /** Changes whenever anything above does; the list compares only this. */
+  readonly sig: string
+}
+
+// `day` has a second line; `day1` is the same row when every second-line detail is turned off,
+// so each type keeps a fixed shape.
+type Rows = {
+  day: DayData
+  day1: DayData
+  event: { readonly day: number; readonly f?: Festival; readonly text: string; readonly icon: IconName; readonly color: string; readonly last: boolean; readonly past: boolean; readonly look: Look; readonly inert: boolean; readonly sig: string }
+  item: { readonly day: number; readonly id: string; readonly text: string; readonly routine: boolean; readonly done: boolean; readonly last: boolean; readonly past: boolean; readonly look: Look; readonly inert: boolean; readonly sig: string }
+}
+
+/** Row callbacks for the recycled cells, set by the mounted timeline. */
+const actions = {
+  pick: (_day: number) => {},
+  open: (_id: string, _routine: boolean) => {},
+  lang: 'en' as Lang,
+  long: (_day: number) => {},
+}
+
+const renderers: ListRenderers<Rows> = {
+  day: ({ item }) => <DayRow {...item.data} two />,
+  day1: ({ item }) => <DayRow {...item.data} two={false} />,
+  event: ({ item }) => <EventRow {...item.data} />,
+  item: ({ item }) => <ItemRow {...item.data} />,
+}
+
+function createSource() {
+  return new ListDataSource<Rows>({
+    isContentEqualByType: {
+      day: (a, b) => a.data.sig === b.data.sig,
+      day1: (a, b) => a.data.sig === b.data.sig,
+      event: (a, b) => a.data.sig === b.data.sig,
+      item: (a, b) => a.data.sig === b.data.sig,
+    },
+  })
+}
+
+function sourceName(f: Festival): string | undefined {
+  return f.source !== undefined && f.source !== 'core' ? orgProfile(f.source)?.name : undefined
+}
+
+export interface BuildInput {
+  model: MonthModel
+  /** Only days in this range (inclusive); the whole month when omitted. */
+  from?: number
+  to?: number
+  today: number
+  selected: number
+  lang: Lang
+  primary: 'bs' | 'ad'
+  weekend: number
+  agendaDays: ReadonlyMap<number, readonly AgendaItem[]>
+  dataKey: string
+  prefs: TimelinePrefs
+  dark: boolean
+  inert?: boolean
+  /** Draw days before today faded. */
+  fadePast?: boolean
+}
+
+/** Every row of the timeline for a month (or a slice of it), shaped by the Timeline preferences. */
+export function buildRows(input: BuildInput): ListItem<Rows>[] {
+  const { model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs: p, dark } = input
+  const inert = input.inert === true
+  const from = Math.max(model.first, input.from ?? model.first)
+  const to = Math.min(model.last, input.to ?? model.last)
+  const theme = dark ? DARK : LIGHT
+  const look: Look = {
+    right: p.side === 'right', compact: p.density === 'compact', tile: p.tile, large: p.large, dark,
+    key: `${p.side}${p.density}${p.tile}${p.large}${dark}`,
+  }
+  // Every event in range grouped by day, from at most two cached years.
+  const byDay = new Map<number, Festival[]>()
+  if (p.festivals || p.orgs) {
+    for (let y = dayToAd(from).y; y <= dayToAd(to).y; y++) {
+      for (const f of eventsForYear(y)) {
+        if (f.day < from || f.day > to) continue
+        const org = f.source !== undefined && f.source !== 'core'
+        if (org ? !p.orgs : !p.festivals) continue
+        const list = byDay.get(f.day)
+        if (list === undefined) byDay.set(f.day, [f])
+        else list.push(f)
+      }
+    }
+  }
+  const out: ListItem<Rows>[] = []
+  const base = `${model.key}|${dataKey}|${lang}|${look.key}|${p.other}${p.tithi}${p.paksha}`
+  for (const c of model.cells) {
+    if (!c.inMonth || c.day < from || c.day > to) continue
+    const day = c.day
+    const fs = (byDay.get(day) ?? []).sort((a, b) => Number(b.holiday) - Number(a.holiday))
+    const events = fs.map<Line>((f) => {
+      const org = sourceName(f)
+      const sub = [f.holiday ? tr('holiday', lang) : '', org ?? '', f.note ?? ''].filter((x) => x !== '').join(' · ')
+      return { f, text: lang === 'ne' ? f.ne : f.en, sub, color: eventTone(f, theme).fg, icon: festivalIcon(f) }
+    })
+    const its = p.items
+      ? (agendaDays.get(day) ?? []).map<Item>((a) => ({
+        id: a.id,
+        text: a.timed ? `${formatTime(a.at, lang)} · ${a.title}` : a.title,
+        routine: a.kind === 'routine',
+        done: a.kind === 'routine' && isDone(a.id, day),
+      }))
+      : []
+    const isToday = day === today
+    const isSel = day === selected
+    const past = input.fadePast === true && day < today
+    if (p.busyOnly && !isToday && !isSel && events.length === 0 && its.length === 0) continue
+    const wd = (((day + 4) % 7) + 7) % 7
+    const bs = dayToBs(day)
+    const other = !p.other ? '' : primary === 'bs' ? adLabel(day, lang, true) : bs !== null ? bsLabel(day, lang, true) : ''
+    const sub = [
+      other,
+      p.tithi ? tithiName(c.tithi, lang === 'ne') : '',
+      p.paksha ? tr(c.tithi < 15 ? 'shukla' : 'krishna', lang) : '',
+    ].filter((x) => x !== '').join(' · ')
+    out.push({
+      type: sub === '' ? 'day1' : 'day',
+      key: String(day),
+      data: {
+        day,
+        num: digits(c.num, lang),
+        title: `${WEEKDAYS_SHORT[lang][wd]!} · ${primary === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true)}`,
+        sub,
+        red: (weekend & (1 << wd)) !== 0 || c.holiday,
+        today: isToday,
+        selected: isSel,
+        past,
+        look,
+        inert,
+        sig: `${base}|${sub}|${isToday}|${isSel}|${past}`,
+      },
+    })
+    const rows = events.length + its.length
+    events.forEach((e, i) => {
+      const text = e.sub !== '' ? `${e.text}  ·  ${e.sub}` : e.text
+      const last = i === rows - 1
+      out.push({ type: 'event', key: `${day}:e${i}`, data: { day, f: e.f, text, icon: e.icon, color: e.color, last, past, look, inert, sig: `${base}|${text}|${e.icon}|${e.color}|${last}|${past}` } })
+    })
+    its.forEach((it, i) => {
+      const last = events.length + i === rows - 1
+      out.push({ type: 'item', key: `${day}:${it.id}`, data: { day, id: it.id, text: it.text, routine: it.routine, done: it.done, last, past, look, inert, sig: `${base}|${it.text}|${it.done}|${last}|${past}` } })
+    })
+  }
+  return out
+}
+
+/** A few real days drawn exactly as the Timeline draws them, for the settings page. */
+export function TimelinePreview(input: BuildInput) {
+  const rows = buildRows({ ...input, inert: true })
+  return (
+    <View>
+      {rows.map((r) => {
+        switch (r.type) {
+          case 'day': return <DayRow key={r.key} {...r.data} two />
+          case 'day1': return <DayRow key={r.key} {...r.data} two={false} />
+          case 'event': return <EventRow key={r.key} {...r.data} />
+          case 'item': return <ItemRow key={r.key} {...r.data} />
+        }
+      })}
+    </View>
+  )
+}
+
+export function Timeline({
+  model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs, onPick, onOpen, onLong,
+}: {
+  model: MonthModel
+  today: number
+  selected: number
+  lang: Lang
+  primary: 'bs' | 'ad'
+  weekend: number
+  agendaDays: ReadonlyMap<number, readonly AgendaItem[]>
+  /** Changes when reminders, routines or synced calendars change. */
+  dataKey: string
+  prefs: TimelinePrefs
+  onPick: (day: number) => void
+  onOpen: (id: string, routine: boolean) => void
+  onLong?: (day: number) => void
+}) {
+  const t = useTheme()
+  const { fadePast } = useSettings()
+  actions.pick = onPick
+  actions.open = onOpen
+  actions.lang = lang
+  actions.long = onLong ?? (() => {})
+
+  const items = useMemo(
+    () => buildRows({ model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs, dark: t.dark, fadePast }),
+    [model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs, t.dark, fadePast],
+  )
+  const [source] = useState(() => {
+    const s = createSource()
+    s.replaceData(items)
+    return s
+  })
+  const firstSync = useRef(true)
+  useEffect(() => {
+    if (firstSync.current) {
+      firstSync.current = false
+      return
+    }
+    source.replaceData(items)
+  }, [source, items])
+
+  // Land on the selected day (today when the screen opens, or a search result), else the 1st. Only
+  // when the month changes: tapping a day selects it in place and never scrolls the list.
+  const inMonth = (d: number) => d >= model.first && d <= model.last
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const opening = useMemo(() => (inMonth(selected) ? selected : inMonth(today) ? today : model.first), [model.key])
+  // Tapping the Calendar tab again puts the list back where it opens: today at the top (or the 1st),
+  // without changing the month or the selection. The list re-anchors only when the anchor changes,
+  // so the alignment flips by a hair to ask again.
+  const [reset, setReset] = useState<{ day: number; n: number } | null>(null)
+  useEffect(() => setReset(null), [model.key])
+  useTabReselect('calendar', () => setReset((r) => ({ day: inMonth(today) ? today : model.first, n: (r?.n ?? 0) + 1 })))
+  const anchor = reset?.day ?? opening
+  return (
+    <List
+      dataSource={source}
+      renderers={renderers}
+      anchorItem={{ type: 'day', key: String(anchor), alignment: reset !== null && reset.n % 2 === 1 ? 0.000001 : 0 }}
+      estimatedItemSize={prefs.density === 'compact' ? 40 : 52}
+      layout={{ flex: 1 }}
+      contentPadding={{ top: 8, bottom: 32 }}
+      showsVerticalScrollIndicator={false}
+    />
+  )
+}
+
+// Fixed shapes. DayRow: 5 native views (4 for day1). EventRow: 3 (its festival icon). ItemRow: 2
+// (the marker is the text's own leading glyph, not a separate view). No row has a fixed height, so larger text grows
+// the row instead of clipping; every row is at least 44 pt tall to tap.
+
+/** Width of the date tile and the indent that lines event rows up with the day's text. */
+function metrics(look: Look) {
+  const tile = look.large ? 52 : look.compact ? 36 : 44
+  return { tile, indent: 12 + 10 + tile + 14 }
+}
+
+function DayRow({ day, num, title, sub, red, today, selected, past, look, inert, two }: DayData & { two: boolean }) {
+  const t = look.dark ? DARK : LIGHT
+  const { tile } = metrics(look)
+  const filled = today || look.tile
+  return (
+    <Pressable
+      onPress={() => { if (!inert) actions.pick(day) }}
+      onLongPress={() => { if (!inert) actions.long(day) }}
+      pressScale={1}
+      layout={{
+        flexDirection: look.right ? 'row-reverse' : 'row', alignItems: 'center', gap: 14, minHeight: 44,
+        marginHorizontal: 12, marginTop: look.compact ? 4 : 10, paddingHorizontal: 10, paddingVertical: look.compact ? 4 : 8,
+      }}
+      style={{ background: today ? t.primarySoft : selected ? t.selected : undefined, cornerRadius: look.compact ? 12 : 16, opacity: past && !selected ? 0.45 : 1 }}
+    >
+      <View
+        layout={{ minWidth: tile, minHeight: tile, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' }}
+        style={{ background: today ? t.primary : filled ? t.groupedCard : undefined, cornerRadius: look.compact ? 10 : 12 }}
+      >
+        <T size={look.large ? 24 : look.compact ? 17 : 20} weight="bold" color={today ? t.onPrimary : red ? t.holiday : t.foreground} numberOfLines={1} iosRenderer="core-text">{num}</T>
+      </View>
+      <View layout={{ flex: 1, gap: 2 }}>
+        <T size={look.large ? 'headline' : 'body'} weight="semibold" color={red && !today ? t.holiday : t.foreground} numberOfLines={1} iosRenderer="core-text">{title}</T>
+        {two && <T size={look.large ? 'body' : 'sm'} color={t.secondary} numberOfLines={look.large ? 2 : 1} iosRenderer="core-text">{sub}</T>}
+      </View>
+    </Pressable>
+  )
+}
+
+function lineLayout(look: Look, last: boolean) {
+  const { indent } = metrics(look)
+  return {
+    marginLeft: look.right ? 22 : indent,
+    marginRight: look.right ? indent : 16,
+    minHeight: 32,
+    justifyContent: 'center' as const,
+    paddingTop: look.compact ? 2 : 4,
+    paddingBottom: last ? (look.compact ? 2 : 4) : 0,
+  }
+}
+
+function EventRow({ day, f, text, icon, color, last, past, look, inert }: Rows['event']) {
+  return (
+    <Pressable onPress={() => {
+      if (inert) return
+      // A festival explains itself; anything else selects its day.
+      if (f !== undefined && canExplain({ kind: 'festival', f })) explain({ kind: 'festival', f }, actions.lang)
+      else actions.pick(day)
+    }} pressScale={0.98}
+      layout={{ ...lineLayout(look, last), flexDirection: 'row', alignItems: 'center', gap: 8 }} style={{ opacity: past ? 0.45 : 1 }}>
+      <Icon name={icon} size={look.large ? 20 : 17} color={color} />
+      <T size={look.large ? 'headline' : 'body'} weight="medium" color={color} layout={{ flex: 1 }}>{text}</T>
+    </Pressable>
+  )
+}
+
+function ItemRow({ id, text, routine, done, last, past, look, inert }: Rows['item']) {
+  const t = look.dark ? DARK : LIGHT
+  return (
+    <Pressable onPress={() => { if (!inert) actions.open(id, routine) }} pressScale={1} layout={lineLayout(look, last)} style={{ opacity: past ? 0.45 : 1 }}>
+      <T size={look.large ? 'headline' : 'body'} color={done ? t.secondary : t.foreground}>{`${routine ? (done ? '☑' : '□') : '○'}  ${text}`}</T>
+    </Pressable>
+  )
+}
