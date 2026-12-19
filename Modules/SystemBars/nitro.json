@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "systembars"
+  ],
+  "apple": {
+    "moduleName": "SystemBars"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "systembars"
+    ],
+    "cxxLibName": "SystemBars"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
