@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "pickers"
+  ],
+  "apple": {
+    "moduleName": "Pickers"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "pickers"
+    ],
+    "cxxLibName": "Pickers"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
