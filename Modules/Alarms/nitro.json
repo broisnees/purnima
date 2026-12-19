@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "alarms"
+  ],
+  "apple": {
+    "moduleName": "Alarms"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "alarms"
+    ],
+    "cxxLibName": "Alarms"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
