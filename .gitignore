@@ -1,0 +1,17 @@
+node_modules/
+.nitro/
+.DS_Store
+*.tsbuildinfo
+**/xcuserdata/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/**/build/
+android/**/.cxx/
+.moons/
+
+# Local-only data: build leftovers, the dev database and agent logs
+/data/
+server/data/
+.claude/phobos-*
+server/.claude/
