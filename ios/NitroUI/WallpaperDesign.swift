@@ -1,0 +1,1 @@
+../../Modules/AppIcons/ios/WallpaperDesign.swift
