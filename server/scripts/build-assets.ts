@@ -1,0 +1,31 @@
+/**
+ * Builds dist/, the static assets the Cloudflare Worker serves without waking the Durable Object:
+ * the dashboard page at /admin, its bs.js bundle and the event icons. Runs before `wrangler deploy`.
+ */
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { ADMIN_PAGE_HEADERS } from '../src/http'
+
+const root = new URL('..', import.meta.url).pathname
+const dist = `${root}dist`
+
+rmSync(dist, { recursive: true, force: true })
+mkdirSync(`${dist}/admin`, { recursive: true })
+
+// auto-trailing-slash serves dist/admin.html at /admin.
+cpSync(`${root}src/admin.html`, `${dist}/admin.html`)
+cpSync(`${root}../src/assets/icons`, `${dist}/admin/icons`, { recursive: true })
+
+const r = await Bun.build({ entrypoints: [`${root}src/admin-entry.ts`], format: 'esm', target: 'browser', minify: true })
+if (!r.success) throw new Error(r.logs.map(String).join('\n'))
+writeFileSync(`${dist}/admin/bs.js`, await r.outputs[0]!.text())
+
+const rule = (path: string, h: Record<string, string>) => `${path}\n${Object.entries(h).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n`
+writeFileSync(
+  `${dist}/_headers`,
+  [
+    rule('/admin', ADMIN_PAGE_HEADERS),
+    rule('/admin/bs.js', { 'Cache-Control': 'no-cache' }),
+    rule('/admin/icons/*', { 'Cache-Control': 'public, max-age=86400' }),
+  ].join('\n'),
+)
+console.log(`dist: admin.html, admin/bs.js (${r.outputs[0]!.size} bytes), admin/icons`)
