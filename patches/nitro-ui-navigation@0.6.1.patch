@@ -1,0 +1,26 @@
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+index 2416276c830cd3ce814298512e18e1af3bb6133f..2f6355e617b21dfd74689a82c99a7f42a5bf0a0e 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+@@ -453,7 +453,20 @@ private constructor(
+         null
+       }
+     if (animated && content.isAttachedToWindow)
+-      transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
++    {
++      // App-owned res/anim/nav_enter.xml and nav_exit.xml (a short fade) replace the 500 ms system cross-fade.
++      val res = content.resources
++      val pkg = content.context.packageName
++      val enter = res.getIdentifier("nav_enter", "anim", pkg).takeIf { it != 0 } ?: android.R.anim.fade_in
++      val exit = res.getIdentifier("nav_exit", "anim", pkg).takeIf { it != 0 } ?: android.R.anim.fade_out
++      val hold = res.getIdentifier("nav_hold", "anim", pkg)
++      // One screen always stays opaque: a push fades the new screen in over the old one, a pop fades
++      // the top one out over the screen below. Two half-transparent screens let the window flash through.
++      val pushing = active != null && !active.isAdded
++      if (hold == 0) transaction.setCustomAnimations(enter, exit)
++      else if (pushing) transaction.setCustomAnimations(enter, hold)
++      else transaction.setCustomAnimations(hold, exit)
++    }
+     for (fragment in manager.fragments) {
+       if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
+     }
