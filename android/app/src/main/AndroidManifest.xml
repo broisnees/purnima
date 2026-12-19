@@ -1,0 +1,1718 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- INTERNET is only for downloading followed calendars; notes, reminders and routines never leave the phone. Release builds speak HTTPS only (debug allows cleartext for a local server). -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Coarse only, asked when I turn on local weather; rounded coordinates go to Open-Meteo, nothing else. -->
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+  <application
+    android:label="@string/app_name"
+    android:icon="@mipmap/ic_launcher"
+    android:roundIcon="@mipmap/ic_launcher"
+    android:allowBackup="true"
+    android:theme="@style/NitroUITheme">
+    <activity android:name=".MainActivity" android:theme="@style/Theme.Purnima.Splash" android:enableOnBackInvokedCallback="true" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
+    </activity>
+    <activity-alias android:name=".IconInk" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+        android:exported="true" android:enabled="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconPorcelain" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_porcelain" android:roundIcon="@mipmap/ic_porcelain"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconMidnight" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_midnight" android:roundIcon="@mipmap/ic_midnight"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconOrbit" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_orbit" android:roundIcon="@mipmap/ic_orbit"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconCobalt" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_cobalt" android:roundIcon="@mipmap/ic_cobalt"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconVermilion" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_vermilion" android:roundIcon="@mipmap/ic_vermilion"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconShell" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_shell" android:roundIcon="@mipmap/ic_shell"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDawn" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_dawn" android:roundIcon="@mipmap/ic_dawn"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconLagoon" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_lagoon" android:roundIcon="@mipmap/ic_lagoon"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <!-- The "Today" icon: one alias per Bikram Sambat day, all off until chosen. DayIcon keeps only today's on. -->
+    <activity-alias android:name=".IconDay1" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day1" android:roundIcon="@mipmap/ic_day1"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay2" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day2" android:roundIcon="@mipmap/ic_day2"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay3" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day3" android:roundIcon="@mipmap/ic_day3"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay4" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day4" android:roundIcon="@mipmap/ic_day4"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay5" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day5" android:roundIcon="@mipmap/ic_day5"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay6" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day6" android:roundIcon="@mipmap/ic_day6"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay7" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day7" android:roundIcon="@mipmap/ic_day7"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay8" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day8" android:roundIcon="@mipmap/ic_day8"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay9" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day9" android:roundIcon="@mipmap/ic_day9"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay10" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day10" android:roundIcon="@mipmap/ic_day10"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay11" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day11" android:roundIcon="@mipmap/ic_day11"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay12" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day12" android:roundIcon="@mipmap/ic_day12"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay13" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day13" android:roundIcon="@mipmap/ic_day13"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay14" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day14" android:roundIcon="@mipmap/ic_day14"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay15" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day15" android:roundIcon="@mipmap/ic_day15"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay16" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day16" android:roundIcon="@mipmap/ic_day16"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay17" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day17" android:roundIcon="@mipmap/ic_day17"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay18" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day18" android:roundIcon="@mipmap/ic_day18"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay19" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day19" android:roundIcon="@mipmap/ic_day19"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay20" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day20" android:roundIcon="@mipmap/ic_day20"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay21" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day21" android:roundIcon="@mipmap/ic_day21"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay22" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day22" android:roundIcon="@mipmap/ic_day22"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay23" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day23" android:roundIcon="@mipmap/ic_day23"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay24" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day24" android:roundIcon="@mipmap/ic_day24"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay25" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day25" android:roundIcon="@mipmap/ic_day25"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay26" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day26" android:roundIcon="@mipmap/ic_day26"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay27" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day27" android:roundIcon="@mipmap/ic_day27"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay28" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day28" android:roundIcon="@mipmap/ic_day28"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay29" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day29" android:roundIcon="@mipmap/ic_day29"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay30" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day30" android:roundIcon="@mipmap/ic_day30"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay31" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day31" android:roundIcon="@mipmap/ic_day31"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDay32" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day32" android:roundIcon="@mipmap/ic_day32"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <!-- The Today icon's other styles: English digits (L), Classic serif (S, SL) and Clean (M, ML). -->
+    <activity-alias android:name=".IconDayL1" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_1" android:roundIcon="@mipmap/ic_day_l_1"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL2" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_2" android:roundIcon="@mipmap/ic_day_l_2"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL3" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_3" android:roundIcon="@mipmap/ic_day_l_3"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL4" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_4" android:roundIcon="@mipmap/ic_day_l_4"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL5" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_5" android:roundIcon="@mipmap/ic_day_l_5"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL6" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_6" android:roundIcon="@mipmap/ic_day_l_6"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL7" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_7" android:roundIcon="@mipmap/ic_day_l_7"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL8" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_8" android:roundIcon="@mipmap/ic_day_l_8"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL9" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_9" android:roundIcon="@mipmap/ic_day_l_9"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL10" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_10" android:roundIcon="@mipmap/ic_day_l_10"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL11" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_11" android:roundIcon="@mipmap/ic_day_l_11"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL12" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_12" android:roundIcon="@mipmap/ic_day_l_12"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL13" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_13" android:roundIcon="@mipmap/ic_day_l_13"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL14" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_14" android:roundIcon="@mipmap/ic_day_l_14"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL15" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_15" android:roundIcon="@mipmap/ic_day_l_15"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL16" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_16" android:roundIcon="@mipmap/ic_day_l_16"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL17" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_17" android:roundIcon="@mipmap/ic_day_l_17"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL18" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_18" android:roundIcon="@mipmap/ic_day_l_18"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL19" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_19" android:roundIcon="@mipmap/ic_day_l_19"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL20" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_20" android:roundIcon="@mipmap/ic_day_l_20"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL21" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_21" android:roundIcon="@mipmap/ic_day_l_21"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL22" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_22" android:roundIcon="@mipmap/ic_day_l_22"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL23" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_23" android:roundIcon="@mipmap/ic_day_l_23"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL24" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_24" android:roundIcon="@mipmap/ic_day_l_24"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL25" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_25" android:roundIcon="@mipmap/ic_day_l_25"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL26" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_26" android:roundIcon="@mipmap/ic_day_l_26"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL27" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_27" android:roundIcon="@mipmap/ic_day_l_27"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL28" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_28" android:roundIcon="@mipmap/ic_day_l_28"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL29" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_29" android:roundIcon="@mipmap/ic_day_l_29"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL30" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_30" android:roundIcon="@mipmap/ic_day_l_30"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL31" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_31" android:roundIcon="@mipmap/ic_day_l_31"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayL32" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_l_32" android:roundIcon="@mipmap/ic_day_l_32"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS1" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_1" android:roundIcon="@mipmap/ic_day_s_1"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS2" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_2" android:roundIcon="@mipmap/ic_day_s_2"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS3" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_3" android:roundIcon="@mipmap/ic_day_s_3"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS4" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_4" android:roundIcon="@mipmap/ic_day_s_4"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS5" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_5" android:roundIcon="@mipmap/ic_day_s_5"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS6" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_6" android:roundIcon="@mipmap/ic_day_s_6"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS7" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_7" android:roundIcon="@mipmap/ic_day_s_7"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS8" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_8" android:roundIcon="@mipmap/ic_day_s_8"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS9" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_9" android:roundIcon="@mipmap/ic_day_s_9"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS10" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_10" android:roundIcon="@mipmap/ic_day_s_10"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS11" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_11" android:roundIcon="@mipmap/ic_day_s_11"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS12" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_12" android:roundIcon="@mipmap/ic_day_s_12"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS13" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_13" android:roundIcon="@mipmap/ic_day_s_13"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS14" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_14" android:roundIcon="@mipmap/ic_day_s_14"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS15" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_15" android:roundIcon="@mipmap/ic_day_s_15"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS16" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_16" android:roundIcon="@mipmap/ic_day_s_16"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS17" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_17" android:roundIcon="@mipmap/ic_day_s_17"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS18" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_18" android:roundIcon="@mipmap/ic_day_s_18"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS19" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_19" android:roundIcon="@mipmap/ic_day_s_19"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS20" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_20" android:roundIcon="@mipmap/ic_day_s_20"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS21" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_21" android:roundIcon="@mipmap/ic_day_s_21"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS22" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_22" android:roundIcon="@mipmap/ic_day_s_22"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS23" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_23" android:roundIcon="@mipmap/ic_day_s_23"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS24" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_24" android:roundIcon="@mipmap/ic_day_s_24"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS25" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_25" android:roundIcon="@mipmap/ic_day_s_25"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS26" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_26" android:roundIcon="@mipmap/ic_day_s_26"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS27" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_27" android:roundIcon="@mipmap/ic_day_s_27"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS28" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_28" android:roundIcon="@mipmap/ic_day_s_28"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS29" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_29" android:roundIcon="@mipmap/ic_day_s_29"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS30" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_30" android:roundIcon="@mipmap/ic_day_s_30"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS31" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_31" android:roundIcon="@mipmap/ic_day_s_31"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayS32" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_s_32" android:roundIcon="@mipmap/ic_day_s_32"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL1" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_1" android:roundIcon="@mipmap/ic_day_sl_1"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL2" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_2" android:roundIcon="@mipmap/ic_day_sl_2"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL3" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_3" android:roundIcon="@mipmap/ic_day_sl_3"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL4" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_4" android:roundIcon="@mipmap/ic_day_sl_4"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL5" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_5" android:roundIcon="@mipmap/ic_day_sl_5"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL6" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_6" android:roundIcon="@mipmap/ic_day_sl_6"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL7" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_7" android:roundIcon="@mipmap/ic_day_sl_7"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL8" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_8" android:roundIcon="@mipmap/ic_day_sl_8"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL9" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_9" android:roundIcon="@mipmap/ic_day_sl_9"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL10" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_10" android:roundIcon="@mipmap/ic_day_sl_10"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL11" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_11" android:roundIcon="@mipmap/ic_day_sl_11"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL12" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_12" android:roundIcon="@mipmap/ic_day_sl_12"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL13" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_13" android:roundIcon="@mipmap/ic_day_sl_13"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL14" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_14" android:roundIcon="@mipmap/ic_day_sl_14"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL15" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_15" android:roundIcon="@mipmap/ic_day_sl_15"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL16" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_16" android:roundIcon="@mipmap/ic_day_sl_16"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL17" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_17" android:roundIcon="@mipmap/ic_day_sl_17"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL18" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_18" android:roundIcon="@mipmap/ic_day_sl_18"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL19" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_19" android:roundIcon="@mipmap/ic_day_sl_19"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL20" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_20" android:roundIcon="@mipmap/ic_day_sl_20"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL21" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_21" android:roundIcon="@mipmap/ic_day_sl_21"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL22" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_22" android:roundIcon="@mipmap/ic_day_sl_22"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL23" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_23" android:roundIcon="@mipmap/ic_day_sl_23"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL24" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_24" android:roundIcon="@mipmap/ic_day_sl_24"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL25" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_25" android:roundIcon="@mipmap/ic_day_sl_25"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL26" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_26" android:roundIcon="@mipmap/ic_day_sl_26"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL27" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_27" android:roundIcon="@mipmap/ic_day_sl_27"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL28" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_28" android:roundIcon="@mipmap/ic_day_sl_28"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL29" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_29" android:roundIcon="@mipmap/ic_day_sl_29"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL30" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_30" android:roundIcon="@mipmap/ic_day_sl_30"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL31" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_31" android:roundIcon="@mipmap/ic_day_sl_31"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDaySL32" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_sl_32" android:roundIcon="@mipmap/ic_day_sl_32"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM1" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_1" android:roundIcon="@mipmap/ic_day_m_1"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM2" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_2" android:roundIcon="@mipmap/ic_day_m_2"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM3" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_3" android:roundIcon="@mipmap/ic_day_m_3"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM4" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_4" android:roundIcon="@mipmap/ic_day_m_4"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM5" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_5" android:roundIcon="@mipmap/ic_day_m_5"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM6" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_6" android:roundIcon="@mipmap/ic_day_m_6"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM7" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_7" android:roundIcon="@mipmap/ic_day_m_7"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM8" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_8" android:roundIcon="@mipmap/ic_day_m_8"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM9" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_9" android:roundIcon="@mipmap/ic_day_m_9"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM10" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_10" android:roundIcon="@mipmap/ic_day_m_10"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM11" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_11" android:roundIcon="@mipmap/ic_day_m_11"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM12" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_12" android:roundIcon="@mipmap/ic_day_m_12"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM13" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_13" android:roundIcon="@mipmap/ic_day_m_13"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM14" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_14" android:roundIcon="@mipmap/ic_day_m_14"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM15" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_15" android:roundIcon="@mipmap/ic_day_m_15"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM16" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_16" android:roundIcon="@mipmap/ic_day_m_16"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM17" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_17" android:roundIcon="@mipmap/ic_day_m_17"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM18" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_18" android:roundIcon="@mipmap/ic_day_m_18"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM19" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_19" android:roundIcon="@mipmap/ic_day_m_19"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM20" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_20" android:roundIcon="@mipmap/ic_day_m_20"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM21" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_21" android:roundIcon="@mipmap/ic_day_m_21"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM22" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_22" android:roundIcon="@mipmap/ic_day_m_22"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM23" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_23" android:roundIcon="@mipmap/ic_day_m_23"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM24" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_24" android:roundIcon="@mipmap/ic_day_m_24"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM25" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_25" android:roundIcon="@mipmap/ic_day_m_25"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM26" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_26" android:roundIcon="@mipmap/ic_day_m_26"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM27" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_27" android:roundIcon="@mipmap/ic_day_m_27"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM28" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_28" android:roundIcon="@mipmap/ic_day_m_28"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM29" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_29" android:roundIcon="@mipmap/ic_day_m_29"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM30" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_30" android:roundIcon="@mipmap/ic_day_m_30"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM31" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_31" android:roundIcon="@mipmap/ic_day_m_31"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayM32" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_m_32" android:roundIcon="@mipmap/ic_day_m_32"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML1" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_1" android:roundIcon="@mipmap/ic_day_ml_1"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML2" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_2" android:roundIcon="@mipmap/ic_day_ml_2"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML3" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_3" android:roundIcon="@mipmap/ic_day_ml_3"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML4" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_4" android:roundIcon="@mipmap/ic_day_ml_4"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML5" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_5" android:roundIcon="@mipmap/ic_day_ml_5"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML6" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_6" android:roundIcon="@mipmap/ic_day_ml_6"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML7" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_7" android:roundIcon="@mipmap/ic_day_ml_7"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML8" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_8" android:roundIcon="@mipmap/ic_day_ml_8"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML9" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_9" android:roundIcon="@mipmap/ic_day_ml_9"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML10" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_10" android:roundIcon="@mipmap/ic_day_ml_10"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML11" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_11" android:roundIcon="@mipmap/ic_day_ml_11"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML12" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_12" android:roundIcon="@mipmap/ic_day_ml_12"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML13" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_13" android:roundIcon="@mipmap/ic_day_ml_13"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML14" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_14" android:roundIcon="@mipmap/ic_day_ml_14"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML15" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_15" android:roundIcon="@mipmap/ic_day_ml_15"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML16" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_16" android:roundIcon="@mipmap/ic_day_ml_16"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML17" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_17" android:roundIcon="@mipmap/ic_day_ml_17"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML18" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_18" android:roundIcon="@mipmap/ic_day_ml_18"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML19" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_19" android:roundIcon="@mipmap/ic_day_ml_19"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML20" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_20" android:roundIcon="@mipmap/ic_day_ml_20"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML21" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_21" android:roundIcon="@mipmap/ic_day_ml_21"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML22" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_22" android:roundIcon="@mipmap/ic_day_ml_22"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML23" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_23" android:roundIcon="@mipmap/ic_day_ml_23"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML24" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_24" android:roundIcon="@mipmap/ic_day_ml_24"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML25" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_25" android:roundIcon="@mipmap/ic_day_ml_25"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML26" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_26" android:roundIcon="@mipmap/ic_day_ml_26"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML27" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_27" android:roundIcon="@mipmap/ic_day_ml_27"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML28" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_28" android:roundIcon="@mipmap/ic_day_ml_28"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML29" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_29" android:roundIcon="@mipmap/ic_day_ml_29"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML30" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_30" android:roundIcon="@mipmap/ic_day_ml_30"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML31" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_31" android:roundIcon="@mipmap/ic_day_ml_31"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".IconDayML32" android:targetActivity=".MainActivity"
+        android:icon="@mipmap/ic_day_ml_32" android:roundIcon="@mipmap/ic_day_ml_32"
+        android:exported="true" android:enabled="false">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+
+    <receiver android:name="com.margelo.nitro.app.alarms.AlarmReceiver" android:exported="false" />
+    <receiver android:name="com.margelo.nitro.app.alarms.AlarmActionReceiver" android:exported="false" />
+    <receiver android:name="com.margelo.nitro.app.alarms.AlarmBootReceiver" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+        <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+      </intent-filter>
+    </receiver>
+    <!-- Today's BS day in the status bar and on the Today launcher icon: redrawn at midnight, on phone start, after an update, and on clock changes. -->
+    <receiver android:name="com.margelo.nitro.app.appicons.DayBadgeReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="app.purnima.calendar.DAY_BADGE_TICK" />
+      </intent-filter>
+    </receiver>
+    <receiver android:name=".NepaliWidget" android:label="नेपाली · Nepali" android:exported="false">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/nepali" />
+    </receiver>
+    <receiver android:name=".EnglishWidget" android:label="Purnima · English" android:exported="false">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/english" />
+    </receiver>
+    <receiver android:name=".YearWidget" android:label="Purnima · Today" android:exported="false">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/year" />
+    </receiver>
+    <service android:name=".CharcoalWallpaper" android:label="Purnima · Charcoal"
+        android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
+      <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+      <meta-data android:name="android.service.wallpaper" android:resource="@xml/charcoal" />
+    </service>
+    <service android:name=".PaperWallpaper" android:label="Purnima · Paper"
+        android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
+      <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+      <meta-data android:name="android.service.wallpaper" android:resource="@xml/paper" />
+    </service>
+    <service android:name=".MidnightWallpaper" android:label="Purnima · Midnight"
+        android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
+      <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+      <meta-data android:name="android.service.wallpaper" android:resource="@xml/midnight" />
+    </service>
+    <service android:name=".OrbitWallpaper" android:label="Purnima · Orbit"
+        android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
+      <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+      <meta-data android:name="android.service.wallpaper" android:resource="@xml/orbit" />
+    </service>
+    <service android:name=".BloomWallpaper" android:label="Purnima · Bloom"
+        android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
+      <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+      <meta-data android:name="android.service.wallpaper" android:resource="@xml/bloom" />
+    </service>
+    <service android:name=".TideWallpaper" android:label="Purnima · Tide"
+        android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
+      <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+      <meta-data android:name="android.service.wallpaper" android:resource="@xml/tide" />
+    </service>
+    <service android:name=".MoonWallpaper" android:label="Purnima · Moon"
+        android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
+      <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+      <meta-data android:name="android.service.wallpaper" android:resource="@xml/moon" />
+    </service>
+  </application>
+</manifest>
