@@ -1,0 +1,4 @@
+dist/
+.wrangler/
+.cloudflare-admin-token
+.dev.vars

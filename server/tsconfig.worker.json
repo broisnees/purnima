@@ -1,0 +1,18 @@
+{
+  // Type-checks the Cloudflare entry against workerd's types: `bunx tsc --noEmit -p tsconfig.worker.json`.
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "types": ["node"]
+  },
+  "include": ["worker", "worker-configuration.d.ts"]
+}
