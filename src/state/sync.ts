@@ -1,0 +1,401 @@
+/**
+ * Calendar sync: the core corrections and every followed organisation, held on the device.
+ *
+ * The app never waits for the network. It starts from what MMKV holds (or the computed calendar
+ * alone), then asks the server for deltas in one request: `?c=core:120,school:45`. Each source
+ * keeps its own cursor, so following a new organisation fetches only that one in full.
+ *
+ * - First run: one background pass fetches initial data shortly after the first frame.
+ * - Rare refresh: automatic syncs run at most every 6 hours (about 4 times a day) on foreground;
+ *   an unchanged answer is a 304. Manual refresh always runs.
+ * - Offline resilience: cached data is never wiped on failure; backoff waits 5 s, 10 s, 20 s
+ *   up to 30 min, and returning to foreground after a failure retries quietly.
+ */
+
+import { useSyncExternalStore } from 'react'
+import { MMKV } from 'nitro-mmkv'
+import { ImageLoader } from 'nitro-ui-renderer/hybrids'
+import type {
+  DirectoryResponse, JoinResponse, OrgProfile, SourceDelta, SyncResponse, WireEvent,
+} from '../../shared/api'
+import { DEFAULT_ORGS, DEFAULT_SERVER } from '../config'
+import { applyBsYears } from '../lib/bs'
+import { clearFestivalCache } from '../lib/festivals'
+import { setRemote, type SourceEvents } from '../lib/remote'
+import { getSettings } from './settings'
+import { Signal } from './storage'
+
+const store = new MMKV({ id: 'sync' })
+
+interface Held {
+  rev: number
+  events: Record<string, WireEvent>
+}
+interface CoreHeld extends Held {
+  bsYears: Record<string, number[]>
+  tithis: Record<string, number>
+}
+interface OrgHeld extends Held {
+  profile?: OrgProfile
+}
+
+function read<V>(key: string, fallback: V): V {
+  try {
+    const raw = store.getString(key)
+    return raw ? (JSON.parse(raw) as V) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+let core: CoreHeld = read('core', { rev: 0, events: {}, bsYears: {}, tithis: {} })
+let following: string[] = read<string[] | null>('following', null) ?? [...DEFAULT_ORGS]
+const orgs = new Map<string, OrgHeld>(following.map((slug) => [slug, read<OrgHeld>(`org:${slug}`, { rev: 0, events: {} })]))
+// Lazy-read on first network or org-mutation call so cold start does fewer MMKV reads.
+let etag: string | null = null
+function getEtag(): string {
+  if (etag === null) etag = store.getString('etag') ?? ''
+  return etag
+}
+function setEtag(next: string) {
+  etag = next
+  store.set('etag', next)
+}
+/** Follower keys per calendar, from a join or a one-time link. Invite-only calendars sync only with one. */
+let keys: Record<string, string> | null = null
+function getKeys(): Record<string, string> {
+  if (keys === null) keys = read('keys', {})
+  return keys
+}
+function saveKeys(next: Record<string, string>) {
+  keys = next
+  store.set('keys', JSON.stringify(next))
+}
+
+export interface SyncStatus {
+  readonly syncing: boolean
+  readonly lastSync: number
+  readonly error: string
+}
+let status: SyncStatus = { syncing: false, lastSync: store.getNumber('lastSync') ?? 0, error: '' }
+const signal = new Signal()
+
+export function serverUrl(): string {
+  return DEFAULT_SERVER.replace(/\/+$/, '')
+}
+
+/** Pushes what is held into the calendar layer. Cheap: a few hundred rows at most. */
+function apply() {
+  const years = Object.entries(core.bsYears).map(([year, months]) => ({ year: Number(year), months }))
+  if (applyBsYears(years)) clearFestivalCache()
+  const sources: SourceEvents[] = [{ source: 'core', events: Object.values(core.events) }]
+  for (const slug of following) {
+    const o = orgs.get(slug)
+    if (o !== undefined) sources.push({ source: slug, color: o.profile?.color, events: Object.values(o.events) })
+  }
+  const tithis = new Map<number, number>()
+  for (const [day, tithi] of Object.entries(core.tithis)) tithis.set(Number(day), tithi)
+  setRemote(sources, tithis)
+}
+apply()
+
+function merge(held: Held, d: SourceDelta) {
+  if (d.full) held.events = {}
+  for (const e of d.events) held.events[e.id] = e
+  for (const id of d.deleted) delete held.events[id]
+  held.rev = d.rev
+}
+
+function save() {
+  store.set('core', JSON.stringify(core))
+  store.set('following', JSON.stringify(following))
+  for (const [slug, o] of orgs) store.set(`org:${slug}`, JSON.stringify(o))
+}
+
+async function getJson<V>(path: string, timeoutMs = 8000, headers: Record<string, string> = {}, method: 'GET' | 'POST' = 'GET'): Promise<{ status: number; body?: V; etag?: string }> {
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), timeoutMs)
+  try {
+    const res = await fetch(`${serverUrl()}${path}`, { method, headers, signal: abort.signal, credentials: 'omit' })
+    if (res.status === 304) return { status: 304 }
+    if (!res.ok) {
+      let message = `HTTP ${res.status}`
+      try {
+        message = ((await res.json()) as { error?: string }).error ?? message
+      } catch {}
+      throw new Error(message)
+    }
+    return { status: res.status, body: (await res.json()) as V, etag: res.headers.get('etag') ?? undefined }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Automatic sync interval: once every 6 hours (about 4 times a day) on foreground. */
+export const SYNC_FRESH_MS = 6 * 60 * 60_000
+
+let inflight: Promise<void> | null = null
+/** A forced sync asked for while one was running (a new follow): run once more right after. */
+let queued = false
+let failures = 0
+let retryAt = 0
+let lastFailAt = 0
+
+/** Syncs now if due (or always with `force`). Never throws; the outcome is in `useSyncStatus`. */
+export function syncNow(force = false, fromForeground = false): Promise<void> {
+  if (inflight !== null) {
+    if (force) queued = true
+    return inflight
+  }
+  const now = Date.now()
+  if (!force) {
+    const recoverFromError = fromForeground && status.error !== '' && now - lastFailAt >= 5000
+    if (!recoverFromError) {
+      if (now < retryAt) return Promise.resolve()
+      if (status.lastSync > 0 && now - status.lastSync < SYNC_FRESH_MS) return Promise.resolve()
+    }
+  }
+  if (serverUrl() === '') return Promise.resolve()
+  status = { ...status, syncing: true }
+  signal.emit()
+  inflight = run()
+    .then(() => {
+      failures = 0
+      retryAt = 0
+      lastFailAt = 0
+      status = { syncing: false, lastSync: Date.now(), error: '' }
+      store.set('lastSync', status.lastSync)
+    })
+    .catch((e: unknown) => {
+      failures++
+      lastFailAt = Date.now()
+      retryAt = lastFailAt + Math.min(5000 * 2 ** (failures - 1), 30 * 60_000)
+      status = { ...status, syncing: false, error: e instanceof Error ? e.message : String(e) }
+    })
+    .finally(() => {
+      inflight = null
+      signal.emit()
+      if (queued) {
+        queued = false
+        void syncNow(true)
+      }
+    })
+  return inflight
+}
+
+async function run() {
+  // Held data and cursors belong to the server they came from. A different server (a new default,
+  // or one typed in Settings) starts from zero, or a cursor from the old one could skip events.
+  if (store.getString('from') !== serverUrl()) {
+    core = { rev: 0, events: {}, bsYears: {}, tithis: {} }
+    for (const o of orgs.values()) o.rev = 0
+    setEtag('')
+    store.set('from', serverUrl())
+  }
+  const cursors = [`core:${core.rev}`, ...following.map((slug) => `${slug}:${orgs.get(slug)?.rev ?? 0}`)]
+  const curEtag = getEtag()
+  const headers: Record<string, string> = curEtag ? { 'If-None-Match': curEtag } : {}
+  const k = getKeys()
+  const held = following.filter((slug) => k[slug] !== undefined).map((slug) => `${slug}=${k[slug]}`)
+  if (held.length > 0) headers['X-Thithi-Keys'] = held.join(',')
+  const res = await getJson<SyncResponse>(`/v1/sync?c=${encodeURIComponent(cursors.join(','))}`, 8000, headers)
+  const logos: Promise<void>[] = []
+  if (res.status === 304 || res.body === undefined) {
+    await missingLogos(logos)
+    return
+  }
+  // An empty delta (only a cursor moving) changes nothing on screen: keep the calendar caches and
+  // skip the re-render. Only real rows, a full reload, a profile or a removal count as a change.
+  let changed = false
+  let moved = false
+  for (const d of res.body.sources) {
+    if (d.full || d.events.length > 0 || d.deleted.length > 0 || (d.bsYears?.length ?? 0) > 0 || (d.tithis?.length ?? 0) > 0 || d.gone === true || d.org !== undefined) changed = true
+    if (d.source === 'core') {
+      if (d.rev !== core.rev) moved = true
+      merge(core, d)
+      if (d.full) core.bsYears = {}
+      // An empty row means the maintainer withdrew that year: fall back to the built-in table.
+      for (const row of d.bsYears ?? []) {
+        if (row.months.length === 12) core.bsYears[row.year] = [...row.months]
+        else delete core.bsYears[row.year]
+      }
+      if (d.full) core.tithis = {}
+      for (const row of d.tithis ?? []) {
+        if (row.tithi < 0) delete core.tithis[row.day]
+        else core.tithis[row.day] = row.tithi
+      }
+      continue
+    }
+    // Deleted, or turned invite-only without a key for this phone.
+    if (d.gone === true) {
+      dropOrg(d.source)
+      continue
+    }
+    const o = orgs.get(d.source)
+    if (o === undefined) continue
+    if (d.rev !== o.rev) moved = true
+    merge(o, d)
+    if (d.org !== undefined) o.profile = d.org
+  }
+  setEtag(res.etag ?? '')
+  if (changed || moved) save()
+  await missingLogos(logos)
+  if (changed) apply()
+}
+
+/** Fetches any logo whose stored bytes are missing or stale (a join stores the path before the bytes). */
+async function missingLogos(pending: Promise<void>[]) {
+  for (const slug of following) {
+    const path = orgs.get(slug)?.profile?.logo
+    if ((path ?? '') !== (store.getString(`logoPath:${slug}`) ?? '')) pending.push(fetchLogo(slug, path))
+  }
+  if (pending.length > 0) {
+    await Promise.all(pending)
+    signal.emit()
+  }
+}
+
+// ─── Organisations ───────────────────────────────────────────────────────────
+
+const logoLoaders = new Map<string, ImageLoader>()
+
+async function fetchLogo(slug: string, path: string | undefined) {
+  logoLoaders.delete(slug)
+  if (path === undefined) {
+    store.remove(`logo:${slug}`)
+    store.remove(`logoPath:${slug}`)
+    return
+  }
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), 8000)
+  try {
+    const res = await fetch(`${serverUrl()}${path}`, { signal: abort.signal, credentials: 'omit' })
+    if (res.ok) {
+      store.set(`logo:${slug}`, await res.arrayBuffer())
+      store.set(`logoPath:${slug}`, path)
+    }
+  } catch {
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** The organisation's logo as an image loader, or undefined when it has none (yet). */
+export function orgLogo(slug: string): ImageLoader | undefined {
+  let loader = logoLoaders.get(slug)
+  if (loader === undefined) {
+    const bytes = store.getBuffer(`logo:${slug}`)
+    if (bytes === undefined) return undefined
+    loader = new ImageLoader(async () => bytes)
+    logoLoaders.set(slug, loader)
+  }
+  return loader
+}
+
+function dropOrg(slug: string) {
+  following = following.filter((s) => s !== slug)
+  orgs.delete(slug)
+  logoLoaders.delete(slug)
+  store.remove(`org:${slug}`)
+  store.remove(`logo:${slug}`)
+  store.remove(`logoPath:${slug}`)
+  const k = getKeys()
+  if (k[slug] !== undefined) {
+    const next = { ...k }
+    delete next[slug]
+    saveKeys(next)
+  }
+}
+
+export function followedOrgs(): { slug: string; profile?: OrgProfile; events: number }[] {
+  return following.map((slug) => {
+    const o = orgs.get(slug)
+    return { slug, profile: o?.profile, events: o === undefined ? 0 : Object.keys(o.events).length }
+  })
+}
+
+export function orgProfile(slug: string | undefined): OrgProfile | undefined {
+  return slug === undefined ? undefined : orgs.get(slug)?.profile
+}
+
+/** A one-time invite token inside a pasted link (`https://…/i/thi_…`) or on its own. */
+export function inviteToken(input: string): string | null {
+  return /thi_[\w-]{20,80}/.exec(input)?.[0] ?? null
+}
+
+/** Follows by join code or one-time invite link. Resolves with the profile; rejects with a readable message. */
+export async function joinWithCode(input: string): Promise<OrgProfile> {
+  const token = inviteToken(input)
+  let res: { body?: JoinResponse }
+  if (token !== null) {
+    res = await getJson<JoinResponse>(`/v1/invite/${token}`, 10000, {}, 'POST')
+  } else {
+    const clean = input.replace(/[^a-z0-9]/gi, '')
+    if (clean.length < 4) throw new Error('code')
+    res = await getJson<JoinResponse>(`/v1/join/${encodeURIComponent(clean)}`)
+  }
+  const { org, key } = res.body!
+  if (key !== undefined) {
+    saveKeys({ ...getKeys(), [org.slug]: key })
+  }
+  follow(org)
+  return org
+}
+
+export function follow(org: OrgProfile) {
+  if (!following.includes(org.slug)) {
+    following = [...following, org.slug]
+    orgs.set(org.slug, { rev: 0, events: {}, profile: org })
+    save()
+    signal.emit()
+  }
+  void syncNow(true)
+}
+
+export function unfollow(slug: string) {
+  dropOrg(slug)
+  save()
+  apply()
+  signal.emit()
+}
+
+export function cachedDirectory(): readonly OrgProfile[] {
+  return read<OrgProfile[]>('directory', [])
+}
+
+export async function searchDirectory(q: string): Promise<readonly OrgProfile[]> {
+  const trimmed = q.trim()
+  const res = await getJson<DirectoryResponse>(`/v1/orgs?q=${encodeURIComponent(trimmed)}`, 8000)
+  const list = res.body?.orgs ?? []
+  if (trimmed === '' && list.length > 0) store.set('directory', JSON.stringify(list))
+  return list
+}
+
+/** Re-renders on every sync state change and on new calendar data. */
+export function useSyncVersion(): number {
+  return useSyncExternalStore(signal.subscribe, signal.getVersion)
+}
+
+/** For stores derived from synced data (an organisation's published week). */
+export const subscribeSync = signal.subscribe
+
+export function getSyncStatus(): SyncStatus {
+  return status
+}
+
+/** Called once at startup: first-run pass runs shortly after first paint, later runs check staleness on foreground. */
+export function startSync(onForeground: (fn: () => void) => void) {
+  const delay = status.lastSync === 0 ? 400 : 1200
+  setTimeout(() => void syncNow(), delay)
+  onForeground(() => void syncNow(false, true))
+}
+
+/** After the server changes: forget cursors so the next sync fetches everything from it. */
+export function resetCursors() {
+  core = { rev: 0, events: {}, bsYears: {}, tithis: {} }
+  for (const o of orgs.values()) o.rev = 0
+  setEtag('')
+  save()
+  apply()
+  void syncNow(true)
+}
