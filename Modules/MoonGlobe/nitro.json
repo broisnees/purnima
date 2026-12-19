@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "moonglobe"
+  ],
+  "apple": {
+    "moduleName": "MoonGlobe"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "moonglobe"
+    ],
+    "cxxLibName": "MoonGlobe"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
