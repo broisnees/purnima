@@ -1,5 +1,78 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# thithi
+# Purnima
 
-Created in [T3 Code](https://t3.codes).
+A Nepali calendar for phones. Bikram Sambat and Gregorian dates side by side, tithi, sunrise and sunset, festivals and public holidays, plus reminders, notes and a daily routine. Schools, offices, government bodies and communities can publish their own holidays and events, and people follow them with a join code.
+
+Built with [NitroUI](https://nitro-ui.dev) (React on Hermes, native views on iOS and Android).
+
+## How it works
+
+**Compute locally, correct remotely.** The app computes BS dates, tithis and the standard festivals on the phone, so it opens instantly and works offline. A small server publishes only what the computation can't know:
+
+| Source | Who maintains it | What it carries |
+| --- | --- | --- |
+| `core` | `server/core/core.json`, changed only by a reviewed commit | BS month lengths for future years, tithi corrections, national events (and replacements for computed festivals) |
+| an organisation | the school, office or local body | its holidays and events, its colour and logo |
+
+The phone keeps everything it has synced in MMKV. On launch and when the app comes back to the foreground, it asks for changes in one request (`/v1/sync?c=core:120,my-school:45`). Each source has its own cursor, so the answer only holds rows that changed. An unchanged calendar answers `304` and costs nothing. Failures back off from 5 s up to 30 min, and the app never waits on the network to draw.
+
+Nobody can edit `core` over the API, not even the server's super token. The server reads `core/core.json` at start, checks it (`bun run core:check` lists every problem), and publishes only what changed.
+
+Notes, reminders and routines stay on the phone. The only thing the app downloads is the calendars you follow, and it sends nothing about you.
+
+## Layout
+
+```
+src/            the app
+  lib/          dates, astronomy, festivals, recurrence (pure TypeScript, no UI)
+  state/        local stores: settings, reminders, notes, routines, sync
+  screens/      Calendar, Today, Routine, Reminders, Notes, Calendars, editors
+  ui/           components, gestures, motion
+  config.ts     default server and the calendars a fresh install follows
+shared/api.ts   the wire contract between app and server
+server/         the sync server and admin dashboard (Bun + SQLite)
+Modules/        app-local native modules: Alarms, Haptics, Pickers
+```
+
+## Run the app
+
+```sh
+bun install
+bun run ios --release        # or: bun run android --release
+```
+
+Point the app at a server in **Settings → Calendars → Server**, or set `DEFAULT_SERVER` in `src/config.ts`. Release builds on Android only allow HTTPS; debug builds also allow plain HTTP for a server on your laptop.
+
+## Run the server
+
+See [server/README.md](server/README.md). The short version:
+
+```sh
+cd server
+bun install
+bun run seed      # demo school, prints the admin tokens and a join code
+bun run start     # http://localhost:8787, dashboard at /admin
+```
+
+## For schools, offices and government bodies
+
+1. The server's admin creates your organisation and hands you an **admin token** and a **join code**.
+2. Sign in at `/admin` with the token. Paste your website and the name, logo, colour and type fill in on their own.
+3. Add events the way that suits you:
+   - **Calendar:** click a day, or drag across days for a break or an exam week.
+   - **JSON:** the whole calendar as one editable list, with a dry run that shows what would be added, changed and removed.
+   - **Photo or PDF:** drop the calendar you already printed and review what Claude read from it before anything is saved. Needs a Claude credential on the server: `ant auth login` (or set `ANTHROPIC_API_KEY`).
+   - **An AI assistant:** connect any MCP client to `/mcp` with your admin token. `/llms.txt` explains the API to agents.
+4. Set **Your week** in the profile: the day the week starts on and up to three weekly holidays (Saturday and Sunday for an office, for example).
+5. Share the join code. People enter it in **Settings → Calendars**. Public organisations also show up in the in-app directory.
+
+Your events appear in the month grid in your colour, holidays in red, with your icon and name on the day card. People who follow you can switch their grid to your week in Settings.
+
+## Routines
+
+The Routine tab is a daily checklist and journal. Each day lists what I plan to do: things that repeat on chosen weekdays (gym at 6 on Monday, Wednesday and Friday), things for any time of the day, and one-offs for just today. I tick them off as I go and write a few lines about the day underneath. Ticks and the journal are kept per day on the phone, and the week strip shows how much got done each day. A timed item can notify when it starts, using the same native alarm engine as reminders. Routines also show on the calendar's day card and on the Today view.
+
+## Licence
+
+The code is open source. The bundled fonts (DM Sans) and icons (Tabler) keep their own licences in `src/assets`.
