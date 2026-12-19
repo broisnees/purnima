@@ -1,0 +1,9 @@
+<resources>
+  <color name="chrome">#F1F1F2</color>
+  <color name="screen">#FCFCFC</color>
+  <color name="primary">#1B4ED8</color>
+  <color name="foreground">#27272A</color>
+  <color name="secondary">#6F6F79</color>
+  <color name="muted">#A1A1AA</color>
+  <color name="highlight">#401B4ED8</color>
+</resources>
