@@ -1,0 +1,3 @@
+moon-lroc.jpg: lunar color map from NASA's Scientific Visualization Studio CGI Moon Kit
+(https://svs.gsfc.nasa.gov/4720), built from Lunar Reconnaissance Orbiter data. Public domain;
+credit NASA's Scientific Visualization Studio.
