@@ -83,9 +83,11 @@
   .nav-h { font-size: 12px; color: var(--faint); padding: 18px 10px 6px; font-weight: 500; }
   .side hr { border: 0; border-top: 1px solid var(--line); margin: 12px 10px; }
   .side-foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; gap: 4px; }
-  .main { min-width: 0; overflow: auto; position: relative; }
+  .main { min-width: 0; overflow: auto; position: relative; scrollbar-gutter: stable; }
   .page { max-width: 1120px; margin: 0 auto; padding: 36px 48px 96px; }
   .page.wide { max-width: 1440px; }
+  /* org pages keep one width on every tab so the header and tabs never move; settings tabs read in a narrower column */
+  .page.wide > .tab-body.narrow { max-width: 1024px; }
   .page-head { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 28px; }
   .page-head p { margin-top: 6px; }
   .crumbs { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-bottom: 18px; }
@@ -840,7 +842,8 @@ let orgView = null
 
 function skeleton(kind) {
   if (kind === 'calendar') return h('div', { class: 'page wide' }, h('div', { class: 'sk', style: { height: '20px', width: '180px', 'margin-bottom': '18px' } }), h('div', { class: 'sk', style: { height: '56px', width: '360px', 'margin-bottom': '28px' } }), h('div', { class: 'sk', style: { height: '620px' } }))
-  return h('div', { class: 'page' }, h('div', { class: 'sk', style: { height: '34px', width: '260px', 'margin-bottom': '32px' } }), [1, 2, 3, 4, 5].map(() => h('div', { class: 'sk', style: { height: '52px', 'margin-bottom': '10px' } })))
+  const rows = [h('div', { class: 'sk', style: { height: '34px', width: '260px', 'margin-bottom': '32px' } }), [1, 2, 3, 4, 5].map(() => h('div', { class: 'sk', style: { height: '52px', 'margin-bottom': '10px' } }))]
+  return kind === 'org' ? h('div', { class: 'page wide' }, h('div', { class: 'tab-body narrow' }, rows)) : h('div', { class: 'page' }, rows)
 }
 const errorState = (e) => h('div', { class: 'page' }, h('div', { class: 'empty' }, h('div', { class: 'glyph' }, icon('info-circle', 'lg')), h('h2', {}, 'This page did not load'), h('p', {}, e.message), h('button', { class: 'btn', onclick: () => route() }, icon('refresh', 'sm'), 'Try again')))
 
@@ -858,7 +861,7 @@ async function route() {
   let view, kind = 'list'
   if (parts[0] === 'org' && parts[1]) {
     const tab = parts[2] ?? 'calendar'
-    kind = tab === 'calendar' ? 'calendar' : 'list'
+    kind = tab === 'calendar' ? 'calendar' : 'org'
     view = orgPage(me.role === 'org' ? me.org.slug : parts[1], tab)
   } else if (me.role === 'org') { location.replace(`#/org/${me.org.slug}/calendar`); return }
   else if (parts[0] === 'core' && me.role === 'super') view = corePage()
@@ -1085,19 +1088,19 @@ async function orgPage(slug, tab) {
   const sameOrg = orgView?.slug === slug && orgView.el.isConnected && orgView.org === org
   let v = orgView
   if (!sameOrg) {
-    const body = h('div')
+    const body = h('div', { class: 'tab-body' })
     const title = me.role === 'org' ? h('h1', { style: { 'margin-bottom': '28px' } }) : null
     const tabBar = me.role === 'org' ? null : h('nav', { class: 'tabs', 'aria-label': 'Sections' }, tabs.map(([t, label, ic]) => h('a', { href: `${base}/${t}`, 'data-tab': t }, icon(ic, 'sm'), label)))
     const head = me.role === 'org' ? null : h('div', { class: 'org-head' },
       logoEl(org, 'lg'),
       h('div', { class: 'grow' }, h('h1', {}, org.name), h('div', { class: 'meta' }, h('span', { class: 'badge' }, kindName(org.kind)), visBadge(org), org.role ? h('span', { class: 'badge' }, org.role === 'owner' ? 'Owner' : 'Editor') : null, h('span', { class: 'badge mono' }, slug), org.website ? h('a', { href: org.website, target: '_blank', rel: 'noopener', class: 'small muted' }, new URL(org.website).host) : null)))
     const crumbs = me.role === 'org' ? null : h('div', { class: 'crumbs' }, h('a', { href: '#/' }, me.role === 'user' ? 'Calendars' : 'Organisations'), h('span', { class: 'sep' }, '/'), h('span', {}, org.name))
-    v = { slug, org, body, tabBar, title, el: h('div', { class: 'page' }, crumbs, head, title, tabBar, body) }
+    v = { slug, org, body, tabBar, title, el: h('div', { class: 'page wide' }, crumbs, head, title, tabBar, body) }
   }
   orgView = v
   for (const a of v.tabBar?.children ?? []) a.setAttribute('aria-current', a.dataset.tab === tab ? 'page' : 'false')
   if (v.title) { v.title.textContent = tabs.find(([t]) => t === tab)[1]; v.title.hidden = tab === 'calendar' }
-  v.el.classList.toggle('wide', tab === 'calendar')
+  v.body.classList.toggle('narrow', tab !== 'calendar')
   const seq = routeSeq
   const skel = sameOrg ? setTimeout(() => { if (seq === routeSeq) fill(v.body, h('div', { class: 'stack' }, [1, 2, 3, 4].map(() => h('div', { class: 'sk', style: { height: '52px' } })))) }, 140) : 0
   try {
@@ -1214,13 +1217,14 @@ async function calendarTab(org) {
       if (e.target.closest('.more')) return
       const c = cellAt(e.target)
       if (!c) return
-      sel = { a: +c.dataset.day, b: +c.dataset.day, cell: c }
+      sel = { a: +c.dataset.day, b: +c.dataset.day, cell: c, x: e.clientX, y: e.clientY }
       paint()
     })
     grid.addEventListener('pointerover', (e) => {
       const c = cellAt(e.target)
       if (!c) return
-      if (sel && +c.dataset.day !== sel.b) { sel.b = +c.dataset.day; sel.cell = c; paint() }
+      // a click that wobbles over a cell border stays one day: the range starts after 6px of movement
+      if (sel && +c.dataset.day !== sel.b && Math.hypot(e.clientX - sel.x, e.clientY - sel.y) > 6) { sel.b = +c.dataset.day; sel.cell = c; paint() }
       if (move?.ghost && c !== move.over) { move.over?.classList.remove('drop'); move.over = c; c.classList.add('drop') }
     })
     const onMove = (e) => {
