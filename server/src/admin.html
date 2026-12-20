@@ -4,279 +4,355 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purnima admin</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<script>
+  // Before first paint, so the page never flashes the wrong theme.
+  (() => { const v = localStorage.getItem('thithi-theme') ?? 'system'; const light = v === 'light' || (v === 'system' && matchMedia('(prefers-color-scheme: light)').matches); document.documentElement.dataset.theme = light ? 'light' : 'dark' })()
+</script>
 <style>
   :root {
     color-scheme: dark;
-    --bg: #000; --panel: #111; --side: #0b0b0b; --sunken: rgb(255 255 255 / .04); --hover: rgb(255 255 255 / .06); --sel: rgb(255 255 255 / .08);
-    --text: #f5f5f5; --muted: #a3a3a3; --faint: #737373; --line: rgb(255 255 255 / .08); --line-strong: rgb(255 255 255 / .13);
-    --primary: #f5f5f5; --primary-fg: #0a0a0a; --ring: rgb(255 255 255 / .1);
-    --accent: #0e7c66; --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
-    --danger: #f87171; --holiday: #f87171; --ok: #34d399; --warn: #fbbf24; --focus: rgb(255 255 255 / .55);
-    --r: 12px; --r-sm: 8px; --shadow: none; --shadow-lg: 0 16px 48px rgb(0 0 0 / .6), 0 0 0 1px var(--line);
-    --code-bg: #0a0a0a;
-    font: 14px/1.45 -apple-system, system-ui, "Inter Variable", "Segoe UI", "Noto Sans", "Noto Sans Devanagari", sans-serif;
+    --bg: #000; --side: #000; --panel: #0a0a0a; --raise: #111; --field: rgb(255 255 255 / .035);
+    --hover: rgb(255 255 255 / .055); --sel: rgb(255 255 255 / .085);
+    --text: #ededed; --muted: #a1a1a1; --faint: #6e6e6e;
+    --line: rgb(255 255 255 / .08); --line-2: rgb(255 255 255 / .14);
+    --primary: #fafafa; --primary-fg: #0a0a0a; --ring: rgb(255 255 255 / .14); --focus: rgb(255 255 255 / .6);
+    --danger: #ff6369; --holiday: #ff6369; --ok: #3dd68c; --warn: #ffb224; --accent: #0e7c66;
+    --shadow: 0 24px 60px rgb(0 0 0 / .65), 0 0 0 1px var(--line-2);
+    --code: #050505;
+    --r: 12px; --r-sm: 8px; --pill-tint: 42%;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Inter Variable", Inter, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", sans-serif;
     -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv11", "ss01";
   }
-  :root.light {
+  [data-theme="light"] {
     color-scheme: light;
-    --bg: #fcfcfc; --panel: #fff; --side: #fafafa; --sunken: #f4f4f5; --hover: #ececee; --sel: #f0f0f1;
-    --text: #18181b; --muted: #71717a; --faint: #a1a1aa; --line: #e4e4e7; --line-strong: #d4d4d8;
-    --primary: #18181b; --primary-fg: #fff; --ring: rgb(0 0 0 / .08);
-    --danger: #b91c1c; --holiday: #dc2626; --ok: #047857; --warn: #b45309; --focus: rgb(0 0 0 / .5);
-    --shadow: 0 1px 2px rgb(0 0 0 / .04); --shadow-lg: 0 16px 48px rgb(0 0 0 / .14), 0 0 0 1px var(--line);
-    --code-bg: #fafafa;
+    --bg: #fff; --side: #fbfbfb; --panel: #fff; --raise: #fff; --field: #fff;
+    --hover: rgb(0 0 0 / .04); --sel: rgb(0 0 0 / .06);
+    --text: #111; --muted: #6b6b6b; --faint: #a3a3a3;
+    --line: rgb(0 0 0 / .08); --line-2: rgb(0 0 0 / .13);
+    --primary: #111; --primary-fg: #fff; --ring: rgb(0 0 0 / .08); --focus: rgb(0 0 0 / .55);
+    --danger: #d4252c; --holiday: #e5484d; --ok: #18794e; --warn: #ad5700;
+    --shadow: 0 24px 60px rgb(0 0 0 / .14), 0 0 0 1px var(--line-2);
+    --code: #fafafa; --pill-tint: 78%;
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--text); }
-  h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
-  h1 { font-size: 20px; font-weight: 600; }
-  h2 { font-size: 16px; font-weight: 620; }
-  h3 { font-size: 13px; font-weight: 600; }
+  h1, h2, h3 { margin: 0; letter-spacing: -.015em; font-weight: 600; }
+  h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.025em; }
+  h2 { font-size: 17px; }
+  h3 { font-size: 14px; }
   p { margin: 0; }
-  a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+  a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
   a:hover { text-decoration-color: currentColor; }
   code, pre, .mono { font: 12.5px/1.5 ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; }
-  ::selection { background: var(--sel); }
+  ::selection { background: color-mix(in srgb, var(--text) 18%, transparent); }
   button, input, select, textarea { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   [hidden] { display: none !important; }
   .muted { color: var(--muted); }
-  .small { font-size: 12.5px; }
+  .faint { color: var(--faint); }
+  .small { font-size: 13px; }
   .row { display: flex; align-items: center; gap: 8px; }
   .row.wrap { flex-wrap: wrap; }
   .grow { flex: 1; min-width: 0; }
   .stack { display: grid; gap: 12px; }
-  .stack-lg { display: grid; gap: 20px; }
+  .stack-sm { display: grid; gap: 6px; }
 
-  .shell { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
-  .side { background: var(--side); border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; }
-  .brand-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--primary); color: var(--primary-fg); display: grid; place-items: center; font-weight: 700; font-size: 15px; overflow: hidden; flex: none; }
-  .brand b { display: block; font-size: 14px; line-height: 1.2; }
-  .brand span { display: block; font-size: 12px; color: var(--muted); }
-  .nav-h { font-size: 11px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; padding: 14px 10px 6px; }
-  .nav a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--r-sm); color: var(--text); text-decoration: none; font-weight: 500; }
-  .nav a { color: var(--muted); }
-  .nav a:hover { background: var(--hover); color: var(--text); }
-  .nav a[aria-current="page"] { background: var(--sel); color: var(--text); }
-  .side-foot { margin-top: auto; border-top: 1px solid var(--line); padding: 12px 8px 0; display: grid; gap: 8px; }
-  .main { min-width: 0; }
-  .page { max-width: 1180px; margin: 0 auto; padding: 28px 32px 64px; display: grid; gap: 20px; }
-  .page-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .crumbs { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); margin-bottom: -6px; }
+  /* icons: the app's own Tabler set, painted in currentColor */
+  .i { width: 16px; height: 16px; display: inline-block; flex: none; background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+  .i.sm { width: 14px; height: 14px; }
+  .i.lg { width: 20px; height: 20px; }
+
+  /* shell */
+  .shell { display: grid; grid-template-columns: 244px minmax(0, 1fr); height: 100vh; }
+  .side { background: var(--side); border-right: 1px solid var(--line); padding: 14px 12px; display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow: auto; }
+  .who-me { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; }
+  .who-me .mark { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; overflow: hidden; color: #fff; background: linear-gradient(145deg, #6e56cf, #3e63dd); }
+  .who-me .mark img { width: 100%; height: 100%; object-fit: cover; }
+  .who-me b { display: block; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who-me span { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav { display: grid; gap: 1px; }
+  .nav a { display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 10px; border-radius: 10px; color: var(--muted); text-decoration: none; font-weight: 500; white-space: nowrap; overflow: hidden; }
+  .nav a span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .nav a:hover { color: var(--text); background: var(--hover); }
+  .nav a[aria-current="page"] { color: var(--text); background: var(--sel); }
+  .nav .mini { width: 18px; height: 18px; border-radius: 5px; flex: none; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; overflow: hidden; }
+  .nav .mini img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .nav-h { font-size: 12px; color: var(--faint); padding: 18px 10px 6px; font-weight: 500; }
+  .side hr { border: 0; border-top: 1px solid var(--line); margin: 12px 10px; }
+  .side-foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; gap: 4px; }
+  .main { min-width: 0; overflow: auto; position: relative; }
+  .page { max-width: 1120px; margin: 0 auto; padding: 36px 48px 96px; }
+  .page.wide { max-width: 1440px; }
+  .page-head { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 28px; }
+  .page-head p { margin-top: 6px; }
+  .crumbs { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-bottom: 18px; }
   .crumbs a { color: var(--muted); text-decoration: none; }
   .crumbs a:hover { color: var(--text); }
-  .crumbs b { color: var(--text); font-weight: 500; }
   .crumbs .sep { color: var(--faint); }
 
-  .i { width: 18px; height: 18px; display: inline-block; flex: none; background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
-  .i.sm { width: 15px; height: 15px; }
-  .i.lg { width: 22px; height: 22px; }
-
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--sunken); font-weight: 500; cursor: pointer; white-space: nowrap; text-decoration: none; color: var(--text); transition: background .12s, border-color .12s, transform .08s; }
-  .btn:hover { background: var(--hover); }
-  .btn:active { transform: scale(.98); }
+  /* controls */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--field); font-weight: 500; font-size: 13.5px; cursor: pointer; white-space: nowrap; text-decoration: none; color: var(--text); transition: background .12s, border-color .12s, opacity .12s; }
+  .btn:hover { background: var(--hover); border-color: color-mix(in srgb, var(--line-2) 70%, var(--text) 12%); }
+  .btn:active { opacity: .85; }
   .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
-  .btn.primary:hover { background: color-mix(in srgb, var(--primary) 86%, var(--bg)); }
-  .btn.ghost { border-color: transparent; background: transparent; }
-  .btn.ghost:hover { background: var(--hover); }
-  .btn.danger { color: var(--danger); background: transparent; }
-  .btn.danger:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .btn.primary:hover { opacity: .9; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: var(--hover); color: var(--text); }
+  .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); background: color-mix(in srgb, var(--danger) 7%, transparent); }
+  .btn.danger:hover { background: color-mix(in srgb, var(--danger) 13%, transparent); }
   .btn.sm { height: 28px; padding: 0 10px; font-size: 13px; }
-  .btn.icon { width: 34px; padding: 0; }
+  .btn.lg { height: 44px; padding: 0 18px; font-size: 15px; border-radius: 12px; }
+  .btn.icon { width: 32px; padding: 0; }
   .btn.sm.icon { width: 28px; }
-  .btn[disabled] { opacity: .55; cursor: default; transform: none; }
-  .input { width: 100%; height: 36px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--sunken); transition: border-color .12s, box-shadow .12s; }
+  .btn[disabled] { opacity: .45; cursor: default; pointer-events: none; }
+  .btn .spinner { width: 14px; height: 14px; }
+  .input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--field); transition: border-color .12s, box-shadow .12s; }
   .input::placeholder { color: var(--faint); }
-  :root.light .input, :root.light .btn:not(.primary):not(.ghost):not(.danger), :root.light .kinds button, :root.light .days button { background: var(--panel); }
-  textarea.input { height: auto; padding: 9px 11px; resize: vertical; }
+  textarea.input { height: auto; padding: 9px 12px; resize: vertical; line-height: 1.5; }
+  select.input { appearance: none; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 15px) 50%, calc(100% - 11px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
   .input:focus { outline: none; border-color: var(--faint); box-shadow: 0 0 0 3px var(--ring); }
-  .input.big { height: 46px; font-size: 16px; padding: 0 14px; }
-  label.f, div.f { display: grid; gap: 6px; font-weight: 500; font-size: 13px; }
+  .input.big { height: 44px; font-size: 15px; padding: 0 14px; border-radius: 12px; }
+  .input.bad { border-color: var(--danger); }
+  label.f, div.f { display: grid; gap: 7px; font-weight: 500; font-size: 13px; }
   .hint { font-weight: 400; color: var(--muted); font-size: 12.5px; }
-  .seg { display: inline-flex; background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 3px; gap: 2px; }
-  .seg button { border: 0; background: transparent; height: 28px; padding: 0 12px; border-radius: 5px; cursor: pointer; font-weight: 550; color: var(--muted); }
-  .seg button[aria-pressed="true"] { background: var(--sel); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
-  .days { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-  .days button { width: 44px; height: 32px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--sunken); cursor: pointer; font-weight: 550; color: var(--muted); }
-  .days button[aria-pressed="true"] { background: color-mix(in srgb, var(--holiday) 10%, transparent); border-color: var(--holiday); color: var(--holiday); }
-  .days.start button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+  .seg { display: inline-flex; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: transparent; height: 26px; padding: 0 11px; border-radius: 7px; cursor: pointer; font-weight: 500; font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--sel); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .2), inset 0 0 0 1px var(--line); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .chip:hover { color: var(--text); background: var(--hover); }
+  .chip[aria-pressed="true"] { color: var(--text); background: var(--sel); border-color: var(--faint); }
+  .chip.red[aria-pressed="true"] { color: var(--holiday); border-color: color-mix(in srgb, var(--holiday) 55%, transparent); background: color-mix(in srgb, var(--holiday) 10%, transparent); }
   .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 500; }
-  .switch input { appearance: none; width: 36px; height: 21px; border-radius: 999px; background: var(--line-strong); position: relative; cursor: pointer; transition: background .15s; margin: 0; flex: none; }
-  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: transform .18s cubic-bezier(.3, .7, .4, 1); }
-  .switch input:checked { background: var(--primary); }
-  .switch input:checked::after { background: var(--primary-fg); }
-  .switch input:checked::after { transform: translateX(15px); }
+  .switch input { appearance: none; width: 34px; height: 20px; border-radius: 999px; background: var(--line-2); position: relative; cursor: pointer; transition: background .15s; margin: 0; flex: none; }
+  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: transform .18s cubic-bezier(.3, .7, .4, 1); }
+  .switch input:checked { background: var(--ok); }
+  .switch input:checked::after { transform: translateX(14px); }
+  kbd { font: 500 11px/1 ui-monospace, "SF Mono", Menlo, monospace; padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--muted); }
+  .btn kbd { border-color: color-mix(in srgb, currentColor 25%, transparent); color: inherit; opacity: .6; padding: 2px 4px; }
 
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
-  :root.light .card { background: var(--panel); }
-  .card-pad { padding: 20px; }
-  .card-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
-  .badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; background: var(--sunken); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
-  .vis { display: grid; gap: 8px; }
-  .vis button { display: grid; grid-template-columns: 22px 1fr; gap: 2px 10px; align-items: center; text-align: left; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--sunken); color: var(--text); cursor: pointer; font: inherit; }
-  .vis button .i { color: var(--muted); }
-  .vis button small { grid-column: 2; color: var(--muted); font-size: 12.5px; }
-  .vis button[aria-pressed="true"] { border-color: var(--text); background: var(--sel); }
-  .vis button[aria-pressed="true"] .i { color: var(--text); }
-  .vis button:disabled { cursor: default; }
-  .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--sel); display: grid; place-items: center; font-weight: 600; font-size: 13px; flex: none; }
-  .rows > div { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); }
-  .rows > div:first-child { border-top: 0; }
-  .rows .who { min-width: 0; flex: 1; }
-  .rows .who b, .rows .who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .links-out { display: grid; gap: 6px; max-height: 280px; overflow: auto; }
-  .or { display: flex; align-items: center; gap: 10px; color: var(--faint); font-size: 12px; }
-  .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
-  .badge.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
-  .badge.red { background: color-mix(in srgb, var(--holiday) 11%, transparent); color: var(--holiday); }
-  .note { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--sunken); border: 1px solid var(--line); color: var(--muted); font-size: 13px; align-items: flex-start; }
-  .note.warn { background: color-mix(in srgb, var(--warn) 8%, transparent); border-color: color-mix(in srgb, var(--warn) 25%, transparent); color: var(--warn); }
+  /* flat sections, Resend-style: title and description left, content right */
+  .section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 32px 56px; padding: 32px 0; border-top: 1px solid var(--line); }
+  .section:first-of-type { border-top: 0; padding-top: 8px; }
+  .section > .about h2 { font-size: 17px; margin-bottom: 6px; }
+  .section > .about p { color: var(--muted); font-size: 13.5px; max-width: 34ch; text-wrap: pretty; }
+  .section > .content { display: grid; gap: 18px; align-content: start; min-width: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .list { border-top: 1px solid var(--line); }
+  .list > .item { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 10px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; }
+  a.item:hover, .item.click:hover { background: var(--hover); cursor: pointer; }
+  .item .who { min-width: 0; flex: 1; }
+  .item .who b, .item .who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .who b { font-weight: 550; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--muted); border: 1px solid var(--line-2); white-space: nowrap; }
+  .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+  .badge.red { color: var(--holiday); border-color: color-mix(in srgb, var(--holiday) 40%, transparent); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--muted)); flex: none; }
+  .note { display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; align-items: flex-start; }
+  .note.warn { border-color: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--warn); background: color-mix(in srgb, var(--warn) 6%, transparent); }
   .error { color: var(--danger); font-size: 13px; }
-  .empty { padding: 48px 20px; text-align: center; color: var(--muted); display: grid; gap: 10px; justify-items: center; }
-  .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; flex: none; }
+  .empty { padding: 64px 20px; text-align: center; color: var(--muted); display: grid; gap: 10px; justify-items: center; }
+  .empty h2 { color: var(--text); }
+  .empty p { max-width: 46ch; text-wrap: pretty; }
+  .empty .glyph { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line-2); display: grid; place-items: center; color: var(--muted); margin-bottom: 6px; }
+  .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; flex: none; display: inline-block; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .skeleton { background: linear-gradient(90deg, var(--sunken), var(--hover), var(--sunken)); background-size: 200% 100%; animation: shimmer 1.2s ease-in-out infinite; border-radius: 6px; }
+  .sk { background: linear-gradient(90deg, var(--hover), var(--sel), var(--hover)); background-size: 200% 100%; animation: shimmer 1.3s ease-in-out infinite; border-radius: 8px; }
   @keyframes shimmer { to { background-position: -200% 0; } }
-  .logo { width: 44px; height: 44px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 18px; flex: none; border: 1px solid var(--line); }
+  .logo { width: 40px; height: 40px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 16px; flex: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
   .logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
-  .logo.lg { width: 52px; height: 52px; border-radius: 13px; font-size: 22px; }
-  .logo.sm { width: 32px; height: 32px; border-radius: 9px; font-size: 14px; }
-
-  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; }
-  .tabs a { padding: 9px 12px; color: var(--muted); text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; }
-  .tabs a:hover { color: var(--text); }
-  .tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--text); }
-
-  .orgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
-  .org-card { display: grid; gap: 14px; padding: 18px; text-decoration: none; color: inherit; transition: transform .12s, box-shadow .12s, border-color .12s; }
-  .org-card:hover { border-color: var(--line-strong); background: color-mix(in srgb, var(--panel) 92%, var(--text)); }
-  .org-card .meta { display: flex; gap: 6px; flex-wrap: wrap; }
-  .org-card p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.9em; }
-
-  .cal-bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .cal-title { font-size: 17px; font-weight: 650; min-width: 190px; }
-  .cal-title span { color: var(--muted); font-weight: 500; font-size: 13px; margin-left: 6px; }
-  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); user-select: none; }
-  .cal .wd { padding: 8px 10px; font-size: 11.5px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--line); }
-  .cal .wd.off { color: var(--holiday); }
-  .day { min-height: 112px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px; display: flex; flex-direction: column; gap: 3px; cursor: cell; transition: background .08s; min-width: 0; }
-  .day:nth-child(7n + 7) { border-right: 0; }
-  .day:hover { background: var(--sunken); }
-  .day.out { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--sunken) 70%, transparent) 6px 7px); cursor: default; }
-  .day.off { background: var(--sunken); }
-  .day.sel { background: var(--sel); }
-  .day .n { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px; }
-  .day .n b { font-size: 15px; font-weight: 600; }
-  .day .n small { font-size: 11px; color: var(--faint); }
-  .day.off .n b, .day.hol .n b { color: var(--holiday); }
-  .day.today .n b { background: var(--primary); color: var(--primary-fg); border-radius: 999px; min-width: 24px; height: 24px; display: inline-grid; place-items: center; padding: 0 6px; }
-  .pill { display: flex; align-items: center; gap: 5px; height: 21px; padding: 0 6px; border-radius: 5px; font-size: 12px; font-weight: 550; background: color-mix(in srgb, var(--c) 18%, var(--panel)); color: color-mix(in srgb, var(--c) 55%, var(--text)); cursor: pointer; overflow: hidden; white-space: nowrap; border: 0; text-align: left; width: 100%; }
-  .pill:hover { background: color-mix(in srgb, var(--c) 28%, var(--panel)); }
-  .pill .i { width: 13px; height: 13px; }
-  .pill span { overflow: hidden; text-overflow: ellipsis; }
-  .pill.cont { margin-left: -7px; border-radius: 0 5px 5px 0; width: calc(100% + 7px); }
-  .pill.core { --c: #6b6a65; cursor: default; background: transparent; color: var(--muted); font-weight: 500; }
-  .more { font-size: 11.5px; color: var(--muted); padding: 0 4px; }
-
-  table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; padding: 10px 16px; border-bottom: 1px solid var(--line); }
-  td { padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  tr:last-child td { border-bottom: 0; }
-  tbody tr.click { cursor: pointer; }
-  tbody tr.click:hover td { background: var(--sunken); }
-  .ev-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); flex: none; }
-
-  dialog { border: 1px solid var(--line-strong); padding: 0; border-radius: 14px; box-shadow: var(--shadow-lg); background: var(--panel); color: var(--text); width: min(580px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
-  dialog.wide { width: min(960px, calc(100vw - 32px)); }
-  dialog::backdrop { background: rgb(0 0 0 / .6); backdrop-filter: blur(3px); }
-  :root.light dialog::backdrop { background: rgb(0 0 0 / .25); }
-  dialog[open] { animation: pop .2s cubic-bezier(.2, .8, .3, 1); }
-  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.985); } }
-  .dlg-head { display: flex; align-items: center; gap: 12px; padding: 18px 22px 0; }
-  .dlg-body { padding: 18px 22px; display: grid; gap: 16px; overflow: auto; max-height: calc(100vh - 190px); }
-  .dlg-foot { display: flex; gap: 8px; align-items: center; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--sunken); border-radius: 0 0 14px 14px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; max-height: 132px; overflow: auto; padding: 2px; }
-  .icons button { height: 38px; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--muted); }
-  .icons button:hover { background: var(--hover); color: var(--text); }
-  .icons button[aria-pressed="true"] { background: var(--sel); color: var(--text); border-color: var(--line-strong); }
-  .swatches { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-bottom: 12px; }
-  .sw { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line-strong); cursor: pointer; background: var(--c); position: relative; padding: 0; }
-  .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c); }
-  .sw[data-tag]::after { content: attr(data-tag); position: absolute; top: 31px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
-  .date-pair small { color: var(--muted); font-size: 12px; min-height: 18px; font-weight: 400; }
-
-  .create { display: grid; grid-template-columns: 1fr 300px; }
-  .create-form { padding: 22px; display: grid; gap: 16px; align-content: start; overflow: auto; max-height: calc(100vh - 48px); }
-  .create-side { background: var(--sunken); border-left: 1px solid var(--line); padding: 22px; display: grid; gap: 14px; align-content: start; border-radius: 0 14px 14px 0; }
-  .fetch-state { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); min-height: 20px; font-weight: 400; }
-  .slug-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: -8px; }
-  .slug-line code { color: var(--text); }
-  .kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .kinds button { display: grid; gap: 6px; justify-items: center; padding: 12px 6px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--sunken); cursor: pointer; font-weight: 500; font-size: 13px; color: var(--muted); }
-  .kinds button[aria-pressed="true"] { border-color: var(--text); background: var(--sel); color: var(--text); }
-  .logo-drop { display: flex; align-items: center; gap: 14px; }
-
-
-  .json-wrap { display: grid; grid-template-columns: 1fr 290px; min-height: 540px; }
-  .json-wrap textarea { border: 0; border-right: 1px solid var(--line); border-radius: 0 0 0 var(--r); resize: none; padding: 16px; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); color: var(--text); height: auto; }
-  .json-wrap textarea:focus { outline: none; box-shadow: inset 0 0 0 1px var(--line-strong); }
-  .json-side { padding: 16px; display: grid; gap: 14px; align-content: start; }
-  .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .counts div { background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; }
-  .counts b { font-variant-numeric: tabular-nums; }
-  .counts b { display: block; font-size: 18px; }
-  .counts span { font-size: 12px; color: var(--muted); }
-  .problems { display: grid; gap: 6px; max-height: 220px; overflow: auto; font-size: 12.5px; }
-  .problems div { padding: 6px 8px; border-radius: 6px; background: color-mix(in srgb, var(--danger) 8%, transparent); color: var(--danger); }
-  .drop { border: 1.5px dashed var(--line-strong); border-radius: var(--r); padding: 34px 20px; text-align: center; display: grid; gap: 8px; justify-items: center; cursor: pointer; transition: border-color .12s, background .12s; }
-  .drop:hover, .drop.over { border-color: var(--faint); background: var(--sunken); }
-  .drop img { max-height: 220px; max-width: 100%; border-radius: 8px; box-shadow: var(--shadow); }
-  .proposals { display: grid; gap: 6px; max-height: 420px; overflow: auto; }
-  .prop { display: grid; grid-template-columns: 22px 30px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); cursor: pointer; }
-  .prop.bad { border-color: color-mix(in srgb, var(--danger) 35%, transparent); background: color-mix(in srgb, var(--danger) 4%, transparent); }
-  .prop input { width: 16px; height: 16px; accent-color: var(--primary); }
-  pre.code { margin: 0; padding: 14px; background: var(--code-bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-sm); overflow: auto; white-space: pre-wrap; word-break: break-all; }
-  .kv { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px 14px; align-items: center; }
+  .logo.lg { width: 56px; height: 56px; border-radius: 14px; font-size: 22px; }
+  .logo.sm { width: 32px; height: 32px; border-radius: 8px; font-size: 13px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--sel); display: grid; place-items: center; font-weight: 600; font-size: 13px; flex: none; }
+  .secret { font: 500 14px/1.3 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code); border: 1px solid var(--line-2); padding: 10px 12px; border-radius: 10px; word-break: break-all; }
+  .bigcode { font: 600 26px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; }
+  pre.code { margin: 0; padding: 14px; background: var(--code); border: 1px solid var(--line); border-radius: 10px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+  .kv { display: grid; grid-template-columns: 140px 1fr auto; gap: 12px 14px; align-items: center; margin: 0; }
   .kv dt { color: var(--muted); font-size: 13px; }
   .kv dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .secret { font: 600 15px/1.3 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code-bg); border: 1px solid var(--line); padding: 10px 12px; border-radius: var(--r-sm); word-break: break-all; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: var(--r); }
+  .stats > div { padding: 16px 18px; border-left: 1px solid var(--line); }
+  .stats > div:first-child { border-left: 0; }
+  .stats b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; font-weight: 600; }
+  .stats span { font-size: 13px; color: var(--muted); }
 
-  .login { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
-  .login .card { width: min(400px, 100%); padding: 32px; display: grid; gap: 18px; }
+  /* tabs: pills like Resend's settings */
+  .tabs { display: flex; gap: 4px; margin-bottom: 28px; overflow-x: auto; }
+  .tabs a { height: 32px; padding: 0 12px; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 500; display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; }
+  .tabs a:hover { color: var(--text); }
+  .tabs a[aria-current="page"] { color: var(--text); background: var(--sel); }
 
-  #toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); padding: 10px 16px; border-radius: 10px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .18s, transform .22s cubic-bezier(.2, .8, .3, 1); z-index: 100; box-shadow: var(--shadow-lg); }
-  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .org-head { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .org-head .meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
 
-  @media (max-width: 900px) {
-    .shell { grid-template-columns: 1fr; }
-    .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; }
-    .side-foot, .nav-h { display: none; }
-    .page { padding: 20px 16px 48px; }
-    .create, .json-wrap { grid-template-columns: 1fr; }
-    .create-side { border-left: 0; border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; }
-    .day { min-height: 76px; }
+  /* calendar */
+  .cal-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .cal-title { display: flex; align-items: baseline; gap: 10px; min-width: 250px; }
+  .cal-title b { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+  .cal-title span { color: var(--muted); font-size: 13.5px; }
+  .cal-head { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal-head div { padding: 0 10px 8px; font-size: 12px; font-weight: 500; color: var(--faint); }
+  .cal-head .off { color: color-mix(in srgb, var(--holiday) 80%, var(--faint)); }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(116px, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+  .day { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px; display: flex; flex-direction: column; gap: 3px; cursor: cell; min-width: 0; position: relative; transition: background .08s; }
+  .day:hover { background: var(--hover); }
+  .day.out { color: var(--faint); }
+  .day.out .n b { color: var(--faint); }
+  .day.off { background: color-mix(in srgb, var(--text) 1.8%, transparent); }
+  .day.sel { background: color-mix(in srgb, var(--text) 9%, transparent); }
+  .day.drop { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .day .n { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 2px; height: 24px; }
+  .day .n b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: 999px; margin-left: -2px; }
+  .day .n small { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .day.off .n b, .day.hol .n b { color: var(--holiday); }
+  .day.today .n b { background: var(--holiday); color: #fff; padding: 0 6px; }
+  .day .add { position: absolute; right: 6px; bottom: 6px; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); opacity: 0; pointer-events: none; transition: opacity .1s; }
+  .day:hover .add { opacity: 1; }
+  .pill { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border-radius: 6px; font-size: 12px; font-weight: 550; background: color-mix(in srgb, var(--c) 22%, transparent); color: color-mix(in srgb, var(--c) var(--pill-tint), var(--text)); cursor: grab; overflow: hidden; white-space: nowrap; border: 0; text-align: left; width: 100%; flex: none; }
+  .pill:hover { background: color-mix(in srgb, var(--c) 32%, transparent); }
+  .pill .i { width: 12px; height: 12px; }
+  .pill span { overflow: hidden; text-overflow: ellipsis; }
+  .pill.cont { margin-left: -7px; border-radius: 0 6px 6px 0; width: calc(100% + 7px); }
+  .pill.pending { opacity: .55; }
+  .pill.core { cursor: default; background: transparent; color: var(--muted); font-weight: 500; padding: 0 4px; }
+  .pill.core .i { opacity: .7; }
+  .more { font-size: 11.5px; color: var(--muted); padding: 0 4px; border: 0; background: none; cursor: pointer; text-align: left; }
+  .more:hover { color: var(--text); }
+  .ghost-pill { position: fixed; z-index: 90; pointer-events: none; width: 160px; box-shadow: 0 8px 24px rgb(0 0 0 / .4); transform: rotate(-2deg); }
+  .cal-foot { display: flex; gap: 18px; flex-wrap: wrap; padding: 12px 2px; color: var(--faint); font-size: 12.5px; }
+  .cal-foot span { display: inline-flex; gap: 6px; align-items: center; }
+  .banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 12px; margin-bottom: 14px; color: var(--muted); font-size: 13.5px; }
+
+  /* list view */
+  .ev-search { max-width: 320px; }
+  .ev-group { font-size: 12px; font-weight: 600; color: var(--faint); padding: 22px 4px 8px; border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: .06em; }
+  .ev-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 190px 190px 120px; gap: 14px; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .ev-row:hover { background: var(--hover); }
+  .ev-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 15%, transparent); color: var(--c); flex: none; }
+  .ev-row .t b { display: block; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev-row .t span { display: block; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* json view */
+  .json-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; }
+  .json-wrap textarea { min-height: 620px; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); resize: vertical; padding: 16px; }
+  .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .counts div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .counts b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .counts span { font-size: 12px; color: var(--muted); }
+  .problems { display: grid; gap: 6px; max-height: 220px; overflow: auto; font-size: 12.5px; }
+  .problems div { padding: 6px 8px; border-radius: 6px; background: color-mix(in srgb, var(--danger) 9%, transparent); color: var(--danger); }
+
+  /* popover, drawer, dialog */
+  .pop { position: fixed; z-index: 70; width: 340px; background: var(--raise); border-radius: 14px; box-shadow: var(--shadow); padding: 14px; display: grid; gap: 12px; animation: pop .16s cubic-bezier(.2, .8, .3, 1); }
+  .pop .title-in { border: 0; background: transparent; font-size: 16px; font-weight: 600; padding: 2px 0; width: 100%; }
+  .pop .title-in:focus { outline: none; }
+  .pop .when { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .pop-foot { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; margin: 0 -14px -2px; padding-left: 14px; padding-right: 14px; }
+  @keyframes pop { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+  .drawer { position: fixed; z-index: 60; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: var(--panel); border-left: 1px solid var(--line-2); box-shadow: -30px 0 60px rgb(0 0 0 / .35); display: flex; flex-direction: column; transform: translateX(104%); transition: transform .24s cubic-bezier(.2, .8, .2, 1); visibility: hidden; }
+  .drawer.open { transform: none; visibility: visible; }
+  .drawer-head { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .drawer-body { flex: 1; overflow: auto; padding: 20px; display: grid; gap: 18px; align-content: start; }
+  .drawer-foot { display: flex; gap: 8px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--line); }
+  .drawer .title-big { border: 0; background: transparent; font-size: 22px; font-weight: 600; letter-spacing: -.02em; padding: 0; width: 100%; }
+  .drawer .title-big:focus { outline: none; }
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 4px; max-height: 128px; overflow: auto; padding: 2px; }
+  .icons button { height: 36px; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--muted); }
+  .icons button:hover { background: var(--hover); color: var(--text); }
+  .icons button[aria-pressed="true"] { background: var(--sel); color: var(--text); border-color: var(--line-2); }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--line-2); cursor: pointer; background: var(--c); position: relative; padding: 0; }
+  .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c); }
+  .sw[data-tag]::after { content: attr(data-tag); position: absolute; top: 29px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+  input[type="color"].pick { width: 26px; height: 26px; border: 0; padding: 0; background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red); border-radius: 50%; cursor: pointer; appearance: none; overflow: hidden; box-shadow: 0 0 0 1px var(--line-2); }
+  input[type="color"].pick::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type="color"].pick::-webkit-color-swatch { border: 0; border-radius: 50%; opacity: 0; }
+  .date-pair small { color: var(--muted); font-size: 12px; min-height: 18px; font-weight: 400; }
+  dialog { border: 0; padding: 0; border-radius: 16px; box-shadow: var(--shadow); background: var(--raise); color: var(--text); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+  dialog.wide { width: min(920px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgb(0 0 0 / .6); backdrop-filter: blur(4px); }
+  [data-theme="light"] dialog::backdrop { background: rgb(0 0 0 / .2); }
+  dialog[open] { animation: pop .18s cubic-bezier(.2, .8, .3, 1); }
+  .dlg-head { display: flex; align-items: center; gap: 12px; padding: 20px 22px 0; }
+  .dlg-body { padding: 18px 22px; display: grid; gap: 16px; overflow: auto; max-height: calc(100vh - 200px); }
+  .dlg-foot { display: flex; gap: 8px; align-items: center; padding: 14px 22px; border-top: 1px solid var(--line); }
+  .kinds { display: flex; gap: 6px; flex-wrap: wrap; }
+  .kinds button { display: inline-flex; gap: 8px; align-items: center; height: 36px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 10px; background: transparent; cursor: pointer; font-weight: 500; font-size: 13.5px; color: var(--muted); }
+  .kinds button:hover { color: var(--text); background: var(--hover); }
+  .kinds button[aria-pressed="true"] { border-color: var(--text); color: var(--text); background: var(--sel); }
+  .days { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .days button { width: 46px; height: 34px; border-radius: 9px; border: 1px solid var(--line-2); background: transparent; cursor: pointer; font-weight: 500; color: var(--muted); }
+  .days button:hover { color: var(--text); }
+  .days button[aria-pressed="true"] { background: color-mix(in srgb, var(--holiday) 10%, transparent); border-color: var(--holiday); color: var(--holiday); }
+  .days.start button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+  .vis { display: grid; border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; }
+  .vis button { display: grid; grid-template-columns: 20px 1fr 18px; gap: 2px 12px; align-items: center; text-align: left; padding: 13px 14px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; font: inherit; }
+  .vis button:first-child { border-top: 0; }
+  .vis button:hover { background: var(--hover); }
+  .vis button .i { color: var(--muted); }
+  .vis button small { grid-column: 2; color: var(--muted); font-size: 12.5px; }
+  .vis button .tick { grid-row: 1 / span 2; grid-column: 3; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--line-2); }
+  .vis button[aria-checked="true"] .tick { border: 5px solid var(--text); }
+  .vis button:disabled { cursor: default; }
+  .drop-zone { border: 1.5px dashed var(--line-2); border-radius: 14px; padding: 40px 20px; text-align: center; display: grid; gap: 8px; justify-items: center; cursor: pointer; transition: border-color .12s, background .12s; }
+  .drop-zone:hover, .drop-zone.over { border-color: var(--faint); background: var(--hover); }
+  .drop-zone img { max-height: 220px; max-width: 100%; border-radius: 8px; }
+  .proposals { display: grid; gap: 6px; max-height: 420px; overflow: auto; }
+  .prop { display: grid; grid-template-columns: 22px 30px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .prop.bad { border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+  .prop input { width: 16px; height: 16px; accent-color: var(--text); }
+  .menu { position: fixed; z-index: 80; min-width: 180px; background: var(--raise); border-radius: 12px; box-shadow: var(--shadow); padding: 5px; display: grid; animation: pop .14s cubic-bezier(.2, .8, .3, 1); }
+  .menu button { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border: 0; background: transparent; border-radius: 8px; cursor: pointer; text-align: left; color: var(--text); }
+  .menu button:hover { background: var(--hover); }
+  .menu button .tick { margin-left: auto; }
+
+  /* save bar for forms with unsaved changes */
+  .savebar { position: sticky; bottom: 20px; z-index: 20; margin: 24px auto 0; width: fit-content; display: flex; gap: 10px; align-items: center; background: var(--raise); border-radius: 14px; box-shadow: var(--shadow); padding: 8px 8px 8px 16px; animation: pop .18s cubic-bezier(.2, .8, .3, 1); }
+
+  /* login */
+  .login { min-height: 100vh; display: grid; place-items: center; padding: 24px; position: relative; overflow: hidden; }
+  .login::before { content: ""; position: absolute; width: 560px; height: 560px; right: -200px; top: -240px; border-radius: 50%; background: radial-gradient(circle at 32% 32%, #fff 0, #d9d9d9 18%, #6f6f6f 48%, #1b1b1b 72%, transparent 74%); opacity: .55; filter: blur(.3px); pointer-events: none; }
+  [data-theme="light"] .login::before { opacity: .16; }
+  .login-box { width: min(420px, 100%); display: grid; gap: 22px; position: relative; text-align: center; }
+  .login-box h1 { font-size: 34px; }
+  .login-box form { text-align: left; }
+  .or { display: flex; align-items: center; gap: 14px; color: var(--faint); font-size: 13px; }
+  .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line-2); }
+
+  #toast { position: fixed; bottom: 24px; left: 268px; transform: translateY(16px); background: var(--raise); color: var(--text); padding: 8px 8px 8px 16px; border-radius: 12px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .18s, transform .22s cubic-bezier(.2, .8, .3, 1); z-index: 100; box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; min-height: 42px; }
+  #toast.show { opacity: 1; transform: none; pointer-events: auto; }
+  @media (max-width: 820px) { #toast { left: 16px; right: 16px; } }
+  #toast.err { color: var(--danger); }
+  #offline { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 100; background: var(--warn); color: #000; font-weight: 600; font-size: 12.5px; padding: 5px 12px; border-radius: 999px; }
+
+  @media (max-width: 1000px) {
+    .section { grid-template-columns: 1fr; gap: 18px; }
+    .json-wrap { grid-template-columns: 1fr; }
+    .ev-row { grid-template-columns: 32px minmax(0, 1fr) 150px; }
+    .ev-row .adcol, .ev-row .tags { display: none; }
   }
-  /* Raycast-like finish: a faint top highlight on raised surfaces, a lit edge on the main button. */
-  .card, dialog { background-image: linear-gradient(180deg, rgb(255 255 255 / .035), transparent 120px); }
-  :root.light .card, :root.light dialog { background-image: none; }
-  dialog { border-radius: 16px; }
-  .dlg-foot { border-radius: 0 0 16px 16px; }
-  .btn.primary { box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 1px 2px rgb(0 0 0 / .4); background-image: linear-gradient(180deg, transparent, rgb(0 0 0 / .06)); }
-  :root.light .btn.primary { box-shadow: inset 0 1px 0 rgb(255 255 255 / .15), 0 1px 2px rgb(0 0 0 / .2); background-image: linear-gradient(180deg, rgb(255 255 255 / .08), transparent); }
-  .input { box-shadow: inset 0 1px 0 rgb(0 0 0 / .25); }
-  :root.light .input { box-shadow: 0 1px 1px rgb(0 0 0 / .03); }
-  .org-card { gap: 12px; padding: 16px; }
-  .org-card p { min-height: 0; }
-  kbd { font: 500 11px/1 ui-monospace, "SF Mono", Menlo, monospace; padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line-strong); background: var(--sunken); color: var(--muted); }
-  .btn kbd { margin-left: 4px; border-color: color-mix(in srgb, currentColor 25%, transparent); background: transparent; color: inherit; opacity: .7; }
+  @media (max-width: 820px) {
+    .shell { grid-template-columns: 1fr; height: auto; }
+    .side { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); }
+    .nav { display: flex; flex-wrap: wrap; }
+    .nav-h, .side hr { display: none; }
+    .main { overflow: visible; }
+    .page { padding: 24px 16px 64px; }
+    .cal { grid-auto-rows: minmax(78px, 1fr); }
+    .pill span { display: none; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="offline" hidden>Offline. Changes save when you reconnect.</div>
 
 <script type="module">
 import * as bs from '/admin/bs.js'
@@ -285,7 +361,7 @@ const MONTHS = ['Baishakh', 'Jestha', 'Asar', 'Shrawan', 'Bhadra', 'Asoj', 'Kart
 const AD_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const KINDS = [['school', 'School', 'school'], ['office', 'Office', 'briefcase'], ['government', 'Government', 'building-bank'], ['community', 'Community', 'users']]
-const REPEATS = [['none', 'Once'], ['yearly-bs', 'Every year (BS date)'], ['yearly-ad', 'Every year (AD date)']]
+const REPEATS = [['none', 'Does not repeat'], ['yearly-bs', 'Every year, same BS date'], ['yearly-ad', 'Every year, same AD date']]
 const PRESETS = ['#0e7c66', '#1d4ed8', '#7c3aed', '#be123c', '#c2410c', '#a16207', '#0f766e', '#334155']
 
 const root = document.getElementById('app')
@@ -310,23 +386,39 @@ function h(tag, props, ...kids) {
   return el
 }
 const icon = (name, cls = '') => h('span', { class: `i ${cls}`, style: { '--src': `url(/admin/icons/${name}.svg)` }, 'aria-hidden': 'true' })
+/** The few glyphs the app's icon set lacks, as inline SVG masks. */
+const SVG = {
+  monitor: 'M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 21h8M12 17v4',
+  logout: 'M14 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2M9 12h12l-3-3m0 6 3-3',
+  code: 'm7 8-4 4 4 4m10-8 4 4-4 4M14 4l-4 16',
+  upload: 'M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5 5 5M12 4v12',
+  move: 'M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20',
+}
+const glyph = (name, cls = '') => h('span', { class: `i ${cls}`, 'aria-hidden': 'true', style: { '--src': `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${SVG[name]}'/></svg>`)}")` } })
 const pad = (n) => String(n).padStart(2, '0')
+/** replaceChildren, minus the null and false that conditional children leave behind (it would print them). */
+const fill = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false))
+const later = (fn) => (window.requestIdleCallback ?? setTimeout)(fn)
 
 let toastTimer
-function toast(msg) {
+/** One shared toast. An action (Undo) keeps it open longer. */
+function toast(msg, { action, ms, error } = {}) {
   const t = document.getElementById('toast')
-  t.textContent = msg
+  fill(t, h('span', {}, msg), action ? h('button', { class: 'btn sm', onclick: () => { hideToast(); action.fn() } }, action.label) : null)
+  t.classList.toggle('err', !!error)
+  t.style.paddingRight = action ? '8px' : '16px'
   t.classList.add('show')
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2600)
+  toastTimer = setTimeout(hideToast, ms ?? (action ? 6000 : error ? 5000 : 2400))
 }
+function hideToast() { document.getElementById('toast').classList.remove('show') }
 
 async function api(method, path, body, { raw = false, type } = {}) {
   const headers = token ? { Authorization: `Bearer ${token}` } : {}
   let payload
   if (body instanceof Blob) { payload = body; headers['Content-Type'] = type ?? body.type }
   else if (body !== undefined) { payload = JSON.stringify(body); headers['Content-Type'] = 'application/json' }
-  const res = await fetch(path, { method, headers, body: payload })
+  const res = await fetch(path, { method, headers, body: payload, keepalive: method === 'DELETE' })
   if (raw && res.ok) return res
   const data = (res.headers.get('content-type') ?? '').includes('json') ? await res.json() : null
   if (!res.ok) {
@@ -342,14 +434,18 @@ async function api(method, path, body, { raw = false, type } = {}) {
 /** Spinner on the button while `fn` runs; errors become a toast and are rethrown. */
 async function busy(button, fn) {
   const old = [...button.childNodes]
+  const w = button.offsetWidth
   button.disabled = true
-  button.replaceChildren(h('span', { class: 'spinner' }), ...old.filter((n) => n.nodeType === 3))
-  try { return await fn() } catch (e) { toast(e.message); throw e } finally { button.disabled = false; button.replaceChildren(...old) }
+  button.style.minWidth = `${w}px`
+  fill(button, h('span', { class: 'spinner' }))
+  try { return await fn() } catch (e) { toast(e.message, { error: true }); throw e } finally { button.disabled = false; button.style.minWidth = ''; fill(button, ...old) }
 }
 const quiet = (p) => p.catch(() => {})
 
 function copy(text, label = 'Copy') {
-  return h('button', { class: 'btn sm', type: 'button', onclick: async () => { await navigator.clipboard.writeText(text); toast('Copied') } }, label)
+  const b = h('button', { class: 'btn sm', type: 'button' }, label)
+  b.onclick = async () => { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => { b.textContent = label }, 1400) }
+  return b
 }
 
 function logoEl(org, size = '') {
@@ -368,6 +464,12 @@ function bsIso(day) { const b = bsOf(day); return b ? `${b.y}-${pad(b.m)}-${pad(
 function adIso(day) { const a = bs.dayToAd(day); return `${a.y}-${pad(a.m)}-${pad(a.d)}` }
 function weekday(day) { const a = bs.dayToAd(day); return new Date(Date.UTC(a.y, a.m - 1, a.d)).getUTCDay() }
 const rangeNice = (e) => (e.end === e.start ? bsNice(e.start) : `${bsNice(e.start)} to ${bsNice(e.end)}`)
+const rangeAd = (e) => (e.end === e.start ? adNice(e.start) : `${adNice(e.start)} to ${adNice(e.end)}`)
+/** "Sun 5 Poush, 20 Dec" for one day, or a range of them. */
+function whenText(s, e) {
+  const one = (d) => { const b = bsOf(d), a = bs.dayToAd(d); return `${WEEKDAYS[weekday(d)]} ${b.d} ${MONTHS[b.m - 1]} · ${a.d} ${AD_MONTHS[a.m - 1]}` }
+  return s === e ? one(s) : `${one(s)} to ${one(e)} (${e - s + 1} days)`
+}
 /** "2083-09-15" in BS or AD to a day number, or null. */
 function parseDate(text, mode) {
   const m = /^(\d{4})[-/. ](\d{1,2})[-/. ](\d{1,2})$/.exec(text.trim())
@@ -414,7 +516,6 @@ function dominantColor(src) {
   })
 }
 
-/** Any image file to a PNG data URL at most 512 px, since the server stores PNG logos. */
 /** The page's CSP blocks fetch() on data: URLs, so decode them by hand. */
 function dataUrlBlob(url) {
   const [head, b64] = url.split(',', 2)
@@ -422,6 +523,7 @@ function dataUrlBlob(url) {
   return new Blob([bytes], { type: head.slice(5).split(';')[0] || 'image/png' })
 }
 
+/** Any image file to a PNG data URL at most 512 px, since the server stores PNG logos. */
 function toPngDataUrl(file) {
   return new Promise((resolve, reject) => {
     const img = new Image()
@@ -439,16 +541,6 @@ function toPngDataUrl(file) {
   })
 }
 
-// Dark by default, like T3 Code. The choice is kept per browser.
-const themeKey = 'thithi-theme'
-document.documentElement.classList.toggle('light', localStorage.getItem(themeKey) === 'light')
-function themeButton() {
-  const label = () => document.documentElement.classList.contains('light') ? 'Dark mode' : 'Light mode'
-  const b = h('button', { class: 'btn ghost sm', type: 'button', style: { 'justify-content': 'flex-start' } }, label())
-  b.onclick = () => { const light = document.documentElement.classList.toggle('light'); localStorage.setItem(themeKey, light ? 'light' : 'dark'); b.textContent = label() }
-  return b
-}
-
 /** "aitc.ai" -> "https://aitc.ai". People type bare domains; the server stores full URLs. */
 function siteUrl(v) {
   const t = v.trim()
@@ -457,6 +549,45 @@ function siteUrl(v) {
 }
 
 function setAccent(color) { document.documentElement.style.setProperty('--accent', color || '#0e7c66') }
+
+// ---------- theme: System, Light or Dark, kept per browser ----------
+
+const themeKey = 'thithi-theme'
+const lightMq = matchMedia('(prefers-color-scheme: light)')
+const themePref = () => localStorage.getItem(themeKey) ?? 'system'
+function applyTheme() { const v = themePref(); document.documentElement.dataset.theme = v === 'light' || (v === 'system' && lightMq.matches) ? 'light' : 'dark' }
+lightMq.addEventListener('change', applyTheme)
+
+// ---------- floating layers: one menu, one popover, one drawer at a time ----------
+
+let layer = null
+/** Opens a floating element next to `anchor`; it closes on Escape, an outside click, or a route change. */
+function float(el, anchor, { side = 'right', onClose } = {}) {
+  closeFloat()
+  document.body.append(el)
+  const r = anchor.getBoundingClientRect()
+  const w = el.offsetWidth, ht = el.offsetHeight
+  let x = side === 'right' ? r.right + 8 : r.left
+  let y = side === 'right' ? r.top : r.bottom + 6
+  if (side === 'right' && x + w > innerWidth - 12) x = r.left - w - 8
+  if (side === 'above') { x = r.left; y = r.top - ht - 6 }
+  x = Math.max(12, Math.min(x, innerWidth - w - 12))
+  y = Math.max(12, Math.min(y, innerHeight - ht - 12))
+  el.style.left = `${x}px`; el.style.top = `${y}px`
+  const outside = (e) => { if (!el.contains(e.target) && !anchor.contains(e.target)) closeFloat() }
+  const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeFloat() } }
+  // Armed a tick later, so the click that opened it does not close it.
+  const arm = setTimeout(() => document.addEventListener('pointerdown', outside, true))
+  document.addEventListener('keydown', esc, true)
+  layer = { el, close: () => { clearTimeout(arm); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', esc, true); el.remove(); onClose?.() } }
+  return el
+}
+function closeFloat() { const l = layer; layer = null; l?.close() }
+
+function menu(anchor, items, opts) {
+  const m = h('div', { class: 'menu', role: 'menu' }, items.map(([label, ic, fn, on]) => h('button', { role: 'menuitemradio', 'aria-checked': String(!!on), onclick: () => { closeFloat(); fn() } }, ic, label, on ? icon('check', 'sm tick') : null)))
+  float(m, anchor, { side: 'below', ...opts })
+}
 
 function openDialog(dlg) {
   dlg.addEventListener('keydown', (e) => {
@@ -469,22 +600,152 @@ function openDialog(dlg) {
   dlg.showModal()
   return dlg
 }
-const closeBtn = (dlg) => h('button', { class: 'btn ghost icon', type: 'button', 'aria-label': 'Close', onclick: () => dlg.close() }, '✕')
+const closeBtn = (fn) => h('button', { class: 'btn ghost icon', type: 'button', 'aria-label': 'Close', onclick: fn }, icon('x'))
 
-// ---------- auth + routing ----------
+/** A confirm step that matches the page, instead of the browser's. `typed` asks for a word to be typed first. */
+function ask({ title, body, ok = 'Continue', danger = false, typed }) {
+  return new Promise((resolve) => {
+    const dlg = h('dialog', { style: { width: 'min(440px, calc(100vw - 32px))' } })
+    const input = typed ? h('input', { class: 'input mono', placeholder: typed, 'aria-label': `Type ${typed}` }) : null
+    const go = h('button', { class: `btn ${danger ? 'danger' : 'primary'}`, disabled: !!typed }, ok)
+    input?.addEventListener('input', () => { go.disabled = input.value.trim() !== typed })
+    let answer = false
+    go.onclick = () => { answer = true; dlg.close() }
+    dlg.append(h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, title)),
+      h('div', { class: 'dlg-body' }, h('p', { class: 'muted' }, body), input ? h('label', { class: 'f' }, h('span', { class: 'hint' }, 'Type ', h('code', {}, typed), ' to confirm'), input) : null),
+      h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Cancel'), go))
+    dlg.addEventListener('close', () => resolve(answer))
+    openDialog(dlg)
+    ;(input ?? go).focus()
+  })
+}
+
+// ---------- data: fetched once, kept in memory, refreshed in the background ----------
+
+const cache = { orgs: null, events: new Map(), core: null, at: new Map() }
+const inflight = new Map()
+/** One request per key at a time: a second caller waits for the first. */
+function once(key, fn) {
+  if (!inflight.has(key)) inflight.set(key, fn().finally(() => inflight.delete(key)))
+  return inflight.get(key)
+}
+function getOrgs(force = false) {
+  if (me.role === 'org') return [me.org]
+  if (cache.orgs && !force) return cache.orgs
+  return once('orgs', async () => {
+    const { orgs } = await api('GET', '/v1/admin/orgs')
+    cache.orgs = orgs
+    if (me.role === 'user') me.orgs = orgs
+    return orgs
+  })
+}
+function putOrg(org) {
+  const merge = (o) => (o.slug === org.slug ? { ...o, ...org } : o)
+  if (cache.orgs) cache.orgs = cache.orgs.map(merge)
+  if (me.role === 'org' && me.org.slug === org.slug) me.org = { ...me.org, ...org }
+  if (me.role === 'user') me.orgs = me.orgs.map(merge)
+}
+function getEvents(slug, force = false) {
+  if (cache.events.has(slug) && !force) return cache.events.get(slug)
+  return once(`ev:${slug}`, async () => {
+    const { events } = await api('GET', `/v1/admin/sources/${slug}/events`)
+    cache.events.set(slug, events)
+    cache.at.set(`ev:${slug}`, Date.now())
+    return events
+  })
+}
+function getCore() {
+  if (cache.core) return cache.core
+  return once('core', async () => {
+    try { cache.core = (await fetch('/v1/sync?c=core:0').then((r) => r.json())).sources[0].events } catch { cache.core = [] }
+    return cache.core
+  })
+}
+
+/** Redraws the visible calendar after its events change, without leaving the page. */
+let onEventsChanged = null
+function setEvents(slug, list) {
+  cache.events.set(slug, list)
+  onEventsChanged?.(slug)
+}
+
+let tmpSeq = 0
+const pendingDeletes = new Map()
+
+/** Shows the event at once, then saves it. A failure takes it back out and says why. */
+async function createEvent(slug, body) {
+  const tmp = { id: `tmp-${++tmpSeq}`, titleNe: null, icon: null, color: null, note: null, repeat: 'none', holiday: false, ...body, end: body.end ?? body.start, pending: true }
+  setEvents(slug, [...(cache.events.get(slug) ?? []), tmp])
+  try {
+    const saved = await api('POST', `/v1/admin/sources/${slug}/events`, body)
+    setEvents(slug, cache.events.get(slug).map((e) => (e.id === tmp.id ? saved : e)))
+    return saved
+  } catch (e) {
+    setEvents(slug, cache.events.get(slug).filter((x) => x.id !== tmp.id))
+    toast(`"${body.title}" was not saved: ${e.message}`, { error: true })
+    throw e
+  }
+}
+async function updateEvent(slug, id, patch) {
+  const before = cache.events.get(slug).find((e) => e.id === id)
+  if (!before) return
+  setEvents(slug, cache.events.get(slug).map((e) => (e.id === id ? { ...e, ...patch, pending: true } : e)))
+  try {
+    const saved = await api('PATCH', `/v1/admin/sources/${slug}/events/${id}`, patch)
+    setEvents(slug, cache.events.get(slug).map((e) => (e.id === id ? saved : e)))
+  } catch (e) {
+    setEvents(slug, cache.events.get(slug).map((x) => (x.id === id ? before : x)))
+    toast(`Not saved: ${e.message}`, { error: true })
+    throw e
+  }
+}
+/** Hides the event now and deletes it after the Undo window, so Undo needs no second request. */
+function deleteEvent(slug, ev) {
+  setEvents(slug, cache.events.get(slug).filter((e) => e.id !== ev.id))
+  const run = () => {
+    pendingDeletes.delete(ev.id)
+    quiet(api('DELETE', `/v1/admin/sources/${slug}/events/${ev.id}`).catch((e) => {
+      setEvents(slug, [...cache.events.get(slug), ev])
+      toast(`"${ev.title}" was not deleted: ${e.message}`, { error: true })
+      throw e
+    }))
+  }
+  const timer = setTimeout(run, 6000)
+  pendingDeletes.set(ev.id, { run, timer })
+  toast(`Deleted "${ev.title}"`, { action: { label: 'Undo', fn: () => { clearTimeout(timer); pendingDeletes.delete(ev.id); setEvents(slug, [...cache.events.get(slug), ev]) } } })
+}
+addEventListener('pagehide', () => { for (const { run, timer } of pendingDeletes.values()) { clearTimeout(timer); run() } })
+
+// Background refresh when the tab comes back, so two editors see each other's changes.
+let currentSlug = null
+addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !currentSlug || !cache.events.has(currentSlug)) return
+  if (Date.now() - (cache.at.get(`ev:${currentSlug}`) ?? 0) < 20_000) return
+  const slug = currentSlug
+  const before = JSON.stringify(cache.events.get(slug))
+  try { await getEvents(slug, true) } catch { return }
+  if (JSON.stringify(cache.events.get(slug)) !== before) onEventsChanged?.(slug)
+})
+addEventListener('online', () => { document.getElementById('offline').hidden = true })
+addEventListener('offline', () => { document.getElementById('offline').hidden = false })
+
+// ---------- auth ----------
 
 function signOut() {
   if (me?.role === 'user') fetch('/auth/logout', { method: 'POST' })
   sessionStorage.removeItem('thithi-token')
   token = null
   me = null
+  cache.orgs = null; cache.events.clear()
+  shellEl = null
   location.hash = ''
-  render()
+  boot()
 }
 
+/** Who I am, the BS year table and server features, all at once. */
 async function signIn() {
-  me = await api('GET', '/v1/admin/me')
-  const [{ years }, f] = await Promise.all([api('GET', '/v1/admin/core/bs-years'), api('GET', '/v1/admin/features')])
+  const [m, { years }, f] = await Promise.all([api('GET', '/v1/admin/me'), api('GET', '/v1/admin/core/bs-years'), api('GET', '/v1/admin/features')])
+  me = m
   bs.applyBsYears(years)
   features = f
 }
@@ -494,161 +755,228 @@ let authConfig = null
 /** Google first; a token is for the server operator and for older organisation tokens. */
 function loginView(error) {
   const next = location.hash && location.hash !== '#/' ? location.hash : ''
-  const googleBtn = h('a', { class: 'btn primary', href: `/auth/google${next ? `?next=${encodeURIComponent(next)}` : ''}`, style: { height: '42px', 'justify-content': 'center' } },
-    h('svg', { viewBox: '0 0 24 24', width: 16, height: 16, 'aria-hidden': 'true' }), 'Continue with Google')
-  googleBtn.firstChild.innerHTML = '<path fill="currentColor" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.3c1.9-1.8 2.9-4.4 2.9-7.3zM12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3v2.6A10 10 0 0 0 12 22zM6.4 14a6 6 0 0 1 0-3.9V7.5H3a10 10 0 0 0 0 9zM12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3 7.5l3.4 2.6C7.2 7.8 9.4 6 12 6z"/>'
+  const g = h('a', { class: 'btn lg', href: `/auth/google${next ? `?next=${encodeURIComponent(next)}` : ''}`, style: { width: '100%' } }, h('svg', { viewBox: '0 0 24 24', width: 18, height: 18, 'aria-hidden': 'true' }), 'Continue with Google')
+  g.firstChild.innerHTML = '<path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.3c1.9-1.8 2.9-4.4 2.9-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14a6 6 0 0 1 0-3.9V7.5H3a10 10 0 0 0 0 9z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3 7.5l3.4 2.6C7.2 7.8 9.4 6 12 6z"/>'
   const err = h('p', { class: 'error', role: 'alert' }, error ?? '')
-  const tokenForm = tokenLogin(err)
   const google = authConfig?.google !== false
+  const input = h('input', { class: 'input big', type: 'password', autocomplete: 'current-password', required: true, placeholder: 'tho_...', 'aria-label': 'Admin token' })
+  const go = h('button', { class: 'btn lg', type: 'submit', style: { width: '100%' } }, 'Continue with token')
+  const form = h('form', {
+    class: 'stack',
+    onsubmit: (e) => {
+      e.preventDefault()
+      token = input.value.trim()
+      quiet(busy(go, async () => {
+        try { await signIn(); sessionStorage.setItem('thithi-token', token); err.textContent = ''; mountShell(); route() } catch (ex) { token = null; err.textContent = ex.message; input.classList.add('bad'); throw ex }
+      }))
+    },
+  }, h('label', { class: 'f' }, 'Admin token', input), go)
   return h('div', { class: 'login' },
-    h('div', { class: 'card stack-lg', style: { padding: '28px' } },
-      h('div', { class: 'brand', style: { padding: 0 } }, h('div', { class: 'brand-mark' }, 'पू'), h('div', {}, h('b', {}, 'Purnima'), h('span', {}, 'Calendars for teams, schools and offices'))),
-      h('div', { class: 'stack', style: { gap: '6px' } }, h('h1', {}, 'Sign in'), h('p', { class: 'muted' }, 'Make a calendar, add your events, and share it with a code, a one-time link or the public directory.')),
-      google ? googleBtn : h('div', { class: 'note small' }, 'Google sign-in is not set up on this server yet. The operator sets THITHI_GOOGLE_CLIENT_ID and THITHI_GOOGLE_CLIENT_SECRET.'),
+    h('div', { class: 'login-box' },
+      h('div', { class: 'stack-sm', style: { 'justify-items': 'center' } },
+        h('img', { src: '/icon.svg', width: 48, height: 48, alt: '', style: { 'border-radius': '12px', 'margin-bottom': '12px' } }),
+        h('h1', {}, 'Sign in to Purnima'),
+        h('p', { class: 'muted' }, 'Publish your calendar to every phone that follows it.')),
+      google ? g : h('div', { class: 'note small' }, 'Google sign-in is not set up on this server.'),
       err,
       h('div', { class: 'or' }, 'or'),
-      h('details', { open: !google || undefined }, h('summary', { class: 'small muted', style: { cursor: 'pointer' } }, 'Sign in with a token'), tokenForm)))
+      form,
+      h('p', { class: 'small faint' }, 'Tokens are for the server operator and calendars made before accounts. A token stays in this tab only.')))
 }
 
-function tokenLogin(err) {
-  const input = h('input', { class: 'input big', type: 'password', autocomplete: 'current-password', required: true, placeholder: 'tho_...', 'aria-label': 'Admin token' })
-  return h('form', {
-      class: 'stack',
-      style: { 'margin-top': '12px' },
-      onsubmit: async (e) => {
-        e.preventDefault()
-        token = input.value.trim()
-        try { await signIn(); sessionStorage.setItem('thithi-token', token); render() } catch (ex) { token = null; err.textContent = ex.message }
-      },
-    },
-    h('p', { class: 'small muted' }, 'For the server operator, and calendars made before accounts. The token stays in this tab.'),
-    input,
-    h('button', { class: 'btn', type: 'submit' }, 'Continue with token'))
+// ---------- shell: drawn once, only the page area changes ----------
+
+let shellEl = null, mainEl = null, navEl = null
+
+function navItems() {
+  if (me.role === 'super') return [['#/', 'Organisations', icon('building-community')], ['#/core', 'Core calendar', icon('calendar-event')]]
+  if (me.role === 'user') return [['#/', 'My calendars', icon('layout-grid')]]
+  const s = me.org.slug
+  return [[`#/org/${s}/calendar`, 'Calendar', icon('calendar-event')], [`#/org/${s}/profile`, 'Profile', icon('building')], [`#/org/${s}/sharing`, 'Sharing', icon('link')], ...(canManage(me.org) ? [[`#/org/${s}/agents`, 'AI agents', icon('tools')]] : [])]
 }
 
-function shell(nav, content) {
+function drawNav() {
   const here = location.hash || '#/'
+  const link = ([href, label, ic]) => h('a', { href, 'aria-current': here === href || (href !== '#/' && here.startsWith(href)) ? 'page' : null }, ic, h('span', {}, label))
+  const mini = (o) => h('span', { class: 'mini', style: { background: o.logo ? '#fff' : o.color } }, o.logo ? h('img', { src: o.logo, alt: '' }) : o.name.charAt(0).toUpperCase())
+  const orgs = me.role === 'user' ? me.orgs ?? [] : []
+  fill(navEl, ...navItems().map(link),
+    orgs.length ? h('div', { class: 'nav-h' }, 'Calendars') : null,
+    orgs.slice(0, 20).map((o) => link([`#/org/${o.slug}`, o.name, mini(o)])))
+}
+
+function themeButton() {
+  const pick = { system: glyph('monitor'), light: icon('sun'), dark: icon('moon') }
+  const b = h('button', { class: 'btn ghost icon', type: 'button', 'aria-label': 'Theme', title: 'Theme' }, pick[themePref()])
+  b.onclick = () => menu(b, [['System', glyph('monitor'), () => set('system'), themePref() === 'system'], ['Light', icon('sun'), () => set('light'), themePref() === 'light'], ['Dark', icon('moon'), () => set('dark'), themePref() === 'dark']], { side: 'above' })
+  const set = (v) => { localStorage.setItem(themeKey, v); applyTheme(); fill(b, pick[v]) }
+  return b
+}
+
+function mountShell() {
   const org = me.role === 'org' ? me.org : null
-  const link = ([href, label, ic]) => h('a', { href, 'aria-current': here === href || (href !== '#/' && here.startsWith(href)) ? 'page' : null }, icon(ic), label)
-  return h('div', { class: 'shell' },
+  const mark = org ? logoEl(org, 'sm') : me.role === 'user' && me.user.picture ? h('div', { class: 'mark' }, h('img', { src: me.user.picture, alt: '', referrerpolicy: 'no-referrer' })) : h('div', { class: 'mark' }, me.role === 'user' ? (me.user.name || me.user.email).charAt(0).toUpperCase() : 'पू')
+  navEl = h('nav', { class: 'nav', 'aria-label': 'Main' })
+  mainEl = h('main', { class: 'main', id: 'main' })
+  shellEl = h('div', { class: 'shell' },
     h('aside', { class: 'side' },
-      h('div', { class: 'brand' },
-        org ? logoEl(org, 'sm') : h('div', { class: 'brand-mark' }, 'पू'),
-        h('div', { class: 'grow' }, h('b', {}, org ? org.name : me.role === 'user' ? me.user.name : 'Purnima'), h('span', {}, org ? 'Organisation admin' : me.role === 'user' ? me.user.email : 'Server admin'))),
-      h('nav', { class: 'nav' }, nav.map(link)),
+      h('div', { class: 'who-me' }, mark, h('div', { class: 'grow' }, h('b', {}, org ? org.name : me.role === 'user' ? me.user.name : 'Purnima'), h('span', {}, org ? 'Organisation admin' : me.role === 'user' ? me.user.email : 'Server admin'))),
+      navEl,
       h('div', { class: 'side-foot' },
-        h('a', { href: '/llms.txt', target: '_blank', class: 'small muted' }, 'API guide for AI agents'),
-        h('div', { class: 'row' }, themeButton(), h('div', { class: 'grow' }), h('button', { class: 'btn ghost sm', onclick: signOut }, 'Sign out')))),
-    h('main', { class: 'main' }, content))
+        themeButton(),
+        h('a', { class: 'btn ghost icon', href: '/llms.txt', target: '_blank', title: 'API guide for AI agents', 'aria-label': 'API guide for AI agents' }, glyph('code')),
+        h('div', { class: 'grow' }),
+        h('button', { class: 'btn ghost sm', onclick: signOut }, glyph('logout', 'sm'), 'Sign out'))),
+    mainEl)
+  fill(root, shellEl)
 }
 
-async function render() {
-  if (me === null) {
-    try { await signIn() } catch (e) {
-      // No token and no session cookie is the normal first visit, not an error worth showing.
-      const shown = token ? e.message : ''
-      token = null
-      sessionStorage.removeItem('thithi-token')
-      setAccent()
-      authConfig ??= await fetch('/v1/auth').then((r) => r.json()).catch(() => ({ google: false }))
-      root.replaceChildren(loginView(shown))
-      return
-    }
-  }
+// ---------- routing ----------
+
+let routeSeq = 0
+let calKeys = null
+let pageCleanup = null
+let orgView = null
+
+function skeleton(kind) {
+  if (kind === 'calendar') return h('div', { class: 'page wide' }, h('div', { class: 'sk', style: { height: '20px', width: '180px', 'margin-bottom': '18px' } }), h('div', { class: 'sk', style: { height: '56px', width: '360px', 'margin-bottom': '28px' } }), h('div', { class: 'sk', style: { height: '620px' } }))
+  return h('div', { class: 'page' }, h('div', { class: 'sk', style: { height: '34px', width: '260px', 'margin-bottom': '32px' } }), [1, 2, 3, 4, 5].map(() => h('div', { class: 'sk', style: { height: '52px', 'margin-bottom': '10px' } })))
+}
+const errorState = (e) => h('div', { class: 'page' }, h('div', { class: 'empty' }, h('div', { class: 'glyph' }, icon('info-circle', 'lg')), h('h2', {}, 'This page did not load'), h('p', {}, e.message), h('button', { class: 'btn', onclick: () => route() }, icon('refresh', 'sm'), 'Try again')))
+
+async function route() {
+  const seq = ++routeSeq
+  closeFloat()
+  closeDrawer()
+  pageCleanup?.()
+  pageCleanup = null
+  calKeys = null
+  onEventsChanged = null
+  for (const d of document.querySelectorAll('dialog[open]')) d.close()
+  drawNav()
   const parts = (location.hash || '#/').slice(2).split('/').filter(Boolean)
-  let nav, page
-  if (me.role === 'super') {
-    nav = [['#/', 'Organisations', 'building-community'], ['#/core', 'Core calendar', 'calendar-event']]
-    if (parts[0] === 'org' && parts[1]) page = orgPage(parts[1], parts[2] ?? 'calendar')
-    else if (parts[0] === 'core') page = corePage()
-    else page = orgsPage()
-  } else if (me.role === 'user') {
-    nav = [['#/', 'My calendars', 'calendar-event'], ...me.orgs.slice(0, 12).map((o) => [`#/org/${o.slug}`, o.name, o.role === 'owner' ? 'building' : 'users'])]
-    if (parts[0] === 'org' && parts[1]) page = orgPage(parts[1], parts[2] ?? 'calendar')
-    else if (parts[0] === 'accept' && parts[1]) page = acceptPage(parts[1])
-    else page = orgsPage()
-  } else {
-    const s = me.org.slug
-    nav = [[`#/org/${s}/calendar`, 'Calendar', 'calendar-event'], [`#/org/${s}/profile`, 'Profile', 'building'], [`#/org/${s}/sharing`, 'Sharing', 'users'], [`#/org/${s}/agents`, 'AI agents', 'tools']]
-    page = orgPage(s, parts[0] === 'org' ? parts[2] ?? 'calendar' : 'calendar')
-  }
-  const holder = h('div', { class: 'page' }, h('div', { class: 'skeleton', style: { height: '28px', width: '240px' } }), h('div', { class: 'skeleton', style: { height: '420px' } }))
-  root.replaceChildren(shell(nav, holder))
-  try { holder.replaceChildren(...[await page].flat()) } catch (e) { holder.replaceChildren(h('div', { class: 'card empty' }, h('h2', {}, 'Something went wrong'), h('p', {}, e.message))) }
+  let view, kind = 'list'
+  if (parts[0] === 'org' && parts[1]) {
+    const tab = parts[2] ?? 'calendar'
+    kind = tab === 'calendar' ? 'calendar' : 'list'
+    view = orgPage(me.role === 'org' ? me.org.slug : parts[1], tab)
+  } else if (me.role === 'org') { location.replace(`#/org/${me.org.slug}/calendar`); return }
+  else if (parts[0] === 'core' && me.role === 'super') view = corePage()
+  else if (parts[0] === 'accept' && parts[1] && me.role === 'user') view = acceptPage(parts[1])
+  else view = orgsPage()
+  // Cached pages render in the same frame; the skeleton only appears when the network is slow.
+  // Within one calendar the header stays and orgPage shows its own skeleton under the tabs.
+  const keepHead = parts[0] === 'org' && orgView?.el.isConnected && orgView.slug === (me.role === 'org' ? me.org.slug : parts[1])
+  const skel = keepHead ? 0 : setTimeout(() => { if (seq === routeSeq) fill(mainEl, skeleton(kind)) }, 140)
+  try {
+    const el = await view
+    if (seq !== routeSeq) return
+    if (el.parentNode !== mainEl) { fill(mainEl, el); mainEl.scrollTop = 0 }
+  } catch (e) {
+    if (seq === routeSeq) { orgView = null; fill(mainEl, errorState(e)) }
+  } finally { clearTimeout(skel) }
 }
-window.addEventListener('hashchange', () => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); render() })
+addEventListener('hashchange', () => route())
 
-// ---------- organisations (super) ----------
+document.addEventListener('keydown', (e) => {
+  if (!calKeys || e.metaKey || e.ctrlKey || e.altKey || layer || document.querySelector('dialog[open]') || drawerOpen()) return
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) return
+  calKeys(e)
+})
+
+async function boot() {
+  applyTheme()
+  // Start everything that does not depend on who I am while sign-in is in flight.
+  quiet(Promise.resolve(getCoreSafe()))
+  const pre = /^#\/org\/([^/]+)/.exec(location.hash)?.[1]
+  const preEvents = pre ? quiet(api('GET', `/v1/admin/sources/${pre}/events`).then(({ events }) => { cache.events.set(pre, events); cache.at.set(`ev:${pre}`, Date.now()) })) : null
+  const preOrgs = quiet(api('GET', '/v1/admin/orgs').then(({ orgs }) => { cache.orgs = orgs }))
+  try { await signIn() } catch (e) {
+    const shown = token ? e.message : ''
+    token = null
+    sessionStorage.removeItem('thithi-token')
+    setAccent()
+    authConfig ??= await fetch('/v1/auth').then((r) => r.json()).catch(() => ({ google: false }))
+    fill(root, loginView(shown))
+    return
+  }
+  if (me.role === 'user') { await preOrgs; if (cache.orgs) me.orgs = cache.orgs }
+  if (preEvents) await preEvents
+  mountShell()
+  route()
+}
+function getCoreSafe() { try { return getCore() } catch { return null } }
+
+// ---------- organisations ----------
 
 async function orgsPage() {
   setAccent()
-  const { orgs } = await api('GET', '/v1/admin/orgs')
+  currentSlug = null
+  const orgs = await getOrgs()
   const mine = me.role === 'user'
-  if (mine) me.orgs = orgs
   const search = h('input', { class: 'input', type: 'search', placeholder: mine ? 'Search calendars' : 'Search organisations', style: { width: '260px' } })
-  const grid = h('div', { class: 'orgs' })
-  const draw = () => {
-    const q = search.value.trim().toLowerCase()
-    const list = orgs.filter((o) => !q || o.name.toLowerCase().includes(q) || o.slug.includes(q))
-    grid.replaceChildren(...list.map((o) =>
-      h('a', { class: 'card org-card', href: `#/org/${o.slug}` },
-        h('div', { class: 'row' }, logoEl(o), h('div', { class: 'grow' }, h('h2', {}, o.name), h('div', { class: 'small muted mono' }, o.slug))),
-        h('p', { class: 'small muted' }, o.about || 'No description yet.'),
-        h('div', { class: 'meta' }, h('span', { class: 'badge' }, kindName(o.kind)), visBadge(o), o.role ? h('span', { class: 'badge' }, o.role === 'owner' ? 'Owner' : 'Editor') : h('span', { class: 'badge mono' }, o.joinCode)))))
-    if (list.length === 0) grid.replaceChildren(h('div', { class: 'card empty', style: { 'grid-column': '1 / -1' } }, icon('building-community', 'lg'), h('h2', {}, orgs.length ? 'No matches' : mine ? 'No calendars yet' : 'No organisations yet'),
-      h('p', {}, mine ? 'Make one for your team, class, office or family. Or open a teammate\'s invite link to join theirs.' : 'Add a school, office or government body. Start from its website and the rest fills in.'),
-      orgs.length ? null : h('button', { class: 'btn primary', onclick: createOrgDialog }, '+ New calendar')))
-  }
-  search.addEventListener('input', draw)
-  draw()
-  return [
+  const list = h('div', { class: 'list' })
+  const rows = orgs.map((o) => {
+    const el = h('a', { class: 'item', href: `#/org/${o.slug}` },
+      logoEl(o, 'sm'),
+      h('div', { class: 'who' }, h('b', {}, o.name), h('span', { class: 'small muted' }, o.about || o.slug)),
+      h('span', { class: 'badge' }, kindName(o.kind)), visBadge(o),
+      o.role ? h('span', { class: 'badge' }, o.role === 'owner' ? 'Owner' : 'Editor') : h('span', { class: 'badge mono' }, o.joinCode),
+      icon('chevron-right', 'faint'))
+    el.dataset.q = `${o.name} ${o.slug}`.toLowerCase()
+    return el
+  })
+  const none = h('div', { class: 'empty', hidden: true }, h('h2', {}, 'No matches'), h('p', {}, 'Try another name or ID.'))
+  search.addEventListener('input', () => { const q = search.value.trim().toLowerCase(); let n = 0; for (const r of rows) { r.hidden = !!q && !r.dataset.q.includes(q); if (!r.hidden) n++ } none.hidden = n > 0 })
+  list.append(...rows)
+  const newBtn = h('button', { class: 'btn primary', onclick: createOrgDialog }, icon('plus', 'sm'), mine ? 'New calendar' : 'New organisation')
+  return h('div', { class: 'page' },
     h('div', { class: 'page-head' },
-      h('div', { class: 'grow' }, h('h1', {}, mine ? 'My calendars' : 'Organisations'), h('p', { class: 'muted' }, mine ? `Signed in as ${me.user.email}.` : `${orgs.length} on this server, each with its own calendar.`)),
-      orgs.length > 6 ? search : null,
-      h('button', { class: 'btn primary', onclick: createOrgDialog }, mine ? '+ New calendar' : '+ New organisation')),
-    grid,
-  ]
+      h('div', { class: 'grow' }, h('h1', {}, mine ? 'Calendars' : 'Organisations'), h('p', { class: 'muted' }, mine ? `Signed in as ${me.user.email}` : `${orgs.length} on this server`)),
+      orgs.length > 5 ? search : null, newBtn),
+    orgs.length ? [list, none] : h('div', { class: 'empty' }, h('div', { class: 'glyph' }, icon('calendar-event', 'lg')), h('h2', {}, mine ? 'No calendars yet' : 'No organisations yet'),
+      h('p', {}, mine ? 'Make one for your team, class, office or family, or open a teammate\'s invite link to join theirs.' : 'Add a school, office or government body. Start from its website and the rest fills in.'),
+      h('button', { class: 'btn primary', onclick: createOrgDialog, style: { 'margin-top': '8px' } }, icon('plus', 'sm'), mine ? 'New calendar' : 'New organisation')))
 }
 
 function createOrgDialog() {
   const st = { website: '', name: '', slug: '', slugTouched: false, slugTaken: false, kind: 'school', about: '', color: PRESETS[0], logo: null, colors: [], visibility: 'code' }
   const dlg = h('dialog', {})
   const website = h('input', { class: 'input big', type: 'text', inputmode: 'url', spellcheck: 'false', autocapitalize: 'off', placeholder: 'yourschool.edu.np', autocomplete: 'url' })
-  const fetchState = h('div', { class: 'fetch-state' }, 'Paste the website. Name, logo, type and colour fill in.')
+  const fetchState = h('div', { class: 'hint row', style: { 'min-height': '20px' } }, 'Paste the website. Name, logo, type and colour fill in.')
   const name = h('input', { class: 'input', required: true, maxlength: 80 })
   const slug = h('input', { class: 'input mono', required: true, maxlength: 40 })
-  const slugLine = h('div', { class: 'slug-line' })
+  const slugLine = h('div', { class: 'hint', style: { 'margin-top': '-8px' } })
   const about = h('textarea', { class: 'input', rows: 2, maxlength: 300 })
   const kinds = h('div', { class: 'kinds' })
-  const swatches = h('div', { class: 'swatches' })
-  const logoBox = h('div', { class: 'logo-drop' })
+  const swatches = h('div', { class: 'swatches', style: { 'padding-bottom': '14px' } })
+  const logoBox = h('div', { class: 'row', style: { gap: '14px' } })
   const err = h('p', { class: 'error' })
-  const create = h('button', { class: 'btn primary', type: 'submit' }, 'Create organisation', h('kbd', {}, '⌘↵'))
+  const create = h('button', { class: 'btn primary', type: 'submit' }, me.role === 'user' ? 'Create calendar' : 'Create organisation', h('kbd', {}, '⌘↵'))
   const logoFile = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/svg+xml', hidden: true })
 
   const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
   const slugOk = () => /^[a-z0-9][a-z0-9-]{1,39}$/.test(st.slug)
   function drawSlug() {
-    slugLine.replaceChildren(!st.slug ? '' : !slugOk() ? h('span', { class: 'error' }, 'ID: lowercase letters, digits and dashes')
+    fill(slugLine, !st.slug ? '' : !slugOk() ? h('span', { class: 'error' }, 'ID: lowercase letters, digits and dashes')
       : st.slugTaken ? h('span', { class: 'error' }, `"${st.slug}" is taken, pick another ID`)
-      : h('span', {}, h('code', {}, st.slug), ' cannot be changed later'))
+      : h('span', {}, h('code', {}, st.slug), ' is permanent'))
     create.disabled = !slugOk() || st.slugTaken || !st.name.trim()
   }
-  const drawKinds = () => kinds.replaceChildren(...KINDS.map(([k, label, ic]) => h('button', { type: 'button', 'aria-pressed': String(st.kind === k), onclick: () => { st.kind = k; drawKinds() } }, icon(ic, 'lg'), label)))
+  const drawKinds = () => fill(kinds, ...KINDS.map(([k, label, ic]) => h('button', { type: 'button', 'aria-pressed': String(st.kind === k), onclick: () => { st.kind = k; drawKinds() } }, icon(ic), label)))
   function drawSwatches() {
     const all = [...new Set([...st.colors.map((c) => c.color), ...PRESETS])].slice(0, 10)
     const tag = (c) => st.colors.find((x) => x.color === c)?.tag
-    swatches.replaceChildren(...all.map((c) => h('button', { type: 'button', class: 'sw', style: { '--c': c }, 'data-tag': tag(c), 'aria-pressed': String(st.color === c), title: c, onclick: () => { st.color = c; drawSwatches(); drawPreview() } })),
-      h('input', { type: 'color', value: st.color, title: 'Any colour', style: { width: '30px', height: '30px', border: 0, padding: 0, background: 'none', cursor: 'pointer' }, oninput: (e) => { st.color = e.target.value; drawSwatches(); drawPreview() } }))
+    fill(swatches, ...all.map((c) => h('button', { type: 'button', class: 'sw', style: { '--c': c }, 'data-tag': tag(c), 'aria-pressed': String(st.color === c), 'aria-label': c, onclick: () => { st.color = c; drawSwatches(); drawLogo() } })),
+      h('input', { type: 'color', class: 'pick', value: st.color, title: 'Any colour', oninput: (e) => { st.color = e.target.value; drawSwatches(); drawLogo() } }))
   }
-  const drawLogo = () => logoBox.replaceChildren(logoEl({ name: st.name || '?', logo: st.logo, color: st.color }, 'lg'),
-    h('div', { class: 'stack', style: { gap: '6px' } },
-      h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', onclick: () => logoFile.click() }, st.logo ? 'Replace' : 'Upload logo'), st.logo ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { st.logo = null; drawLogo(); drawPreview() } }, 'Remove') : null),
+  const drawLogo = () => fill(logoBox, logoEl({ name: st.name || '?', logo: st.logo, color: st.color }, 'lg'),
+    h('div', { class: 'stack-sm' },
+      h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', onclick: () => logoFile.click() }, glyph('upload', 'sm'), st.logo ? 'Replace' : 'Upload logo'), st.logo ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { st.logo = null; drawLogo() } }, 'Remove') : null),
       h('span', { class: 'hint' }, st.logo ? 'Taken from the website.' : 'PNG, JPEG or SVG. Square works best.')))
-  const drawPreview = () => setAccent(st.color)
   async function fill(url) {
     if (!/^(https?:\/\/)?[^\s/]+\.[a-z]{2,}/i.test(url)) return
-    fetchState.replaceChildren(h('span', { class: 'spinner' }), 'Reading the website')
+    fill(fetchState, h('span', { class: 'spinner', style: { width: '13px', height: '13px' } }), 'Reading the website')
     try {
       const r = await api('GET', `/v1/admin/unfurl?url=${encodeURIComponent(url)}`)
       if (website.value.trim() !== url) return
@@ -660,7 +988,7 @@ function createOrgDialog() {
         st.slug = r.slug; st.slugTaken = r.slugTaken
         if (r.slugTaken) {
           // Suggest a free ID instead of showing an error the admin has to solve.
-          const taken = new Set((await api('GET', '/v1/admin/orgs')).orgs.map((o) => o.slug))
+          const taken = new Set((await getOrgs(true)).map((o) => o.slug))
           for (let n = 2; n < 100; n++) { const c = `${r.slug.slice(0, 36)}-${n}`; if (!taken.has(c)) { st.slug = c; st.slugTaken = false; break } }
         }
         slug.value = st.slug
@@ -673,15 +1001,15 @@ function createOrgDialog() {
         if (d && !st.colors.some((c) => c.color === d)) st.colors.push({ color: d, tag: 'logo' })
       }
       if (st.colors[0]) st.color = st.colors[0].color
-      fetchState.replaceChildren(h('span', { style: { color: 'var(--ok)' } }, '✓'), h('span', {}, `Filled in from ${new URL(r.url).host}. Check it below.`))
-      drawKinds(); drawSwatches(); drawLogo(); drawSlug(); drawPreview()
+      fill(fetchState, icon('check', 'sm'), h('span', {}, `Filled in from ${new URL(r.url).host}. Check it below.`))
+      drawKinds(); drawSwatches(); drawLogo(); drawSlug()
     } catch (e) {
-      fetchState.replaceChildren(h('span', { class: 'error' }, `${e.message}. Fill the details in yourself.`))
+      fill(fetchState, h('span', { class: 'error' }, `${e.message}. Fill the details in yourself.`))
     }
   }
   let timer
-  website.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => fill(website.value.trim()), 500) })
-  name.addEventListener('input', () => { st.name = name.value; if (!st.slugTouched) { st.slug = slugify(name.value); slug.value = st.slug; st.slugTaken = false } drawSlug(); drawLogo(); drawPreview() })
+  website.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => fill(website.value.trim()), 450) })
+  name.addEventListener('input', () => { st.name = name.value; if (!st.slugTouched) { st.slug = slugify(name.value); slug.value = st.slug; st.slugTaken = false } drawSlug(); drawLogo() })
   slug.addEventListener('input', () => { st.slugTouched = true; st.slug = slug.value.trim(); st.slugTaken = false; drawSlug() })
   about.addEventListener('input', () => { st.about = about.value })
   logoFile.addEventListener('change', async () => {
@@ -690,17 +1018,22 @@ function createOrgDialog() {
     st.logo = await toPngDataUrl(f)
     const d = await dominantColor(st.logo)
     if (d) { st.colors = [{ color: d, tag: 'logo' }, ...st.colors.filter((c) => c.tag !== 'logo')]; st.color = d }
-    drawLogo(); drawSwatches(); drawPreview()
+    drawLogo(); drawSwatches()
   })
 
   function created(r) {
-    dlg.replaceChildren(h('div', { class: 'dlg-head' }, logoEl({ ...r.org, logo: st.logo }, 'lg'), h('div', { class: 'grow' }, h('h2', {}, `${r.org.name} is ready`), h('p', { class: 'muted small' }, me.role === 'user' ? 'Add events next, then share it.' : 'Send these to the organisation. The token is shown only now.'))),
+    const org = { ...r.org, ...(me.role === 'user' ? { role: 'owner' } : {}) }
+    if (cache.orgs) cache.orgs = [...cache.orgs, org]
+    if (me.role === 'user') me.orgs = [...(me.orgs ?? []), org]
+    cache.events.set(org.slug, [])
+    drawNav()
+    fill(dlg, h('div', { class: 'dlg-head' }, logoEl({ ...org, logo: st.logo }, 'lg'), h('div', { class: 'grow' }, h('h2', {}, `${org.name} is ready`), h('p', { class: 'muted small' }, me.role === 'user' ? 'Add events next, then share it.' : 'Send these to the organisation. The token is shown only now.'))),
       h('div', { class: 'dlg-body' },
-        me.role === 'user' ? null : h('div', { class: 'stack', style: { gap: '6px' } }, h('h3', {}, 'Admin token'), h('div', { class: 'row' }, h('div', { class: 'secret grow' }, r.token), copy(r.token)), h('p', { class: 'small muted' }, 'They sign in here with it to edit their calendar.')),
-        r.org.visibility === 'invite'
+        me.role === 'user' ? null : h('div', { class: 'stack-sm' }, h('h3', {}, 'Admin token'), h('div', { class: 'row' }, h('div', { class: 'secret grow' }, r.token), copy(r.token)), h('p', { class: 'small muted' }, 'They sign in here with it to edit their calendar.')),
+        org.visibility === 'invite'
           ? h('p', { class: 'muted' }, 'Invite only: make one-time links for people under Sharing.')
-          : h('div', { class: 'stack', style: { gap: '6px' } }, h('h3', {}, 'Join code'), h('div', { class: 'row' }, h('div', { class: 'secret grow' }, r.joinCode), copy(r.joinCode)), h('p', { class: 'small muted' }, 'People enter it in the app under Settings, Calendars.'))),
-      h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => { dlg.close(); if (me.role === 'user') me = null; location.hash = `#/org/${r.org.slug}` } }, 'Open calendar')))
+          : h('div', { class: 'stack-sm' }, h('h3', {}, 'Join code'), h('div', { class: 'row' }, h('div', { class: 'secret grow' }, r.joinCode), copy(r.joinCode)), h('p', { class: 'small muted' }, 'People enter it in the app under Settings, Calendars.'))),
+      h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => { dlg.close(); location.hash = `#/org/${org.slug}` } }, 'Open calendar')))
   }
 
   dlg.append(h('form', {
@@ -712,14 +1045,14 @@ function createOrgDialog() {
           const r = await api('POST', '/v1/admin/orgs', { slug: st.slug, name: st.name.trim(), kind: st.kind, color: st.color, about: st.about.trim() || null, website: st.website || siteUrl(website.value) || null, visibility: st.visibility })
           if (st.logo) {
             // The organisation exists by now; a failed logo must not leave the dialog stuck on an error.
-            try { await api('PUT', `/v1/admin/orgs/${st.slug}/logo`, dataUrlBlob(st.logo), { type: 'image/png' }) } catch { toast('Created, but the logo did not upload. Add it in Profile.') }
+            try { r.org = await api('PUT', `/v1/admin/orgs/${st.slug}/logo`, dataUrlBlob(st.logo), { type: 'image/png' }) } catch { toast('Created, but the logo did not upload. Add it in Profile.', { error: true }) }
           }
           created(r)
         } catch (ex) { err.textContent = ex.message; throw ex }
       }))
     },
   },
-  h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, 'New organisation'), closeBtn(dlg)),
+  h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, me.role === 'user' ? 'New calendar' : 'New organisation'), closeBtn(() => dlg.close())),
   h('div', { class: 'dlg-body' },
     h('label', { class: 'f' }, 'Website', website, fetchState),
     h('div', { class: 'f' }, 'Logo', logoBox, logoFile),
@@ -731,36 +1064,47 @@ function createOrgDialog() {
     h('div', { class: 'f' }, 'Who can follow', visPicker(st.visibility, (v) => { st.visibility = v })),
     err),
   h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn ghost', type: 'button', onclick: () => dlg.close() }, 'Cancel'), create)))
-  drawKinds(); drawSwatches(); drawLogo(); drawSlug(); drawPreview()
-  dlg.addEventListener('close', () => { if (!location.hash.startsWith('#/org/')) setAccent() })
+  drawKinds(); drawSwatches(); drawLogo(); drawSlug()
   openDialog(dlg)
   website.focus()
 }
 
-// ---------- one organisation ----------
+// ---------- one organisation: header and tabs stay, the tab body swaps ----------
 
 async function orgPage(slug, tab) {
-  let org
-  if (me.role === 'org') org = me.org = (await api('GET', '/v1/admin/me')).org
-  else org = (await api('GET', '/v1/admin/orgs')).orgs.find((o) => o.slug === slug)
-  if (!org) throw new Error(`No organisation "${slug}"`)
+  const orgs = await getOrgs()
+  const org = orgs.find((o) => o.slug === slug)
+  if (!org) throw new Error(`No calendar "${slug}", or you no longer have access to it.`)
   setAccent(org.color)
+  currentSlug = slug
   const base = `#/org/${slug}`
   const manage = canManage(org)
   const tabs = [['calendar', 'Calendar', 'calendar-event'], ['profile', 'Profile', 'building'], ['sharing', 'Sharing', 'link'], ...(me.role !== 'org' ? [['team', 'Team', 'users']] : []), ...(manage ? [['agents', 'AI agents', 'tools']] : [])]
-  const head = h('div', { class: 'page-head' },
-    logoEl(org, 'lg'),
-    h('div', { class: 'grow' }, h('h1', {}, org.name), h('div', { class: 'row wrap', style: { 'margin-top': '6px' } }, h('span', { class: 'badge' }, kindName(org.kind)), visBadge(org), org.role ? h('span', { class: 'badge' }, org.role === 'owner' ? 'Owner' : 'Editor') : null, h('span', { class: 'badge mono' }, slug), org.website ? h('a', { href: org.website, target: '_blank', rel: 'noopener', class: 'small' }, new URL(org.website).host) : null)),
-    null)
-  const tabBar = h('nav', { class: 'tabs' }, tabs.map(([t, label, ic]) => h('a', { href: `${base}/${t}`, 'aria-current': tab === t ? 'page' : null }, icon(ic, 'sm'), label)))
-  const body = tab === 'profile' ? profileTab(org) : tab === 'sharing' ? await sharingTab(org) : tab === 'team' ? await teamTab(org) : tab === 'agents' && manage ? await agentsTab(org) : await calendarTab(org)
-  // An organisation's own admin already has these sections in the sidebar, so it gets a breadcrumb
-  // instead of a second row of the same links.
-  if (me.role === 'org') {
-    const label = tabs.find(([t]) => t === tab)?.[1] ?? 'Calendar'
-    return [h('div', { class: 'crumbs' }, h('span', {}, org.name), h('span', { class: 'sep' }, '/'), h('b', {}, label)), body]
+  if (!tabs.some(([t]) => t === tab)) tab = 'calendar'
+
+  const sameOrg = orgView?.slug === slug && orgView.el.isConnected && orgView.org === org
+  let v = orgView
+  if (!sameOrg) {
+    const body = h('div')
+    const title = me.role === 'org' ? h('h1', { style: { 'margin-bottom': '28px' } }) : null
+    const tabBar = me.role === 'org' ? null : h('nav', { class: 'tabs', 'aria-label': 'Sections' }, tabs.map(([t, label, ic]) => h('a', { href: `${base}/${t}`, 'data-tab': t }, icon(ic, 'sm'), label)))
+    const head = me.role === 'org' ? null : h('div', { class: 'org-head' },
+      logoEl(org, 'lg'),
+      h('div', { class: 'grow' }, h('h1', {}, org.name), h('div', { class: 'meta' }, h('span', { class: 'badge' }, kindName(org.kind)), visBadge(org), org.role ? h('span', { class: 'badge' }, org.role === 'owner' ? 'Owner' : 'Editor') : null, h('span', { class: 'badge mono' }, slug), org.website ? h('a', { href: org.website, target: '_blank', rel: 'noopener', class: 'small muted' }, new URL(org.website).host) : null)))
+    const crumbs = me.role === 'org' ? null : h('div', { class: 'crumbs' }, h('a', { href: '#/' }, me.role === 'user' ? 'Calendars' : 'Organisations'), h('span', { class: 'sep' }, '/'), h('span', {}, org.name))
+    v = { slug, org, body, tabBar, title, el: h('div', { class: 'page' }, crumbs, head, title, tabBar, body) }
   }
-  return [h('div', { class: 'crumbs' }, h('a', { href: '#/' }, me.role === 'user' ? 'My calendars' : 'Organisations'), h('span', { class: 'sep' }, '/'), h('b', {}, org.name)), head, tabBar, body]
+  orgView = v
+  for (const a of v.tabBar?.children ?? []) a.setAttribute('aria-current', a.dataset.tab === tab ? 'page' : 'false')
+  if (v.title) { v.title.textContent = tabs.find(([t]) => t === tab)[1]; v.title.hidden = tab === 'calendar' }
+  v.el.classList.toggle('wide', tab === 'calendar')
+  const seq = routeSeq
+  const skel = sameOrg ? setTimeout(() => { if (seq === routeSeq) fill(v.body, h('div', { class: 'stack' }, [1, 2, 3, 4].map(() => h('div', { class: 'sk', style: { height: '52px' } })))) }, 140) : 0
+  try {
+    const content = tab === 'profile' ? profileTab(org) : tab === 'sharing' ? await sharingTab(org) : tab === 'team' ? await teamTab(org) : tab === 'agents' ? await agentsTab(org) : await calendarTab(org)
+    if (seq === routeSeq) fill(v.body, content)
+  } finally { clearTimeout(skel) }
+  return v.el
 }
 
 // ---------- calendar ----------
@@ -785,228 +1129,401 @@ function occurrences(e, from, to) {
 }
 
 async function calendarTab(org) {
-  const source = org.slug
+  const slug = org.slug
   const wk = weekOf(org)
-  let events = (await api('GET', `/v1/admin/sources/${source}/events`)).events
-  let core = []
-  try { core = (await fetch('/v1/sync?c=core:0').then((r) => r.json())).sources[0].events } catch {}
+  await Promise.all([getEvents(slug), getCore()])
   const today = bs.todayDay()
   if (!calMonth) { const b = bsOf(today); calMonth = { y: b.y, m: b.m } }
-  const wrap = h('div', { class: 'card' })
-  const reload = async () => { events = (await api('GET', `/v1/admin/sources/${source}/events`)).events; draw() }
-  const openEvent = (existing, preset) => eventDialog({ org, existing, preset, onSaved: reload })
+  const events = () => cache.events.get(slug) ?? []
+  const color = (e) => (e.holiday ? 'var(--holiday)' : e.color || org.color)
+
+  const wrap = h('div')
+  const titleEl = h('div', { class: 'cal-title' })
+  const prev = h('button', { class: 'btn icon', 'aria-label': 'Previous month', title: 'Previous month (←)', onclick: () => step(-1) }, icon('chevron-left'))
+  const next = h('button', { class: 'btn icon', 'aria-label': 'Next month', title: 'Next month (→)', onclick: () => step(1) }, icon('chevron-right'))
+  const todayBtn = h('button', { class: 'btn', title: 'Today (T)', onclick: () => { const b = bsOf(today); calMonth = { y: b.y, m: b.m }; draw() } }, 'Today')
+  const monthNav = h('div', { class: 'row' }, prev, next, todayBtn)
+  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'View' }, [['month', 'Month', icon('layout-grid', 'sm')], ['list', 'List', icon('layout-list', 'sm')], ['json', 'JSON', glyph('code', 'sm')]].map(([v, l, ic]) => h('button', { 'data-v': v, onclick: () => { calView = v; draw() } }, ic, l)))
+  const bar = h('div', { class: 'cal-bar' }, titleEl, monthNav, h('div', { class: 'grow' }), seg,
+    h('button', { class: 'btn', onclick: () => aiDialog(org) }, icon('sparkles', 'sm'), 'Import'),
+    h('button', { class: 'btn primary', title: 'New event (N)', onclick: () => openEditor(org, null, { start: today, end: today }) }, icon('plus', 'sm'), 'New event'))
+  const content = h('div')
+  wrap.append(bar, content)
+
+  function step(d) {
+    const { y, m } = calMonth
+    const n = m + d
+    const c = n < 1 ? { y: y - 1, m: 12 } : n > 12 ? { y: y + 1, m: 1 } : { y, m: n }
+    if (c.y < bs.BS_MIN_YEAR || c.y > bs.bsMaxYear()) return
+    calMonth = c
+    draw()
+  }
+
+  // ---- month grid: one index per draw, one listener set per grid ----
+  function monthModel(y, m) {
+    const first = bs.bsToDay(y, m, 1), len = bs.bsMonthLength(y, m), last = first + len - 1
+    const lead = (weekday(first) - wk.start + 7) % 7, start = first - lead
+    const n = Math.ceil((lead + len) / 7) * 7, end = start + n - 1
+    const byDay = new Map()
+    const put = (o, core) => { for (let d = Math.max(o.start, start); d <= Math.min(o.end, end); d++) { let a = byDay.get(d); if (!a) byDay.set(d, (a = [])); a.push(core ? { ...o, core: true } : o) } }
+    for (const e of events()) for (const o of occurrences(e, start, end)) put(o, false)
+    for (const e of cache.core ?? []) for (const o of occurrences(e, start, end)) put(o, true)
+    for (const a of byDay.values()) a.sort((x, z) => (x.core - z.core) || (z.holiday - x.holiday) || (x.start - z.start) || x.title.localeCompare(z.title))
+    return { first, last, start, n, byDay }
+  }
 
   function monthGrid() {
     const { y, m } = calMonth
-    const first = bs.bsToDay(y, m, 1)
-    const last = first + bs.bsMonthLength(y, m) - 1
-    const lead = (weekday(first) - wk.start + 7) % 7
-    const start = first - lead
-    const n = Math.ceil((lead + last - first + 1) / 7) * 7
-    const occ = events.flatMap((e) => occurrences(e, start, start + n - 1))
-    const coreOcc = core.flatMap((e) => occurrences(e, start, start + n - 1))
-    const grid = h('div', { class: 'cal', role: 'grid' }, Array.from({ length: 7 }, (_, i) => { const w = (wk.start + i) % 7; return h('div', { class: `wd ${wk.off.has(w) ? 'off' : ''}` }, WEEKDAYS[w]) }))
-    let drag = null
+    const { first, last, start, n, byDay } = monthModel(y, m)
+    const head = h('div', { class: 'cal-head' }, Array.from({ length: 7 }, (_, i) => { const w = (wk.start + i) % 7; return h('div', { class: wk.off.has(w) ? 'off' : '' }, WEEKDAYS[w]) }))
+    const grid = h('div', { class: 'cal', role: 'grid', 'aria-label': `${MONTHS[m - 1]} ${y}` })
     const cells = []
-    const paint = () => { for (const c of cells) c.el.classList.toggle('sel', drag !== null && c.day >= Math.min(drag.a, drag.b) && c.day <= Math.max(drag.a, drag.b)) }
+    const frag = document.createDocumentFragment()
     for (let i = 0; i < n; i++) {
       const day = start + i
       const inMonth = day >= first && day <= last
       const wd = weekday(day)
-      const a = bs.dayToAd(day)
-      const todays = occ.filter((e) => e.start <= day && e.end >= day).sort((x, z) => (z.holiday - x.holiday) || (x.start - z.start))
-      const el = h('div', { class: ['day', inMonth ? '' : 'out', wk.off.has(wd) ? 'off' : '', todays.some((e) => e.holiday) ? 'hol' : '', day === today ? 'today' : ''].join(' '), role: 'gridcell' },
-        h('div', { class: 'n' }, h('b', {}, inMonth ? bsOf(day).d : ''), h('small', {}, inMonth ? (a.d === 1 || day === first ? `${AD_MONTHS[a.m - 1]} ${a.d}` : a.d) : '')))
-      if (inMonth) {
-        for (const e of todays.slice(0, 3)) {
-          const cont = e.start < day && wd !== wk.start && day !== first
-          el.append(h('button', { class: `pill ${cont ? 'cont' : ''}`, style: { '--c': e.holiday ? 'var(--holiday)' : e.color || org.color }, title: `${e.title}, ${rangeNice(e)}`, onmousedown: (ev) => ev.stopPropagation(), onclick: (ev) => { ev.stopPropagation(); openEvent(events.find((x) => x.id === e.id)) } }, cont ? null : icon(e.icon || 'calendar-event'), h('span', {}, cont ? '\u00a0' : e.title)))
-        }
-        if (todays.length > 3) el.append(h('div', { class: 'more' }, `+${todays.length - 3} more`))
-        for (const e of coreOcc.filter((e) => e.start <= day && e.end >= day).slice(0, 1)) el.append(h('div', { class: 'pill core', title: 'National calendar, read-only' }, icon(e.icon || 'flag'), h('span', {}, e.title)))
-        el.addEventListener('mousedown', (ev) => { if (ev.button === 0) { drag = { a: day, b: day }; paint() } })
-        el.addEventListener('mouseenter', () => { if (drag) { drag.b = day; paint() } })
+      const b = bsOf(day), a = bs.dayToAd(day)
+      const all = byDay.get(day) ?? []
+      const mine = all.filter((e) => !e.core)
+      const cls = ['day', inMonth ? '' : 'out', wk.off.has(wd) ? 'off' : '', all.some((e) => e.holiday) ? 'hol' : '', day === today ? 'today' : ''].join(' ')
+      const el = h('div', { class: cls, role: 'gridcell', 'data-day': day, tabindex: day === today ? 0 : -1, 'aria-label': `${WEEKDAYS[wd]} ${b.d} ${MONTHS[b.m - 1]}, ${a.d} ${AD_MONTHS[a.m - 1]}${mine.length ? `, ${mine.length} event${mine.length === 1 ? '' : 's'}` : ''}` },
+        h('div', { class: 'n' }, h('b', {}, b.d), h('small', {}, a.d === 1 || i === 0 ? `${AD_MONTHS[a.m - 1]} ${a.d}` : a.d)))
+      const shown = mine.slice(0, 3)
+      for (const e of shown) {
+        const cont = e.start < day && wd !== wk.start && i % 7 !== 0
+        el.append(h('button', { class: `pill ${cont ? 'cont' : ''} ${e.pending ? 'pending' : ''}`, 'data-id': e.id, 'data-day': day, style: { '--c': color(e) }, title: `${e.title}, ${rangeNice(e)}` }, cont ? null : icon(e.icon || 'calendar-event'), h('span', {}, cont ? '\u00a0' : e.title)))
       }
-      cells.push({ el, day })
-      grid.append(el)
+      if (mine.length > 3) el.append(h('button', { class: 'more', 'data-more': day }, `+${mine.length - 3} more`))
+      const core = all.find((e) => e.core)
+      if (core && mine.length < 3) el.append(h('div', { class: 'pill core', title: `${core.title} (national calendar)` }, icon(core.icon || 'flag'), h('span', {}, core.title)))
+      el.append(h('span', { class: 'add', 'aria-hidden': 'true' }, icon('plus', 'sm')))
+      cells.push(el)
+      frag.append(el)
     }
-    grid.addEventListener('mouseup', () => {
-      if (!drag) return
-      const [s, e] = [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)]
-      drag = null
+    grid.append(frag)
+
+    // pointer: drag across empty days to make a range; drag an event to move it; click either to edit
+    let sel = null, move = null
+    const cellAt = (t) => t?.closest?.('.day')
+    const paint = () => { const [lo, hi] = sel ? [Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)] : [1, 0]; for (const c of cells) { const d = +c.dataset.day; c.classList.toggle('sel', d >= lo && d <= hi) } }
+    grid.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return
+      const pill = e.target.closest('.pill:not(.core)')
+      if (pill) { move = { id: pill.dataset.id, from: +pill.dataset.day, x: e.clientX, y: e.clientY, pill, ghost: null, over: null }; return }
+      if (e.target.closest('.more')) return
+      const c = cellAt(e.target)
+      if (!c) return
+      sel = { a: +c.dataset.day, b: +c.dataset.day, cell: c }
       paint()
-      openEvent(null, { start: s, end: e })
     })
-    grid.addEventListener('mouseleave', () => { if (drag) { drag = null; paint() } })
-    return grid
+    grid.addEventListener('pointerover', (e) => {
+      const c = cellAt(e.target)
+      if (!c) return
+      if (sel && +c.dataset.day !== sel.b) { sel.b = +c.dataset.day; sel.cell = c; paint() }
+      if (move?.ghost && c !== move.over) { move.over?.classList.remove('drop'); move.over = c; c.classList.add('drop') }
+    })
+    const onMove = (e) => {
+      if (!move) return
+      if (!move.ghost && Math.hypot(e.clientX - move.x, e.clientY - move.y) > 5) {
+        move.ghost = move.pill.cloneNode(true)
+        move.ghost.classList.add('ghost-pill')
+        document.body.append(move.ghost)
+      }
+      if (move.ghost) { move.ghost.style.left = `${e.clientX - 20}px`; move.ghost.style.top = `${e.clientY - 11}px` }
+    }
+    const onUp = (e) => {
+      if (move) {
+        const m = move
+        move = null
+        m.ghost?.remove()
+        m.over?.classList.remove('drop')
+        const ev = events().find((x) => x.id === m.id)
+        if (!ev) return
+        if (!m.ghost) { openEditor(org, ev); return }
+        const to = m.over ? +m.over.dataset.day : m.from
+        const delta = to - m.from
+        if (delta !== 0 && !ev.pending) quiet(updateEvent(slug, ev.id, { start: ev.start + delta, end: ev.end + delta }).then(() => toast(`Moved "${ev.title}" to ${bsNice(ev.start + delta)}`)))
+        return
+      }
+      if (sel) {
+        const [s, en] = [Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)]
+        const anchor = sel.cell
+        sel = null
+        quickAdd(org, s, en, anchor, paintRange(s, en))
+      }
+    }
+    /** Keeps the chosen days highlighted while the quick-add card is open. */
+    const paintRange = (s, en) => { sel = { a: s, b: en }; paint(); sel = null; return () => { for (const c of cells) c.classList.remove('sel') } }
+    addEventListener('pointermove', onMove)
+    addEventListener('pointerup', onUp)
+    grid.addEventListener('click', (e) => {
+      const more = e.target.closest('.more')
+      if (more) { calView = 'list'; listFocus = +more.dataset.more; draw(); return }
+      // Enter or Space on a focused event opens it.
+      const pill = e.target.closest('.pill:not(.core)')
+      if (pill && e.detail === 0) { const ev = events().find((x) => x.id === pill.dataset.id); if (ev) openEditor(org, ev) }
+    })
+    grid.addEventListener('keydown', (e) => {
+      const c = cellAt(e.target)
+      if (!c || e.target !== c) return
+      const d = +c.dataset.day
+      const go = (k) => { const t = grid.querySelector(`[data-day="${d + k}"]`); if (t) { c.tabIndex = -1; t.tabIndex = 0; t.focus() } }
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1) } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1) }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); go(7) } else if (e.key === 'ArrowUp') { e.preventDefault(); go(-7) }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); quickAdd(org, d, d, c, () => {}) }
+    })
+    grid.cleanup = () => { removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp) }
+
+    const banner = events().length === 0 ? h('div', { class: 'banner' }, icon('info-circle'), h('span', { class: 'grow' }, 'No events yet. Click any day to add one, drag across days for a break, or import the calendar you already printed.'), h('button', { class: 'btn sm', onclick: () => aiDialog(org) }, icon('sparkles', 'sm'), 'Import from a photo')) : null
+    const foot = h('div', { class: 'cal-foot' },
+      h('span', {}, 'Click a day to add'), h('span', {}, 'Drag across days for a range'), h('span', {}, 'Drag an event to move it'),
+      h('span', {}, h('kbd', {}, '←'), h('kbd', {}, '→'), 'month'), h('span', {}, h('kbd', {}, 'T'), 'today'), h('span', {}, h('kbd', {}, 'N'), 'new event'),
+      h('span', {}, h('span', { class: 'dot', style: { '--c': 'var(--muted)' } }), 'Grey: national calendar, read-only'))
+    return [banner, head, grid, foot]
   }
 
-  const emptyCal = () => h('div', { class: 'empty' }, icon('calendar-event', 'lg'), h('h2', {}, 'No events yet'),
-    h('p', {}, 'Drag across days on the month view, upload a photo of a calendar you already have, or paste JSON.'),
-    h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => openEvent(null, {}) }, '+ Add event'), h('button', { class: 'btn', onclick: () => aiDialog(org, reload) }, icon('sparkles', 'sm'), 'Import from a photo')))
-
+  // ---- list ----
+  let listFocus = null
   function listView() {
-    if (!events.length) return emptyCal()
-    return h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Event'), h('th', {}, 'BS date'), h('th', {}, 'AD date'), h('th', {}, ''))),
-      h('tbody', {}, [...events].sort((a, z) => a.start - z.start).map((e) => h('tr', { class: 'click', onclick: () => openEvent(e) },
-        h('td', {}, h('div', { class: 'row' }, h('div', { class: 'ev-icon', style: { '--c': e.holiday ? 'var(--holiday)' : e.color || org.color } }, icon(e.icon || 'calendar-event', 'sm')), h('div', {}, h('div', { style: { 'font-weight': 600 } }, e.title), e.titleNe ? h('div', { class: 'small muted' }, e.titleNe) : null))),
-        h('td', {}, rangeNice(e)),
-        h('td', { class: 'muted' }, e.end === e.start ? adNice(e.start) : `${adNice(e.start)} to ${adNice(e.end)}`),
-        h('td', {}, h('div', { class: 'row', style: { 'justify-content': 'flex-end' } }, e.holiday ? h('span', { class: 'badge red' }, 'Holiday') : null, e.repeat !== 'none' ? h('span', { class: 'badge' }, 'Yearly') : null))))))
+    const all = [...events()].sort((a, z) => a.start - z.start || a.title.localeCompare(z.title))
+    if (!all.length) return h('div', { class: 'empty' }, h('div', { class: 'glyph' }, icon('calendar-event', 'lg')), h('h2', {}, 'No events yet'), h('p', {}, 'Add them one by one, import a photo or PDF of your printed calendar, or paste JSON.'),
+      h('div', { class: 'row', style: { 'margin-top': '8px' } }, h('button', { class: 'btn primary', onclick: () => openEditor(org, null, { start: today, end: today }) }, icon('plus', 'sm'), 'New event'), h('button', { class: 'btn', onclick: () => aiDialog(org) }, icon('sparkles', 'sm'), 'Import')))
+    const search = h('input', { class: 'input ev-search', type: 'search', placeholder: `Search ${all.length} events`, 'aria-label': 'Search events' })
+    const box = h('div')
+    const groups = []
+    let g = null
+    for (const e of all) {
+      const b = bsOf(e.start)
+      const key = `${b.y}-${b.m}`
+      if (!g || g.key !== key) { g = { key, head: h('div', { class: 'ev-group' }, `${MONTHS[b.m - 1]} ${b.y}`), rows: [] }; groups.push(g); box.append(g.head) }
+      const row = h('div', { class: 'ev-row', role: 'button', tabindex: 0, 'data-start': e.start, onclick: () => openEditor(org, e), onkeydown: (k) => { if (k.key === 'Enter') openEditor(org, e) } },
+        h('div', { class: 'ev-icon', style: { '--c': color(e) } }, icon(e.icon || 'calendar-event', 'sm')),
+        h('div', { class: 't' }, h('b', {}, e.title), h('span', {}, e.titleNe || e.note || '')),
+        h('div', { class: 'small' }, rangeNice(e)),
+        h('div', { class: 'small muted adcol' }, rangeAd(e)),
+        h('div', { class: 'row tags', style: { 'justify-content': 'flex-end' } }, e.holiday ? h('span', { class: 'badge red' }, 'Holiday') : null, e.repeat !== 'none' ? h('span', { class: 'badge' }, icon('repeat', 'sm'), 'Yearly') : null))
+      row.dataset.q = `${e.title} ${e.titleNe ?? ''} ${e.note ?? ''} ${rangeNice(e)} ${rangeAd(e)}`.toLowerCase()
+      g.rows.push(row)
+      box.append(row)
+    }
+    const none = h('div', { class: 'empty', hidden: true }, h('p', {}, 'Nothing matches.'))
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase()
+      let any = false
+      for (const gr of groups) { let n = 0; for (const r of gr.rows) { r.hidden = !!q && !r.dataset.q.includes(q); if (!r.hidden) n++ } gr.head.hidden = n === 0; any ||= n > 0 }
+      none.hidden = any
+    })
+    if (listFocus !== null) { const d = listFocus; listFocus = null; requestAnimationFrame(() => { const r = [...box.querySelectorAll('.ev-row')].find((x) => +x.dataset.start >= d - 40); r?.scrollIntoView({ block: 'center' }) }) }
+    return [h('div', { class: 'row', style: { 'margin-bottom': '4px' } }, search), box, none]
   }
 
+  // ---- json ----
   async function jsonView() {
-    const data = await api('GET', `/v1/admin/sources/${source}/events.json`)
+    const data = await api('GET', `/v1/admin/sources/${slug}/events.json`)
     const area = h('textarea', { class: 'input', spellcheck: 'false', 'aria-label': 'Events as JSON' })
     area.value = JSON.stringify({ events: data.events }, null, 2)
     const result = h('div', { class: 'stack' })
     const parse = () => { let v; try { v = JSON.parse(area.value) } catch (e) { throw new Error(`Not valid JSON: ${e.message}`) } return Array.isArray(v) ? v : v.events }
-    const show = (r, dry) => result.replaceChildren(
-      h('div', { class: 'counts' }, [['added', 'to add'], ['updated', 'to change'], ['removed', 'to delete'], ['unchanged', 'unchanged']].map(([k, l]) => h('div', {}, h('b', {}, r[k]), h('span', {}, l)))),
+    const show = (r, dry) => fill(result, 
+      h('div', { class: 'counts' }, [['added', 'to add'], ['updated', 'to change'], ['removed', 'to delete'], ['unchanged', 'unchanged']].map(([k, l]) => h('div', {}, h('b', {}, r[k]), h('span', {}, dry ? l : l.replace('to ', '').replace('add', 'added').replace('change', 'changed').replace('delete', 'deleted'))))),
       h('p', { class: 'small muted' }, dry ? 'Checked. Nothing saved yet.' : 'Saved. Phones pick it up on their next sync.'))
-    const showErr = (e) => result.replaceChildren(h('p', { class: 'error' }, e.message), e.data?.errors ? h('div', { class: 'problems' }, e.data.errors.map((x) => h('div', {}, `#${x.index + 1}${x.title ? ` ${x.title}` : ''}: ${x.error}`))) : null)
+    const showErr = (e) => fill(result, h('p', { class: 'error' }, e.message), e.data?.errors ? h('div', { class: 'problems' }, e.data.errors.map((x) => h('div', {}, `#${x.index + 1}${x.title ? ` ${x.title}` : ''}: ${x.error}`))) : null)
     const check = h('button', { class: 'btn' }, 'Check')
     const save = h('button', { class: 'btn primary' }, 'Save all')
-    check.onclick = () => quiet(busy(check, async () => { try { show(await api('PUT', `/v1/admin/sources/${source}/events.json?dry=1`, { events: parse() }), true) } catch (e) { showErr(e) } }))
+    check.onclick = () => quiet(busy(check, async () => { try { show(await api('PUT', `/v1/admin/sources/${slug}/events.json?dry=1`, { events: parse() }), true) } catch (e) { showErr(e) } }))
     save.onclick = () => quiet(busy(save, async () => {
       try {
-        const r = await api('PUT', `/v1/admin/sources/${source}/events.json?dry=1`, { events: parse() })
-        if (r.removed > 0 && !confirm(`This deletes ${r.removed} event(s). Continue?`)) return
-        show(await api('PUT', `/v1/admin/sources/${source}/events.json`, { events: parse() }), false)
-        events = (await api('GET', `/v1/admin/sources/${source}/events`)).events
+        const r = await api('PUT', `/v1/admin/sources/${slug}/events.json?dry=1`, { events: parse() })
+        if (r.removed > 0 && !(await ask({ title: `Delete ${r.removed} event${r.removed === 1 ? '' : 's'}?`, body: 'They are missing from the JSON, so saving removes them from every phone.', ok: 'Save and delete', danger: true }))) return
+        show(await api('PUT', `/v1/admin/sources/${slug}/events.json`, { events: parse() }), false)
+        await getEvents(slug, true)
       } catch (e) { showErr(e) }
     }))
     const prompt = `Turn this calendar into JSON for the Purnima Nepali calendar. Reply with only {"events":[...]}. Each event: title (English), titleNe (Nepali, optional), start and optional end as "bs:YYYY-MM-DD" for Bikram Sambat or "ad:YYYY-MM-DD", holiday (true when closed), icon (one of ${bs.EVENT_ICONS.join(', ')}), note (optional).`
-    return h('div', { class: 'json-wrap' }, area, h('div', { class: 'json-side' },
-      h('div', { class: 'stack', style: { gap: '6px' } }, h('h3', {}, 'Edit everything at once'), h('p', { class: 'small muted' }, 'This list is the whole calendar. Keep an id to change that event, leave it out to add one, delete a block to remove it.')),
+    return h('div', { class: 'json-wrap' }, area, h('div', { class: 'stack', style: { 'align-content': 'start', gap: '20px' } },
+      h('div', { class: 'stack-sm' }, h('h3', {}, 'Edit everything at once'), h('p', { class: 'small muted' }, 'This list is the whole calendar. Keep an id to change that event, leave it out to add one, delete a block to remove it.')),
       h('div', { class: 'row' }, check, save), result,
-      h('div', { class: 'note small' }, h('div', { class: 'stack', style: { gap: '4px' } }, h('b', {}, 'Fields'), h('span', { class: 'mono' }, 'title, titleNe, start, end, holiday, icon, color, note, repeat'), h('span', {}, 'Dates "bs:2083-09-15" or "ad:2026-12-30".'))),
-      h('div', { class: 'stack', style: { gap: '6px' } }, h('h3', {}, 'Have an AI assistant write it'), h('p', { class: 'small muted' }, 'Paste this prompt with a photo of your calendar into any assistant, then paste its answer here and press Check.'), h('div', { class: 'row' }, copy(prompt, 'Copy prompt'), h('button', { class: 'btn sm', onclick: () => h('a', { href: URL.createObjectURL(new Blob([area.value], { type: 'application/json' })), download: `${source}-events.json` }).click() }, 'Download')))))
+      h('div', { class: 'note small' }, h('div', { class: 'stack-sm' }, h('b', {}, 'Fields'), h('span', { class: 'mono' }, 'title, titleNe, start, end, holiday, icon, color, note, repeat'), h('span', {}, 'Dates "bs:2083-09-15" or "ad:2026-12-30".'))),
+      h('div', { class: 'stack-sm' }, h('h3', {}, 'Have an AI assistant write it'), h('p', { class: 'small muted' }, 'Give this prompt and a photo of your calendar to any assistant, paste its answer here and press Check.'), h('div', { class: 'row' }, copy(prompt, 'Copy prompt'), h('button', { class: 'btn sm', onclick: () => h('a', { href: URL.createObjectURL(new Blob([area.value], { type: 'application/json' })), download: `${slug}-events.json` }).click() }, 'Download')))))
   }
 
+  let gridEl = null
   async function draw() {
+    gridEl?.cleanup?.()
+    gridEl = null
     const { y, m } = calMonth
-    const prev = h('button', { class: 'btn icon sm', 'aria-label': 'Previous month', onclick: () => { calMonth = m === 1 ? { y: y - 1, m: 12 } : { y, m: m - 1 }; draw() } }, '‹')
-    const next = h('button', { class: 'btn icon sm', 'aria-label': 'Next month', onclick: () => { calMonth = m === 12 ? { y: y + 1, m: 1 } : { y, m: m + 1 }; draw() } }, '›')
-    if (y <= bs.BS_MIN_YEAR && m === 1) prev.disabled = true
-    if (y >= bs.bsMaxYear() && m === 12) next.disabled = true
-    const first = bs.bsToDay(y, m, 1)
-    const a1 = bs.dayToAd(first), a2 = bs.dayToAd(first + bs.bsMonthLength(y, m) - 1)
-    const seg = h('div', { class: 'seg' }, [['month', 'Month'], ['list', 'List'], ['json', 'JSON']].map(([v, l]) => h('button', { 'aria-pressed': String(calView === v), onclick: () => { calView = v; draw() } }, l)))
-    const bar = h('div', { class: 'cal-bar' },
-      calView === 'month'
-        ? [prev, h('div', { class: 'cal-title' }, `${MONTHS[m - 1]} ${y}`, h('span', {}, a1.m === a2.m ? `${AD_MONTHS[a1.m - 1]} ${a1.y}` : `${AD_MONTHS[a1.m - 1]} to ${AD_MONTHS[a2.m - 1]} ${a2.y}`)), next, h('button', { class: 'btn sm', onclick: () => { const b = bsOf(today); calMonth = { y: b.y, m: b.m }; draw() } }, 'Today')]
-        : h('div', { class: 'cal-title' }, `${events.length} event${events.length === 1 ? '' : 's'}`),
-      h('div', { class: 'grow' }), seg,
-      h('button', { class: 'btn', onclick: () => aiDialog(org, reload) }, icon('sparkles', 'sm'), 'Import from photo or PDF'),
-      h('button', { class: 'btn primary', onclick: () => openEvent(null, {}) }, '+ Add event'))
-    const content = calView === 'month' ? monthGrid() : calView === 'list' ? listView() : await jsonView()
-    const foot = calView === 'month' ? h('p', { class: 'small muted', style: { padding: '10px 16px', 'border-top': '1px solid var(--line)' } }, 'Click a day to add an event, or drag across days for a break or an exam week. Grey entries are the national calendar.') : null
-    wrap.replaceChildren(bar, content, foot)
+    for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.v === calView))
+    monthNav.hidden = calView !== 'month'
+    if (calView === 'month') {
+      const first = bs.bsToDay(y, m, 1)
+      const a1 = bs.dayToAd(first), a2 = bs.dayToAd(first + bs.bsMonthLength(y, m) - 1)
+      fill(titleEl, h('b', {}, `${MONTHS[m - 1]} ${y}`), h('span', {}, a1.m === a2.m ? `${AD_MONTHS[a1.m - 1]} ${a1.y}` : `${AD_MONTHS[a1.m - 1]} ${a1.y === a2.y ? '' : `${a1.y} `}to ${AD_MONTHS[a2.m - 1]} ${a2.y}`))
+      prev.disabled = y <= bs.BS_MIN_YEAR && m === 1
+      next.disabled = y >= bs.bsMaxYear() && m === 12
+      const parts = monthGrid()
+      gridEl = parts[2]
+      fill(content, ...parts.filter(Boolean))
+    } else {
+      const n = events().length
+      fill(titleEl, h('b', {}, `${n} event${n === 1 ? '' : 's'}`))
+      fill(content, ...[calView === 'list' ? listView() : await jsonView()].flat())
+    }
+  }
+  onEventsChanged = (s) => { if (s === slug && calView !== 'json') draw() }
+  pageCleanup = () => gridEl?.cleanup?.()
+  calKeys = (e) => {
+    if (e.key === 'ArrowLeft' && calView === 'month') { e.preventDefault(); step(-1) }
+    else if (e.key === 'ArrowRight' && calView === 'month') { e.preventDefault(); step(1) }
+    else if (e.key === 't' || e.key === 'T') { const b = bsOf(today); calMonth = { y: b.y, m: b.m }; calView = 'month'; draw() }
+    else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openEditor(org, null, { start: today, end: today }) }
   }
   await draw()
   return wrap
 }
 
-// ---------- event dialog ----------
+// ---------- quick add: type a title on the day itself ----------
+
+function quickAdd(org, s, e, anchor, unpaint) {
+  const title = h('input', { class: 'title-in', placeholder: 'Event title', maxlength: 120, 'aria-label': 'Event title' })
+  const holiday = h('button', { class: 'chip red', type: 'button', 'aria-pressed': 'false', onclick: () => holiday.setAttribute('aria-pressed', String(holiday.getAttribute('aria-pressed') !== 'true')) }, icon('beach', 'sm'), 'Holiday')
+  const yearly = h('button', { class: 'chip', type: 'button', 'aria-pressed': 'false', onclick: () => yearly.setAttribute('aria-pressed', String(yearly.getAttribute('aria-pressed') !== 'true')) }, icon('repeat', 'sm'), 'Every year')
+  const save = h('button', { class: 'btn primary sm', type: 'submit', disabled: true }, 'Add', h('kbd', {}, '↵'))
+  const body = () => ({ title: title.value.trim(), start: s, end: e, holiday: holiday.getAttribute('aria-pressed') === 'true', repeat: yearly.getAttribute('aria-pressed') === 'true' ? 'yearly-bs' : 'none' })
+  const more = h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { const b = body(); closeFloat(); openEditor(org, null, b) } }, 'More options')
+  title.addEventListener('input', () => { save.disabled = !title.value.trim() })
+  const pop = h('form', {
+    class: 'pop', role: 'dialog', 'aria-label': 'New event',
+    onsubmit: (ev) => { ev.preventDefault(); const b = body(); if (!b.title) return; closeFloat(); quiet(createEvent(org.slug, b).then(() => toast(`Added "${b.title}"`))) },
+  }, title, h('div', { class: 'when' }, icon('calendar-event', 'sm'), whenText(s, e)), h('div', { class: 'chips' }, holiday, yearly), h('div', { class: 'pop-foot' }, more, h('div', { class: 'grow' }), save))
+  float(pop, anchor, { onClose: unpaint })
+  title.focus()
+}
+
+// ---------- event editor: one side panel, reused ----------
+
+let drawer = null
+const drawerOpen = () => drawer?.classList.contains('open')
+function closeDrawer() { if (drawerOpen()) { drawer.classList.remove('open'); drawer.onclose?.() } }
 
 function dateField(label, initial, optional) {
   const field = { mode: 'bs' }
-  const input = h('input', { class: 'input', placeholder: '2083-09-15', value: initial == null ? '' : bsIso(initial) })
+  const input = h('input', { class: 'input', placeholder: '2083-09-15', value: initial == null ? '' : bsIso(initial), inputmode: 'numeric' })
   const note = h('small')
   Object.defineProperty(field, 'day', { get: () => (input.value.trim() === '' ? null : parseDate(input.value, field.mode)) })
   const upd = () => {
     const d = field.day
     note.className = ''
-    if (input.value.trim() === '') { note.textContent = optional ? 'Empty for a single day' : ''; return }
-    if (d === null) { note.textContent = `Use YYYY-MM-DD in ${field.mode.toUpperCase()}`; note.className = 'error'; return }
+    input.classList.remove('bad')
+    if (input.value.trim() === '') { note.textContent = optional ? 'Empty for one day' : ''; return }
+    if (d === null) { note.textContent = `YYYY-MM-DD in ${field.mode.toUpperCase()}`; note.className = 'error'; input.classList.add('bad'); return }
     note.textContent = `${WEEKDAYS[weekday(d)]}, ${field.mode === 'bs' ? adNice(d) : bsNice(d)}`
   }
   input.addEventListener('input', upd)
+  /** Arrow keys step a day, so dates change without retyping. */
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    const d = field.day
+    if (d === null) return
+    e.preventDefault()
+    const n = d + (e.key === 'ArrowUp' ? 1 : -1)
+    input.value = field.mode === 'bs' ? bsIso(n) : adIso(n)
+    upd()
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  })
   field.setMode = (m) => { const d = field.day; field.mode = m; if (d !== null) input.value = m === 'bs' ? bsIso(d) : adIso(d); input.placeholder = m === 'bs' ? '2083-09-15' : '2026-12-30'; upd() }
+  field.set = (d) => { input.value = d === null ? '' : field.mode === 'bs' ? bsIso(d) : adIso(d); upd() }
   field.input = input
   upd()
   field.el = h('label', { class: 'f date-pair' }, label, input, note)
   return field
 }
 
-function eventDialog({ org, existing, preset = {}, onSaved }) {
+function openEditor(org, existing, preset = {}) {
+  closeFloat()
+  if (!drawer) { drawer = h('aside', { class: 'drawer', 'aria-label': 'Event' }); document.body.append(drawer); drawer.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeDrawer() } }) }
+  const slug = org.slug
   const e = existing ?? { title: '', holiday: false, repeat: 'none', ...preset }
   const st = { icon: e.icon ?? null, color: e.color ?? null }
-  const dlg = h('dialog')
-  const title = h('input', { class: 'input', required: true, maxlength: 120, value: e.title, placeholder: 'Annual sports day' })
+  const title = h('input', { class: 'title-big', required: true, maxlength: 120, value: e.title, placeholder: 'Event title', 'aria-label': 'Title' })
   const titleNe = h('input', { class: 'input', maxlength: 120, value: e.titleNe ?? '', placeholder: 'वार्षिक खेलकुद दिवस', lang: 'ne' })
   const start = dateField('Starts', e.start, false)
   const end = dateField('Ends', e.end !== undefined && e.end !== e.start ? e.end : null, true)
   const holiday = h('input', { type: 'checkbox', checked: !!e.holiday })
   const repeat = h('select', { class: 'input' }, REPEATS.map(([v, l]) => h('option', { value: v, selected: e.repeat === v }, l)))
-  const note = h('textarea', { class: 'input', rows: 2, maxlength: 1000, placeholder: 'Assembly at 10, parents welcome' })
+  const note = h('textarea', { class: 'input', rows: 3, maxlength: 1000, placeholder: 'Assembly at 10, parents welcome' })
   note.value = e.note ?? ''
   const icons = h('div', { class: 'icons', role: 'group', 'aria-label': 'Icon' })
-  const drawIcons = () => icons.replaceChildren(...bs.EVENT_ICONS.map((n) => h('button', { type: 'button', title: n, 'aria-pressed': String(st.icon === n), onclick: () => { st.icon = st.icon === n ? null : n; drawIcons() } }, icon(n))))
-  const colors = h('div', { class: 'swatches', style: { 'padding-bottom': 0 } })
-  const drawColors = () => colors.replaceChildren(
-    h('button', { type: 'button', class: 'sw', style: { '--c': org.color }, 'aria-pressed': String(st.color === null), title: 'Organisation colour', onclick: () => { st.color = null; drawColors() } }),
-    ...PRESETS.filter((c) => c !== org.color).slice(0, 6).map((c) => h('button', { type: 'button', class: 'sw', style: { '--c': c }, 'aria-pressed': String(st.color === c), onclick: () => { st.color = c; drawColors() } })))
+  const drawIcons = () => fill(icons, ...bs.EVENT_ICONS.map((n) => h('button', { type: 'button', title: n, 'aria-label': n, 'aria-pressed': String(st.icon === n), onclick: () => { st.icon = st.icon === n ? null : n; drawIcons() } }, icon(n))))
+  const colors = h('div', { class: 'swatches' })
+  const drawColors = () => fill(colors, 
+    h('button', { type: 'button', class: 'sw', style: { '--c': org.color }, 'aria-pressed': String(st.color === null), title: 'Calendar colour', 'aria-label': 'Calendar colour', onclick: () => { st.color = null; drawColors() } }),
+    ...PRESETS.filter((c) => c !== org.color).slice(0, 7).map((c) => h('button', { type: 'button', class: 'sw', style: { '--c': c }, 'aria-pressed': String(st.color === c), 'aria-label': c, onclick: () => { st.color = c; drawColors() } })))
   const modeSeg = h('div', { class: 'seg', title: 'Type dates in BS or AD' }, [['bs', 'BS'], ['ad', 'AD']].map(([m, l]) => h('button', { type: 'button', 'aria-pressed': String(m === 'bs'), onclick: (ev) => { start.setMode(m); end.setMode(m); for (const b of modeSeg.children) b.setAttribute('aria-pressed', String(b === ev.currentTarget)) } }, l)))
   const err = h('p', { class: 'error' })
-  const save = h('button', { class: 'btn primary', type: 'submit' }, existing ? 'Save' : 'Add event')
-  const del = existing ? h('button', { class: 'btn danger', type: 'button', onclick: () => quiet(busy(del, async () => { if (!confirm(`Delete "${existing.title}"?`)) return; await api('DELETE', `/v1/admin/sources/${org.slug}/events/${existing.id}`); dlg.close(); toast('Deleted'); onSaved() })) }, 'Delete') : null
-  dlg.append(h('form', {
+  const save = h('button', { class: 'btn primary', type: 'submit' }, existing ? 'Save' : 'Add event', h('kbd', {}, '⌘↵'))
+  const del = existing ? h('button', { class: 'btn ghost', type: 'button', title: 'Delete', onclick: () => { closeDrawer(); deleteEvent(slug, existing) } }, icon('trash', 'sm'), 'Delete') : null
+  const form = h('form', {
+    style: { display: 'contents' },
     onsubmit: (ev) => {
       ev.preventDefault()
       err.textContent = ''
       const s = start.day, en = end.day
+      if (!title.value.trim()) { err.textContent = 'Give it a title'; title.focus(); return }
       if (s === null) { err.textContent = 'Give a start date'; return }
       if (end.input.value.trim() !== '' && en === null) { err.textContent = 'The end date is not valid'; return }
+      if (en !== null && en < s) { err.textContent = 'It ends before it starts'; return }
       const body = { title: title.value.trim(), titleNe: titleNe.value.trim() || null, start: s, end: en ?? s, holiday: holiday.checked, icon: st.icon, color: st.color, note: note.value.trim() || null, repeat: repeat.value }
-      quiet(busy(save, async () => {
-        try {
-          if (existing) await api('PATCH', `/v1/admin/sources/${org.slug}/events/${existing.id}`, body)
-          else await api('POST', `/v1/admin/sources/${org.slug}/events`, body)
-          dlg.close(); toast(existing ? 'Saved' : 'Added'); onSaved()
-        } catch (ex) { err.textContent = ex.message; throw ex }
-      }))
+      closeDrawer()
+      if (existing) quiet(updateEvent(slug, existing.id, body).then(() => toast('Saved')))
+      else quiet(createEvent(slug, body).then(() => toast(`Added "${body.title}"`)))
+      // Show the month the event is in.
+      const b = bsOf(body.start)
+      if (calView === 'month' && (b.y !== calMonth?.y || b.m !== calMonth?.m)) { calMonth = { y: b.y, m: b.m }; onEventsChanged?.(slug) }
     },
   },
-  h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, existing ? 'Edit event' : 'New event'), modeSeg, closeBtn(dlg)),
-  h('div', { class: 'dlg-body' },
-    h('div', { class: 'grid2' }, h('label', { class: 'f' }, 'Title', title), h('label', { class: 'f' }, h('span', {}, 'In Nepali ', h('span', { class: 'hint' }, 'optional')), titleNe)),
+  h('div', { class: 'drawer-head' }, h('span', { class: 'small muted grow' }, existing ? `${org.name} · event` : `New event · ${org.name}`), modeSeg, closeBtn(closeDrawer)),
+  h('div', { class: 'drawer-body' },
+    title,
     h('div', { class: 'grid2' }, start.el, end.el),
-    h('div', { class: 'grid2', style: { 'align-items': 'center' } }, h('label', { class: 'switch' }, holiday, 'Closed (holiday)'), repeat),
+    h('div', { class: 'row', style: { 'justify-content': 'space-between', gap: '14px', 'flex-wrap': 'wrap' } }, h('label', { class: 'switch' }, holiday, 'Holiday (closed)'), h('div', { style: { flex: '1', 'min-width': '200px' } }, repeat)),
+    h('label', { class: 'f' }, h('span', {}, 'In Nepali ', h('span', { class: 'hint' }, 'optional')), titleNe),
+    h('label', { class: 'f' }, h('span', {}, 'Note ', h('span', { class: 'hint' }, 'shown on the day card')), note),
     h('div', { class: 'f' }, 'Icon', icons),
     h('div', { class: 'f' }, 'Colour', colors),
-    h('label', { class: 'f' }, h('span', {}, 'Note ', h('span', { class: 'hint' }, 'shown on the day card')), note),
     err),
-  h('div', { class: 'dlg-foot' }, del, h('div', { class: 'grow' }), h('button', { class: 'btn ghost', type: 'button', onclick: () => dlg.close() }, 'Cancel'), save)))
+  h('div', { class: 'drawer-foot' }, del, h('div', { class: 'grow' }), h('button', { class: 'btn ghost', type: 'button', onclick: closeDrawer }, 'Cancel'), save))
+  form.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); form.requestSubmit() } })
   drawIcons(); drawColors()
-  openDialog(dlg)
-  title.focus()
+  fill(drawer, form)
+  const opener = document.activeElement
+  drawer.onclose = () => { if (opener?.isConnected) opener.focus?.() }
+  requestAnimationFrame(() => { drawer.classList.add('open'); title.focus(); if (!existing) title.select() })
 }
 
 // ---------- AI import ----------
 
-function aiDialog(org, onDone) {
+function aiDialog(org) {
   const dlg = h('dialog', { class: 'wide' })
   if (!features.ai) {
-    dlg.append(h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, 'Import from a photo or PDF'), closeBtn(dlg)),
+    dlg.append(h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, 'Import from a photo or PDF'), closeBtn(() => dlg.close())),
       h('div', { class: 'dlg-body' },
         h('p', {}, 'Upload the calendar you already printed or shared. Claude reads every date into events, and you review them before anything is saved.'),
-        h('div', { class: 'note warn' }, h('div', {}, 'This server has no Anthropic credential yet. Whoever runs it sets ', h('code', {}, 'ANTHROPIC_API_KEY'), ' (or signs in with ', h('code', {}, 'ant auth login'), ') and restarts it.')),
+        h('div', { class: 'note warn' }, h('div', {}, 'This server has no Anthropic credential yet. Whoever runs it sets ', h('code', {}, 'ANTHROPIC_API_KEY'), ' and redeploys.')),
         h('p', { class: 'small muted' }, 'Until then: open the JSON view, copy the prompt there, and give it with your calendar photo to any AI assistant. Paste its answer back and press Check.')),
-      h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => { calView = 'json'; dlg.close(); onDone() } }, 'Open JSON view')))
+      h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => { calView = 'json'; dlg.close(); route() } }, 'Open JSON view')))
     openDialog(dlg)
     return
   }
   let file = null
   const fileIn = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,application/pdf', hidden: true })
-  const drop = h('div', { class: 'drop', tabindex: 0, role: 'button', onclick: () => fileIn.click(), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') fileIn.click() } })
+  const drop = h('div', { class: 'drop-zone', tabindex: 0, role: 'button', onclick: () => fileIn.click(), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') fileIn.click() } })
   const hint = h('input', { class: 'input', placeholder: 'Optional, like "only exam dates" or "the year is 2083"' })
   const go = h('button', { class: 'btn primary', disabled: true }, icon('sparkles', 'sm'), 'Read calendar')
   const body = h('div', { class: 'dlg-body' })
   const foot = h('div', { class: 'dlg-foot' }, h('span', { class: 'small muted grow' }, 'Nothing is saved until you review it.'), h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Cancel'), go)
-  const drawDrop = () => drop.replaceChildren(...(file === null
-    ? [icon('cloud-download', 'lg'), h('b', {}, 'Drop a photo or PDF of your calendar'), h('span', { class: 'small muted' }, 'Year planner, holiday notice or exam routine, up to 10 MB.')]
+  const drawDrop = () => fill(drop, ...(file === null
+    ? [glyph('upload', 'lg'), h('b', {}, 'Drop a photo or PDF of your calendar'), h('span', { class: 'small muted' }, 'Year planner, holiday notice or exam routine, up to 10 MB.')]
     : [file.type.startsWith('image/') ? h('img', { src: URL.createObjectURL(file), alt: '' }) : icon('book', 'lg'), h('b', {}, file.name), h('span', { class: 'small muted' }, `${Math.round(file.size / 1024)} KB. Click to choose another.`)]))
   const take = (f) => { if (f) { file = f; go.disabled = false; drawDrop() } }
   fileIn.addEventListener('change', () => take(fileIn.files[0]))
@@ -1016,10 +1533,10 @@ function aiDialog(org, onDone) {
   drawDrop()
   body.append(drop, fileIn, h('label', { class: 'f' }, 'Anything the reader should know', hint))
   go.onclick = async () => {
-    body.replaceChildren(h('div', { class: 'empty' }, h('span', { class: 'spinner', style: { width: '28px', height: '28px' } }), h('h2', {}, 'Reading your calendar'), h('p', {}, 'About a minute for a full year.')))
+    fill(body, h('div', { class: 'empty' }, h('span', { class: 'spinner', style: { width: '26px', height: '26px' } }), h('h2', {}, 'Reading your calendar'), h('p', {}, 'About a minute for a full year.')))
     go.hidden = true
     try { review(await api('POST', `/v1/admin/sources/${org.slug}/extract?hint=${encodeURIComponent(hint.value)}`, file, { type: file.type })) }
-    catch (e) { body.replaceChildren(h('div', { class: 'empty' }, h('h2', {}, 'Could not read it'), h('p', { class: 'error' }, e.message))) }
+    catch (e) { fill(body, h('div', { class: 'empty' }, h('h2', {}, 'Could not read it'), h('p', { class: 'error' }, e.message))) }
   }
   function review(r) {
     const items = r.events.map((e) => ({ e, on: e.ok }))
@@ -1043,20 +1560,23 @@ function aiDialog(org, onDone) {
       const chosen = items.filter((i) => i.on).map(({ e }) => { const { ok, error, ...rest } = e; return rest })
       const cur = (await api('GET', `/v1/admin/sources/${org.slug}/events.json`)).events
       await api('PUT', `/v1/admin/sources/${org.slug}/events.json`, { events: [...cur, ...chosen] })
-      dlg.close(); toast(`Added ${chosen.length} events`); onDone()
+      await getEvents(org.slug, true)
+      dlg.close(); toast(`Added ${chosen.length} events`); onEventsChanged?.(org.slug)
     }))
     const toggle = h('button', { class: 'btn sm', onclick: () => { const all = items.every((i) => i.on || !i.e.ok); items.forEach((i, k) => { if (i.e.ok) { i.on = !all; boxes[k].checked = i.on } }); count() } }, 'Toggle all')
-    body.replaceChildren(
+    fill(body, 
       h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h3', {}, `Found ${r.events.length} events`), h('p', { class: 'small muted' }, 'Untick anything you do not want. You can edit details after adding.')), toggle),
       r.notes ? h('div', { class: 'note small' }, icon('sparkles', 'sm'), h('span', {}, r.notes)) : null,
       list)
-    foot.replaceChildren(h('span', { class: 'small muted grow' }, 'Added next to your current events.'), h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Cancel'), add)
+    fill(foot, h('span', { class: 'small muted grow' }, 'Added next to your current events.'), h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Cancel'), add)
   }
-  dlg.append(h('div', { class: 'dlg-head' }, h('div', { class: 'grow' }, h('h2', {}, 'Import from a photo or PDF'), h('p', { class: 'small muted' }, 'Claude reads the dates, you check them.')), closeBtn(dlg)), body, foot)
+  dlg.append(h('div', { class: 'dlg-head' }, h('div', { class: 'grow' }, h('h2', {}, 'Import from a photo or PDF'), h('p', { class: 'small muted' }, 'Claude reads the dates, you check them.')), closeBtn(() => dlg.close())), body, foot)
   openDialog(dlg)
 }
 
 // ---------- profile ----------
+
+const section = (title, about, ...content) => h('section', { class: 'section' }, h('div', { class: 'about' }, h('h2', {}, title), about ? h('p', {}, about) : null), h('div', { class: 'content' }, content))
 
 function profileTab(org) {
   const st = { kind: org.kind, color: org.color, colors: [], weekStart: org.weekStart ?? 0, weekend: new Set(org.weekend ?? [0, 6]) }
@@ -1066,21 +1586,26 @@ function profileTab(org) {
   const website = h('input', { class: 'input', type: 'text', inputmode: 'url', spellcheck: 'false', autocapitalize: 'off', value: org.website ?? '', placeholder: 'yourschool.edu.np' })
   const kinds = h('div', { class: 'kinds' })
   const swatches = h('div', { class: 'swatches' })
-  const logoBox = h('div', { class: 'logo-drop' })
+  const logoBox = h('div', { class: 'row', style: { gap: '16px' } })
   const logoFile = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/svg+xml', hidden: true })
   const startDays = h('div', { class: 'days start', role: 'group', 'aria-label': 'Week starts on' })
   const offDays = h('div', { class: 'days', role: 'group', 'aria-label': 'Weekly holidays' })
   let newLogo // undefined unchanged, null removed, string new data URL
-  const drawKinds = () => kinds.replaceChildren(...KINDS.map(([k, label, ic]) => h('button', { type: 'button', 'aria-pressed': String(st.kind === k), onclick: () => { st.kind = k; drawKinds() } }, icon(ic, 'lg'), label)))
-  const drawSw = () => swatches.replaceChildren(...[...new Set([...st.colors, org.color, ...PRESETS])].slice(0, 10).map((c) => h('button', { type: 'button', class: 'sw', style: { '--c': c }, 'aria-pressed': String(st.color === c), onclick: () => { st.color = c; setAccent(c); drawSw() } })),
-    h('input', { type: 'color', value: st.color, style: { width: '30px', height: '30px', border: 0, background: 'none', padding: 0 }, oninput: (e) => { st.color = e.target.value; setAccent(st.color); drawSw() } }))
-  const drawLogo = () => logoBox.replaceChildren(logoEl({ ...org, color: st.color, logo: newLogo === undefined ? org.logo : newLogo }, 'lg'),
-    h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', onclick: () => logoFile.click() }, 'Upload'), (newLogo === undefined ? org.logo : newLogo) ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { newLogo = null; drawLogo() } }, 'Remove') : null))
+  const snap = () => JSON.stringify([name.value, about.value, website.value, st.kind, st.color, st.weekStart, [...st.weekend].sort(), newLogo === undefined])
+  const initial = snap()
+  const bar = h('div', { class: 'savebar', hidden: true })
+  const dirty = () => { bar.hidden = snap() === initial }
+  const drawKinds = () => fill(kinds, ...KINDS.map(([k, label, ic]) => h('button', { type: 'button', 'aria-pressed': String(st.kind === k), onclick: () => { st.kind = k; drawKinds(); dirty() } }, icon(ic), label)))
+  const drawSw = () => fill(swatches, ...[...new Set([...st.colors, org.color, ...PRESETS])].slice(0, 10).map((c) => h('button', { type: 'button', class: 'sw', style: { '--c': c }, 'aria-pressed': String(st.color === c), 'aria-label': c, onclick: () => { st.color = c; setAccent(c); drawSw(); drawLogo(); dirty() } })),
+    h('input', { type: 'color', class: 'pick', value: st.color, title: 'Any colour', oninput: (e) => { st.color = e.target.value; setAccent(st.color); drawSw(); drawLogo(); dirty() } }))
+  const drawLogo = () => fill(logoBox, logoEl({ ...org, color: st.color, logo: newLogo === undefined ? org.logo : newLogo }, 'lg'),
+    h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', onclick: () => logoFile.click() }, glyph('upload', 'sm'), 'Upload'), (newLogo === undefined ? org.logo : newLogo) ? h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { newLogo = null; drawLogo(); dirty() } }, 'Remove') : null))
   const drawWeek = () => {
-    startDays.replaceChildren(...[0, 1, 6].map((d) => h('button', { type: 'button', 'aria-pressed': String(st.weekStart === d), onclick: () => { st.weekStart = d; drawWeek() } }, WEEKDAYS[d])))
-    offDays.replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map((d) => h('button', { type: 'button', 'aria-pressed': String(st.weekend.has(d)), onclick: () => { if (st.weekend.has(d)) st.weekend.delete(d); else if (st.weekend.size < 3) st.weekend.add(d); drawWeek() } }, WEEKDAYS[d])))
+    fill(startDays, ...[0, 1, 6].map((d) => h('button', { type: 'button', 'aria-pressed': String(st.weekStart === d), onclick: () => { st.weekStart = d; drawWeek(); dirty() } }, WEEKDAYS[d])))
+    fill(offDays, ...[0, 1, 2, 3, 4, 5, 6].map((d) => h('button', { type: 'button', 'aria-pressed': String(st.weekend.has(d)), onclick: () => { if (st.weekend.has(d)) st.weekend.delete(d); else if (st.weekend.size < 3) st.weekend.add(d); else toast('Up to three weekly holidays'); drawWeek(); dirty() } }, WEEKDAYS[d])))
   }
-  logoFile.addEventListener('change', async () => { const f = logoFile.files[0]; if (!f) return; newLogo = await toPngDataUrl(f); const d = await dominantColor(newLogo); if (d) st.colors = [d]; drawLogo(); drawSw() })
+  for (const el of [name, about, website]) el.addEventListener('input', dirty)
+  logoFile.addEventListener('change', async () => { const f = logoFile.files[0]; if (!f) return; newLogo = await toPngDataUrl(f); const d = await dominantColor(newLogo); if (d) st.colors = [d]; drawLogo(); drawSw(); dirty() })
   const refresh = h('button', { class: 'btn sm', type: 'button' }, icon('cloud-download', 'sm'), 'Refresh from website')
   refresh.onclick = () => quiet(busy(refresh, async () => {
     if (!website.value.trim()) throw new Error('Add the website first')
@@ -1090,35 +1615,47 @@ function profileTab(org) {
     if (r.kind) { st.kind = r.kind; drawKinds() }
     st.colors = [r.color, r.logo ? await dominantColor(r.logo) : null].filter(Boolean)
     if (r.logo) newLogo = r.logo
-    drawLogo(); drawSw(); toast('Filled in from the website. Save to keep it.')
+    drawLogo(); drawSw(); dirty(); toast('Filled in from the website. Save to keep it.')
   }))
-  const save = h('button', { class: 'btn primary' }, 'Save changes')
+  const save = h('button', { class: 'btn primary' }, 'Save changes', h('kbd', {}, '⌘S'))
+  const discard = h('button', { class: 'btn ghost' }, 'Discard')
+  discard.onclick = () => { setAccent(org.color); orgView = null; route() }
   save.onclick = () => quiet(busy(save, async () => {
-    await api('PATCH', `/v1/admin/orgs/${org.slug}`, { name: name.value.trim(), about: about.value.trim() || null, website: siteUrl(website.value) || null, kind: st.kind, color: st.color, weekStart: st.weekStart, weekend: [...st.weekend] })
-    if (newLogo === null) await api('DELETE', `/v1/admin/orgs/${org.slug}/logo`)
-    else if (typeof newLogo === 'string') await api('PUT', `/v1/admin/orgs/${org.slug}/logo`, dataUrlBlob(newLogo), { type: 'image/png' })
+    let saved = await api('PATCH', `/v1/admin/orgs/${org.slug}`, { name: name.value.trim(), about: about.value.trim() || null, website: siteUrl(website.value) || null, kind: st.kind, color: st.color, weekStart: st.weekStart, weekend: [...st.weekend] })
+    if (newLogo === null) saved = await api('DELETE', `/v1/admin/orgs/${org.slug}/logo`)
+    else if (typeof newLogo === 'string') saved = await api('PUT', `/v1/admin/orgs/${org.slug}/logo`, dataUrlBlob(newLogo), { type: 'image/png' })
+    putOrg(saved)
     toast('Saved')
-    render()
+    orgView = null
+    if (me.role === 'org') mountShell()
+    route()
   }))
+  bar.append(h('span', { class: 'small' }, 'Unsaved changes'), discard, save)
+  const keys = (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 's' && bar.isConnected) { e.preventDefault(); if (!bar.hidden) save.click() } else if (!bar.isConnected) removeEventListener('keydown', keys) }
+  addEventListener('keydown', keys)
   drawKinds(); drawSw(); drawLogo(); drawWeek()
-  const danger = me.role === 'super' || org.role === 'owner' ? h('div', { class: 'card card-pad row' }, h('div', { class: 'grow' }, h('h2', {}, me.role === 'user' ? 'Delete calendar' : 'Delete organisation'), h('p', { class: 'small muted' }, 'Its calendar disappears from every phone on the next sync. The ID is never reused.')),
-    h('button', { class: 'btn danger', onclick: async () => { if (prompt(`Type ${org.slug} to delete it`) !== org.slug) return; await api('DELETE', `/v1/admin/orgs/${org.slug}`); toast('Deleted'); if (me.role === 'user') me = null; location.hash = '#/' } }, 'Delete')) : null
-  return h('div', { class: 'stack-lg' },
-    h('div', { class: 'card' },
-      h('div', { class: 'card-head' }, h('h2', { class: 'grow' }, 'Profile'), refresh),
-      h('div', { class: 'card-pad stack-lg' },
-        h('div', { class: 'grid2' }, h('label', { class: 'f' }, 'Name', name), h('label', { class: 'f' }, 'Website', website)),
-        h('label', { class: 'f' }, 'About', about),
-        h('div', { class: 'f' }, 'Type', kinds),
-        h('div', { class: 'grid2', style: { 'align-items': 'start' } }, h('div', { class: 'f' }, 'Logo', logoBox, logoFile), h('div', { class: 'f' }, 'Colour', swatches)),
-        )),
-    h('div', { class: 'card' },
-      h('div', { class: 'card-head' }, h('div', { class: 'grow' }, h('h2', {}, 'Your week'), h('p', { class: 'small muted' }, 'How the calendar lays out weeks for your people, and which days are always off.'))),
-      h('div', { class: 'card-pad stack-lg' },
-        h('div', { class: 'f' }, 'Week starts on', startDays),
-        h('div', { class: 'f' }, h('span', {}, 'Weekly holidays ', h('span', { class: 'hint' }, 'up to three, shown in red')), offDays))),
-    h('div', {}, save),
-    danger)
+  const owner = me.role === 'super' || org.role === 'owner' || (me.role === 'org' && me.level !== 'editor')
+  return h('div', {},
+    section('General', 'How the calendar appears in the app and the public directory.',
+      h('div', { class: 'grid2' }, h('label', { class: 'f' }, 'Name', name), h('label', { class: 'f' }, 'Website', website)),
+      h('label', { class: 'f' }, 'About', about),
+      h('div', {}, refresh)),
+    section('Look', 'The colour paints your events on every phone. The logo sits on the day card.',
+      h('div', { class: 'f' }, 'Type', kinds),
+      h('div', { class: 'f' }, 'Logo', logoBox, logoFile),
+      h('div', { class: 'f' }, 'Colour', swatches)),
+    section('Your week', 'How weeks are laid out for your people, and which days are always off.',
+      h('div', { class: 'f' }, 'Week starts on', startDays),
+      h('div', { class: 'f' }, h('span', {}, 'Weekly holidays ', h('span', { class: 'hint' }, 'up to three, shown in red')), offDays)),
+    owner && me.role !== 'org' ? section('Delete', 'The calendar disappears from every phone on the next sync. Its ID is never reused.',
+      h('div', {}, h('button', { class: 'btn danger', onclick: async () => {
+        if (!(await ask({ title: `Delete ${org.name}?`, body: 'Every follower loses it on their next sync. This cannot be undone.', ok: 'Delete forever', danger: true, typed: org.slug }))) return
+        try { await api('DELETE', `/v1/admin/orgs/${org.slug}`) } catch (e) { toast(e.message, { error: true }); return }
+        if (cache.orgs) cache.orgs = cache.orgs.filter((o) => o.slug !== org.slug)
+        if (me.role === 'user') me.orgs = me.orgs.filter((o) => o.slug !== org.slug)
+        toast('Deleted'); location.hash = '#/'
+      } }, icon('trash', 'sm'), me.role === 'user' ? 'Delete calendar' : 'Delete organisation'))) : null,
+    bar)
 }
 
 // ---------- sharing ----------
@@ -1134,7 +1671,7 @@ const canManage = (org) => me.role === 'super' || (me.role === 'org' && me.level
 
 function visPicker(value, onPick, disabled = false) {
   const box = h('div', { class: 'vis', role: 'radiogroup' })
-  const draw = () => box.replaceChildren(...VIS.map(([v, ic, label, hint]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(value === v), 'aria-pressed': String(value === v), disabled, onclick: () => { value = v; draw(); onPick(v) } }, icon(ic), h('b', {}, label), h('small', {}, hint))))
+  const draw = () => fill(box, ...VIS.map(([v, ic, label, hint]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(value === v), disabled, onclick: () => { if (value === v) return; value = v; draw(); onPick(v) } }, icon(ic), h('b', { style: { 'font-weight': 550 } }, label), h('span', { class: 'tick' }), h('small', {}, hint))))
   draw()
   return box
 }
@@ -1145,9 +1682,9 @@ const daysLeft = (t) => { const d = Math.ceil((t - Date.now()) / 86_400_000); re
 function linksDialog(title, links, note) {
   const all = links.map((l) => l.url).join('\n')
   const dlg = h('dialog')
-  dlg.append(h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, title), closeBtn(dlg)),
+  dlg.append(h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, title), closeBtn(() => dlg.close())),
     h('div', { class: 'dlg-body' }, h('p', { class: 'muted small' }, note),
-      h('div', { class: 'links-out' }, links.map((l) => h('div', { class: 'row' }, h('div', { class: 'secret grow small' }, l.url), copy(l.url)))),
+      h('div', { class: 'stack-sm', style: { 'max-height': '300px', overflow: 'auto' } }, links.map((l) => h('div', { class: 'row' }, h('div', { class: 'secret grow small' }, l.url), copy(l.url)))),
       links.length > 1 ? h('div', {}, copy(all, 'Copy all')) : null),
     h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => dlg.close() }, 'Done')))
   openDialog(dlg)
@@ -1156,53 +1693,64 @@ function linksDialog(title, links, note) {
 async function sharingTab(org) {
   const manage = canManage(org)
   const { invites, followers } = await api('GET', `/v1/admin/orgs/${org.slug}/invites`)
-  const follow = invites.filter((i) => i.kind === 'follow')
+  let follow = invites.filter((i) => i.kind === 'follow')
+  const again = () => { orgView = null; route() }
 
-  const visCard = h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('div', { class: 'grow' }, h('h2', {}, 'Who can follow'), h('p', { class: 'small muted' }, manage ? 'Change it any time. Switching to invite only keeps everyone who already joined with your code.' : 'Only an owner can change this.'))),
-    h('div', { class: 'card-pad' }, visPicker(org.visibility, async (v) => { try { await api('PATCH', `/v1/admin/orgs/${org.slug}`, { visibility: v }); toast('Saved'); render() } catch (e) { toast(e.message) } }, !manage)))
+  const vis = visPicker(org.visibility, async (v) => {
+    try { putOrg(await api('PATCH', `/v1/admin/orgs/${org.slug}`, { visibility: v })); toast('Saved'); again() } catch (e) { toast(e.message, { error: true }); again() }
+  }, !manage)
 
-  const code = h('div', { class: 'secret grow' }, org.joinCode)
-  const newCode = h('button', { class: 'btn' }, 'New code')
-  newCode.onclick = () => quiet(busy(newCode, async () => { if (!confirm('The old code stops working for new joins. People who already follow you keep your calendar.')) return; const r = await api('POST', `/v1/admin/orgs/${org.slug}/join-code`); code.textContent = r.joinCode; toast('New code made') }))
-  const codeCard = org.visibility === 'invite' ? null : h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', { class: 'grow' }, 'Join code')),
-    h('div', { class: 'card-pad stack' }, h('p', { class: 'muted' }, 'People open Purnima, go to Settings, Calendars, and type this code.'), h('div', { class: 'row' }, code, copy(org.joinCode), manage ? newCode : null)))
+  const code = h('div', { class: 'bigcode' }, org.joinCode)
+  const newCode = h('button', { class: 'btn' }, icon('refresh', 'sm'), 'New code')
+  newCode.onclick = () => quiet(busy(newCode, async () => {
+    if (!(await ask({ title: 'Make a new join code?', body: 'The old code stops working for new joins. People who already follow you keep your calendar.', ok: 'Make new code' }))) return
+    const r = await api('POST', `/v1/admin/orgs/${org.slug}/join-code`)
+    code.textContent = r.joinCode
+    putOrg({ slug: org.slug, joinCode: r.joinCode })
+    toast('New code made')
+  }))
 
-  // One-time links
   const count = h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'How many links' }, [1, 5, 10, 25, 50].map((n) => h('option', { value: n }, n === 1 ? '1 link' : `${n} links`)))
   const days = h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Links expire' }, [[1, '1 day'], [7, '7 days'], [30, '30 days']].map(([n, l]) => h('option', { value: n, selected: n === 7 || undefined }, `Expire in ${l}`)))
-  const label = h('input', { class: 'input', maxlength: 60, placeholder: 'For (optional): Grade 9, design team' })
+  const label = h('input', { class: 'input', maxlength: 60, placeholder: 'For: Grade 9, design team (optional)' })
   const make = h('button', { class: 'btn primary' }, icon('link', 'sm'), 'Make links')
+  const linkList = h('div', { class: 'list' })
+  const drawLinks = () => fill(linkList, ...(follow.length ? follow.map((i) => h('div', { class: 'item' }, icon('link', 'faint'), h('div', { class: 'who' }, h('b', {}, i.label ?? 'Link'), h('span', { class: 'small muted' }, `Unused, expires ${daysLeft(i.expires)}`)),
+    h('button', { class: 'btn ghost sm', onclick: () => { follow = follow.filter((x) => x.id !== i.id); drawLinks(); quiet(api('DELETE', `/v1/admin/orgs/${org.slug}/invites/${i.id}`).then(() => toast('Link revoked'), (e) => { toast(e.message, { error: true }); again() })) } }, 'Revoke')))
+    : [h('div', { class: 'item small muted' }, 'No unused links.')]))
+  drawLinks()
   make.onclick = () => quiet(busy(make, async () => {
     const r = await api('POST', `/v1/admin/orgs/${org.slug}/invites`, { kind: 'follow', count: Number(count.value), days: Number(days.value), label: label.value.trim() || undefined })
     linksDialog(r.links.length === 1 ? 'Your link' : `${r.links.length} links`, r.links, 'Each link works once, for one phone. Send one per person. They are shown only now.')
-    render()
+    const fresh = await api('GET', `/v1/admin/orgs/${org.slug}/invites`)
+    follow = fresh.invites.filter((i) => i.kind === 'follow')
+    drawLinks()
   }))
-  const revoke = (i) => quiet(api('DELETE', `/v1/admin/orgs/${org.slug}/invites/${i.id}`).then(() => { toast('Link revoked'); render() }))
   const resetAll = h('button', { class: 'btn danger sm' }, 'Remove all followers')
   resetAll.onclick = () => quiet(busy(resetAll, async () => {
-    if (!confirm(`Every phone that joined ${org.name} stops receiving it and needs a new link or the code. Continue?`)) return
+    if (!(await ask({ title: 'Remove every follower?', body: `Every phone that joined ${org.name} stops receiving it and needs a new link or the code.`, ok: 'Remove all', danger: true }))) return
     const r = await api('DELETE', `/v1/admin/orgs/${org.slug}/followers`)
-    toast(`${r.removed} removed`); render()
+    toast(`${r.removed} removed`); again()
   }))
-  const linksCard = h('div', { class: 'card' },
-    h('div', { class: 'card-head' }, h('div', { class: 'grow' }, h('h2', {}, 'One-time links'), h('p', { class: 'small muted' }, org.visibility === 'invite' ? 'The only way in. Each link lets one phone follow.' : 'Each link lets one phone follow, even if you go invite only later.'))),
-    h('div', { class: 'card-pad stack' }, h('div', { class: 'row wrap' }, count, days, h('div', { class: 'grow', style: { 'min-width': '180px' } }, label), make)),
-    follow.length ? h('div', { class: 'rows' }, follow.map((i) => h('div', {}, icon('link'), h('div', { class: 'who' }, h('b', {}, i.label ?? 'Link'), h('span', { class: 'small muted' }, `Unused, expires ${daysLeft(i.expires)}`)), h('button', { class: 'btn ghost sm', onclick: () => revoke(i) }, 'Revoke')))) : null,
-    h('div', { class: 'card-pad row', style: { 'border-top': '1px solid var(--line)' } }, h('div', { class: 'grow small muted' }, `${followers} ${followers === 1 ? 'phone has' : 'phones have'} joined with a code or link.`), manage && followers > 0 ? resetAll : null))
 
   const legacy = me.role === 'super' || (me.role === 'org' && me.level !== 'editor')
-  const newToken = h('button', { class: 'btn' }, 'Make a new token')
+  const newToken = h('button', { class: 'btn' }, icon('key', 'sm'), 'Make a new token')
   newToken.onclick = () => quiet(busy(newToken, async () => {
-    if (!confirm('Make a new admin token? The current one stops working.')) return
+    if (!(await ask({ title: 'Make a new admin token?', body: 'The current one stops working at once.', ok: 'Make new token', danger: true }))) return
     const r = await api('POST', `/v1/admin/orgs/${org.slug}/token`)
     if (me.role === 'org') { token = r.token; sessionStorage.setItem('thithi-token', token) }
     const dlg = h('dialog')
     dlg.append(h('div', { class: 'dlg-head' }, h('h2', {}, 'New admin token')), h('div', { class: 'dlg-body' }, h('p', { class: 'muted small' }, 'Shown once. Keep it somewhere safe.'), h('div', { class: 'row' }, h('div', { class: 'secret grow' }, r.token), copy(r.token))), h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => dlg.close() }, 'Done')))
     openDialog(dlg)
   }))
-  return h('div', { class: 'stack-lg' }, visCard, codeCard, linksCard,
-    legacy ? h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', { class: 'grow' }, 'Admin token')),
-      h('div', { class: 'card-pad stack' }, h('p', { class: 'muted' }, 'Anyone with the token can manage this calendar. Make a new one if it leaked; the old one stops working at once.'), h('div', {}, newToken))) : null)
+
+  return h('div', {},
+    section('Who can follow', manage ? 'Change it any time. Switching to invite only keeps everyone who already joined with your code.' : 'Only an owner can change this.', vis),
+    org.visibility === 'invite' ? null : section('Join code', 'People open Purnima, go to Settings, Calendars, and type this code.', h('div', { class: 'row wrap', style: { gap: '14px' } }, code, h('div', { class: 'grow' }), copy(org.joinCode), manage ? newCode : null)),
+    section('One-time links', org.visibility === 'invite' ? 'The only way in. Each link lets one phone follow.' : 'Each link lets one phone follow, even if you go invite only later.',
+      h('div', { class: 'row wrap' }, count, days, h('div', { class: 'grow', style: { 'min-width': '180px' } }, label), make), linkList),
+    section('Followers', null, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { style: { 'font-size': '24px', 'font-weight': 600 } }, followers), h('span', { class: 'small muted' }, `${followers === 1 ? 'phone has' : 'phones have'} joined with a code or link`)), manage && followers > 0 ? resetAll : null)),
+    legacy ? section('Admin token', 'Anyone with the token can manage this calendar. Make a new one if it leaked; the old one stops working at once.', h('div', {}, newToken)) : null)
 }
 
 // ---------- team ----------
@@ -1213,78 +1761,84 @@ async function teamTab(org) {
   const manage = canManage(org)
   const { members } = await api('GET', `/v1/admin/orgs/${org.slug}/members`)
   const myId = me.role === 'user' ? me.user.id : null
-  const setRole = (m, role) => quiet(api('PATCH', `/v1/admin/orgs/${org.slug}/members/${m.id}`, { role }).then(() => { toast('Saved'); render() }, (e) => { toast(e.message); render() }))
-  const remove = (m) => {
+  const again = () => { orgView = null; route() }
+  const setRole = (m, role) => quiet(api('PATCH', `/v1/admin/orgs/${org.slug}/members/${m.id}`, { role }).then(() => toast('Saved'), (e) => { toast(e.message, { error: true }); again() }))
+  const remove = async (m) => {
     const self = m.id === myId
-    if (!confirm(self ? `Leave ${org.name}? You lose access until someone invites you again.` : `Remove ${m.name} from ${org.name}?`)) return
-    quiet(api('DELETE', `/v1/admin/orgs/${org.slug}/members/${m.id}`).then(() => { if (self) { me = null; location.hash = '#/' } else { toast('Removed'); render() } }, (e) => toast(e.message)))
+    if (!(await ask({ title: self ? `Leave ${org.name}?` : `Remove ${m.name}?`, body: self ? 'You lose access until someone invites you again.' : `They can no longer edit ${org.name}.`, ok: self ? 'Leave' : 'Remove', danger: true }))) return
+    try { await api('DELETE', `/v1/admin/orgs/${org.slug}/members/${m.id}`) } catch (e) { toast(e.message, { error: true }); return }
+    if (self) { cache.orgs = null; await getOrgs(true); location.hash = '#/' } else { toast('Removed'); again() }
   }
   const invite = h('button', { class: 'btn primary' }, icon('link', 'sm'), 'Invite a teammate')
   invite.onclick = () => quiet(busy(invite, async () => {
     const r = await api('POST', `/v1/admin/orgs/${org.slug}/invites`, { kind: 'editor', days: 7 })
     linksDialog('Invite link', r.links, 'Works once, for 7 days. They sign in with Google and can then edit events. Make them an owner here afterwards if they should manage sharing too.')
   }))
-  return h('div', { class: 'stack-lg' },
-    h('div', { class: 'card' },
-      h('div', { class: 'card-head' }, h('div', { class: 'grow' }, h('h2', {}, 'Team'), h('p', { class: 'small muted' }, 'Editors add and change events. Owners also manage sharing, the team and AI agents.')), manage ? invite : null),
-      members.length ? h('div', { class: 'rows' }, members.map((m) => h('div', {}, avatar(m),
+  return h('div', {},
+    section('Team', 'Editors add and change events. Owners also manage sharing, the team and AI agents.',
+      manage ? h('div', {}, invite) : null,
+      members.length ? h('div', { class: 'list' }, members.map((m) => h('div', { class: 'item' }, avatar(m),
         h('div', { class: 'who' }, h('b', {}, m.name + (m.id === myId ? ' (you)' : '')), h('span', { class: 'small muted' }, m.email)),
         manage && m.id !== myId
-          ? h('select', { class: 'input', style: { width: 'auto' }, onchange: (e) => setRole(m, e.target.value) }, h('option', { value: 'editor', selected: m.role === 'editor' || undefined }, 'Editor'), h('option', { value: 'owner', selected: m.role === 'owner' || undefined }, 'Owner'))
+          ? h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': `Role for ${m.name}`, onchange: (e) => setRole(m, e.target.value) }, h('option', { value: 'editor', selected: m.role === 'editor' || undefined }, 'Editor'), h('option', { value: 'owner', selected: m.role === 'owner' || undefined }, 'Owner'))
           : h('span', { class: 'badge' }, m.role === 'owner' ? 'Owner' : 'Editor'),
         manage || m.id === myId ? h('button', { class: 'btn ghost sm', onclick: () => remove(m) }, m.id === myId ? 'Leave' : 'Remove') : null)))
-        : h('div', { class: 'empty' }, 'Nobody has signed in to this calendar yet. Invite a teammate to share the work.')))
+        : h('p', { class: 'muted' }, 'Nobody has signed in to this calendar yet. Invite a teammate to share the work.')))
 }
 
 async function acceptPage(tok) {
-  const go = h('button', { class: 'btn primary' }, 'Join the team')
+  const go = h('button', { class: 'btn primary lg' }, 'Join the team')
   go.onclick = () => quiet(busy(go, async () => {
     const r = await api('POST', '/v1/admin/invites/accept', { token: tok })
     toast(`You can now edit ${r.org.name}`)
-    me = null
+    await getOrgs(true)
     location.hash = `#/org/${r.org.slug}`
   }))
-  return h('div', { class: 'card card-pad stack-lg', style: { 'max-width': '520px' } },
+  return h('div', { class: 'page' }, h('div', { class: 'empty' }, h('div', { class: 'glyph' }, icon('users', 'lg')),
     h('h1', {}, 'You were invited to a team'),
-    h('p', { class: 'muted' }, `You're signed in as ${me.user.email}. Joining lets you add and change this calendar's events.`),
-    h('div', {}, go))
+    h('p', {}, `You're signed in as ${me.user.email}. Joining lets you add and change this calendar's events.`),
+    h('div', { style: { 'margin-top': '10px' } }, go)))
 }
 
 // ---------- AI agents ----------
 
 async function agentsTab(org) {
-  const { keys } = await api('GET', `/v1/admin/orgs/${org.slug}/keys`)
+  let { keys } = await api('GET', `/v1/admin/orgs/${org.slug}/keys`)
   const cfgFor = (secret) => JSON.stringify({ mcpServers: { Purnima: { type: 'http', url: features.mcp, headers: { Authorization: `Bearer ${secret}` } } } }, null, 2)
   const first = `You manage the calendar of ${org.name} in the Purnima Nepali calendar. Use the Purnima tools: call get_calendar_info first, then list_events. Dates are "bs:YYYY-MM-DD" (Bikram Sambat) or "ad:YYYY-MM-DD". Run replace_all_events with dry_run first and tell me the counts before saving.`
   const tools = [['get_calendar_info', 'Your profile, today in BS and AD, icon names'], ['list_events', 'Events, optionally between two dates'], ['add_events', 'Add several at once, all checked first'], ['update_event', 'Change some fields of one event'], ['delete_events', 'Remove by id'], ['replace_all_events', 'Make the calendar exactly a list, with a dry run'], ['convert_date', 'BS to AD and back']]
   const name = h('input', { class: 'input', maxlength: 60, placeholder: 'Name it: Claude, timetable script' })
   const make = h('button', { class: 'btn primary' }, icon('key', 'sm'), 'New key')
+  const list = h('div', { class: 'list' })
+  const when = (t) => (t ? new Date(t).toLocaleDateString([], { dateStyle: 'medium' }) : 'never')
+  const drawKeys = () => fill(list, ...(keys.length ? keys.map((k) => h('div', { class: 'item' }, icon('key', 'faint'), h('div', { class: 'who' }, h('b', {}, k.label), h('span', { class: 'small muted' }, `Made ${when(k.created)}, last used ${when(k.lastUsed)}`)),
+    h('button', { class: 'btn ghost sm', onclick: async () => { if (!(await ask({ title: `Revoke ${k.label}?`, body: 'That agent stops working at once.', ok: 'Revoke', danger: true }))) return; keys = keys.filter((x) => x.id !== k.id); drawKeys(); quiet(api('DELETE', `/v1/admin/orgs/${org.slug}/keys/${k.id}`).then(() => toast('Revoked'), (e) => toast(e.message, { error: true }))) } }, 'Revoke')))
+    : [h('div', { class: 'item small muted' }, 'No keys yet.')]))
+  drawKeys()
   make.onclick = () => quiet(busy(make, async () => {
     const r = await api('POST', `/v1/admin/orgs/${org.slug}/keys`, { label: name.value.trim() })
     const cfg = cfgFor(r.token)
+    name.value = ''
+    keys = (await api('GET', `/v1/admin/orgs/${org.slug}/keys`)).keys
+    drawKeys()
     const dlg = h('dialog', { class: 'wide' })
-    dlg.append(h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, `Key for ${r.label}`), closeBtn(dlg)),
+    dlg.append(h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, `Key for ${r.label}`), closeBtn(() => dlg.close())),
       h('div', { class: 'dlg-body' }, h('p', { class: 'muted small' }, 'Shown once. Paste the config into your MCP client, or use the key as a Bearer token with the API.'),
         h('div', { class: 'row' }, h('div', { class: 'secret grow' }, r.token), copy(r.token)),
         h('div', { class: 'row' }, h('h3', { class: 'grow' }, 'Client config'), copy(cfg)), h('pre', { class: 'code' }, cfg)),
-      h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => { dlg.close(); render() } }, 'Done')))
+      h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => dlg.close() }, 'Done')))
     openDialog(dlg)
   }))
-  const revoke = (k) => { if (!confirm(`Revoke the key for ${k.label}? That agent stops working at once.`)) return; quiet(api('DELETE', `/v1/admin/orgs/${org.slug}/keys/${k.id}`).then(() => { toast('Revoked'); render() })) }
-  const when = (t) => (t ? new Date(t).toLocaleDateString([], { dateStyle: 'medium' }) : 'never')
-  return h('div', { class: 'stack-lg' },
-    h('div', { class: 'card' },
-      h('div', { class: 'card-head' }, h('div', { class: 'grow' }, h('h2', {}, 'Agent keys'), h('p', { class: 'small muted' }, 'Give Claude, or any assistant that speaks MCP, its own key. It can add and change events here and nothing else. Revoke one without touching the others.'))),
-      h('div', { class: 'card-pad row' }, h('div', { class: 'grow' }, name), make),
-      keys.length ? h('div', { class: 'rows' }, keys.map((k) => h('div', {}, icon('key'), h('div', { class: 'who' }, h('b', {}, k.label), h('span', { class: 'small muted' }, `Made ${when(k.created)}, last used ${when(k.lastUsed)}`)), h('button', { class: 'btn ghost sm', onclick: () => revoke(k) }, 'Revoke')))) : null),
-    h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', { class: 'grow' }, 'Connect an agent')),
-      h('div', { class: 'card-pad stack-lg' },
-        h('dl', { class: 'kv' },
-          h('dt', {}, 'MCP server'), h('dd', { class: 'mono' }, features.mcp), copy(features.mcp),
-          h('dt', {}, 'Sign-in header'), h('dd', { class: 'mono' }, 'Authorization: Bearer <agent key>'), h('span'),
-          h('dt', {}, 'Guide for agents'), h('dd', {}, h('a', { href: '/llms.txt', target: '_blank' }, `${features.publicUrl}/llms.txt`)), copy(`${features.publicUrl}/llms.txt`)),
-        h('div', { class: 'stack', style: { gap: '8px' } }, h('div', { class: 'row' }, h('h3', { class: 'grow' }, 'A good first message'), copy(first)), h('p', { class: 'note small' }, first)))),
-    h('div', { class: 'card card-pad stack' }, h('h2', {}, 'Tools the agent gets'),
+  return h('div', {},
+    section('Agent keys', 'Give Claude, or any assistant that speaks MCP, its own key. It can add and change events here and nothing else.',
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, name), make), list),
+    section('Connect an agent', null,
+      h('dl', { class: 'kv' },
+        h('dt', {}, 'MCP server'), h('dd', { class: 'mono' }, features.mcp), copy(features.mcp),
+        h('dt', {}, 'Sign-in header'), h('dd', { class: 'mono' }, 'Authorization: Bearer <agent key>'), h('span'),
+        h('dt', {}, 'Guide for agents'), h('dd', {}, h('a', { href: '/llms.txt', target: '_blank' }, `${features.publicUrl}/llms.txt`)), copy(`${features.publicUrl}/llms.txt`)),
+      h('div', { class: 'stack-sm' }, h('div', { class: 'row' }, h('h3', { class: 'grow' }, 'A good first message'), copy(first)), h('p', { class: 'note small' }, first))),
+    section('Tools the agent gets', null,
       h('dl', { class: 'kv', style: { 'grid-template-columns': '180px 1fr' } }, tools.flatMap(([k, v]) => [h('dt', { class: 'mono' }, k), h('dd', { class: 'small' }, v)]))))
 }
 
@@ -1292,21 +1846,21 @@ async function agentsTab(org) {
 
 async function corePage() {
   setAccent()
+  currentSlug = null
   const [{ events }, { years }, { tithis }] = await Promise.all([api('GET', '/v1/admin/sources/core/events'), api('GET', '/v1/admin/core/bs-years'), api('GET', '/v1/admin/core/tithis')])
-  return [
+  return h('div', { class: 'page' },
     h('div', { class: 'page-head' }, h('div', { class: 'grow' }, h('h1', {}, 'Core calendar'), h('p', { class: 'muted' }, 'BS dates, tithis and festivals are computed in the app. Corrections and national days ship from the repository.'))),
-    h('div', { class: 'note' }, h('div', {}, h('b', {}, 'Read-only for everyone, including this account. '), 'The core calendar comes from ', h('code', {}, 'server/core/core.json'), '. Change it in a reviewed commit, check it with ', h('code', {}, 'bun run core:check'), ', and restart the server. Phones receive only what changed.')),
-    h('div', { class: 'counts', style: { 'grid-template-columns': 'repeat(3, 1fr)' } }, h('div', {}, h('b', {}, events.length), h('span', {}, 'national days')), h('div', {}, h('b', {}, years.length), h('span', {}, 'BS year corrections')), h('div', {}, h('b', {}, tithis.length), h('span', {}, 'tithi corrections'))),
-    h('div', { class: 'card' }, events.length
-      ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Day'), h('th', {}, 'Date'), h('th', {}, 'Repeats'), h('th', {}, 'Replaces'))),
-        h('tbody', {}, [...events].sort((a, z) => a.start - z.start).map((e) => h('tr', {},
-          h('td', {}, h('div', { class: 'row' }, h('div', { class: 'ev-icon', style: { '--c': e.holiday ? 'var(--holiday)' : 'var(--muted)' } }, icon(e.icon || 'flag', 'sm')), h('div', {}, h('b', {}, e.title), e.titleNe ? h('div', { class: 'small muted' }, e.titleNe) : null))),
-          h('td', {}, rangeNice(e)), h('td', { class: 'muted' }, e.repeat === 'none' ? 'Once' : 'Every year'), h('td', { class: 'mono small muted' }, e.hides ?? '')))))
-      : h('div', { class: 'empty' }, 'No national days in core.json yet.')),
-  ]
+    h('div', { class: 'stats', style: { 'margin-bottom': '20px' } }, h('div', {}, h('b', {}, events.length), h('span', {}, 'national days')), h('div', {}, h('b', {}, years.length), h('span', {}, 'BS year corrections')), h('div', {}, h('b', {}, tithis.length), h('span', {}, 'tithi corrections'))),
+    h('div', { class: 'note', style: { 'margin-bottom': '20px' } }, icon('lock', 'sm'), h('div', {}, 'Read-only for every account. Change ', h('code', {}, 'server/core/core.json'), ' in a reviewed commit, check it with ', h('code', {}, 'bun run core:check'), ', and deploy. Phones receive only what changed.')),
+    events.length
+      ? h('div', {}, [...events].sort((a, z) => a.start - z.start).map((e) => h('div', { class: 'ev-row', style: { cursor: 'default' } },
+          h('div', { class: 'ev-icon', style: { '--c': e.holiday ? 'var(--holiday)' : 'var(--muted)' } }, icon(e.icon || 'flag', 'sm')),
+          h('div', { class: 't' }, h('b', {}, e.title), h('span', {}, e.titleNe ?? '')),
+          h('div', { class: 'small' }, rangeNice(e)), h('div', { class: 'small muted adcol' }, e.repeat === 'none' ? 'Once' : 'Every year'), h('div', { class: 'small mono muted tags' }, e.hides ?? ''))))
+      : h('div', { class: 'empty' }, 'No national days in core.json yet.'))
 }
 
-render()
+boot()
 </script>
 </body>
 </html>
