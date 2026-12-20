@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms · Purnima</title>
+<meta name="description" content="The terms for using the Purnima app, website and dashboard.">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<style>
+  :root { color-scheme: dark; --bg: #000; --text: #ededed; --muted: #a1a1a1; --faint: #6e6e6e; --line: rgb(255 255 255 / .09); --line-2: rgb(255 255 255 / .15); --card: rgb(255 255 255 / .03);
+    font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Inter Variable", Inter, "Segoe UI", "Noto Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+  @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #fff; --text: #111; --muted: #5f5f5f; --faint: #9a9a9a; --line: rgb(0 0 0 / .08); --line-2: rgb(0 0 0 / .14); --card: rgb(0 0 0 / .02); } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; }
+  .brand img { width: 28px; height: 28px; border-radius: 7px; }
+  nav { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
+  nav a { text-decoration: none; }
+  nav a:hover, nav a[aria-current=page] { color: var(--text); }
+  .doc { display: grid; grid-template-columns: 200px minmax(0, 680px); gap: 72px; padding: 72px 0 120px; }
+  .toc { position: sticky; top: 32px; align-self: start; font-size: 13.5px; display: grid; gap: 8px; }
+  .toc b { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin-bottom: 6px; }
+  .toc a { color: var(--muted); text-decoration: none; }
+  .toc a:hover { color: var(--text); }
+  h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -.04em; margin: 0; font-weight: 650; }
+  .lede { color: var(--muted); font-size: 18px; margin: 18px 0 0; text-wrap: pretty; }
+  .updated { color: var(--faint); font-size: 13.5px; margin: 14px 0 0; }
+  h2 { font-size: 20px; letter-spacing: -.02em; margin: 56px 0 12px; font-weight: 600; scroll-margin-top: 24px; }
+  h3 { font-size: 15.5px; margin: 28px 0 6px; font-weight: 600; }
+  p, li { color: var(--muted); font-size: 15.5px; text-wrap: pretty; }
+  p strong, li strong { color: var(--text); font-weight: 600; }
+  ul { padding-left: 20px; }
+  li { margin: 6px 0; }
+  code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14.5px; }
+  th, td { text-align: left; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--faint); font-weight: 500; font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; }
+  td { color: var(--muted); }
+  td:first-child { color: var(--text); font-weight: 500; white-space: nowrap; }
+  .note { border: 1px solid var(--line-2); border-radius: 12px; padding: 16px 18px; margin: 24px 0; background: var(--card); }
+  .note p { margin: 0; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 13.5px; color: var(--faint); }
+  footer .wrap { display: flex; gap: 22px; flex-wrap: wrap; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--text); }
+  @media (max-width: 860px) { .doc { grid-template-columns: 1fr; gap: 0; padding-top: 40px; } .toc { display: none; } nav .hide { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/"><img src="/icon.svg" alt="">Purnima</a>
+    <nav>
+      <a class="hide" href="/privacy">Privacy</a>
+      <a class="hide" href="/terms" aria-current="page">Terms</a>
+      <a class="hide" href="/security">Security</a>
+      <a href="/admin">Sign in</a>
+    </nav>
+  </header>
+  <main class="doc">
+    <aside class="toc" aria-label="On this page">
+      <b>On this page</b>
+      <a href="#use">Using Purnima</a>
+      <a href="#accuracy">Dates and accuracy</a>
+      <a href="#publish">Publishing a calendar</a>
+      <a href="#keys">Keys and agents</a>
+      <a href="#removal">Removing content</a>
+      <a href="#warranty">No warranty</a>
+      <a href="#changes">Changes</a>
+    </aside>
+    <article>
+      <h1>Terms</h1>
+      <p class="lede">These terms cover the Purnima app, this website and the dashboard. By using them you agree to these terms.</p>
+      <p class="updated">Last updated 20 December 2026</p>
+
+      <h2 id="use">Using Purnima</h2>
+      <p>The app and the dashboard are free. Use them lawfully, and do not try to break, overload or get around the access controls of the service. How we handle data is on the <a href="/privacy">privacy page</a>.</p>
+
+      <h2 id="accuracy">Dates and accuracy</h2>
+      <p>Bikram Sambat dates, tithi, panchang, sunrise and sunset are calculated, and festival and holiday dates come from published sources that sometimes change. We work to keep them right, but they can be wrong. Check with the official source before relying on a date for anything important, such as a ceremony, travel, a deadline or a legal matter.</p>
+
+      <h2 id="publish">Publishing a calendar</h2>
+      <ul>
+        <li>You are responsible for what your calendar publishes: its name, description, logo and events.</li>
+        <li>Publish only on behalf of an organisation you are allowed to speak for, and only logos and content you have the right to use.</li>
+        <li>Do not publish content that is unlawful, misleading, hateful, or that impersonates another organisation.</li>
+        <li>Anyone you add to your team can change events. Owners can also manage sharing, the team and agent keys.</li>
+      </ul>
+
+      <h2 id="keys">Keys and agents</h2>
+      <p>Keep agent keys, invite links and join codes private. Anything done with an agent key you created counts as done by your calendar. Revoke a key from the AI agents tab as soon as you no longer need it.</p>
+
+      <h2 id="removal">Removing content</h2>
+      <p>We may remove a calendar from the public directory, or suspend or delete a calendar or account, that breaks these terms or puts people at risk.</p>
+
+      <h2 id="warranty">No warranty</h2>
+      <p>Purnima is provided as is, without warranties of any kind. We may change, pause or stop any part of it. To the extent the law allows, we are not liable for losses from using it, from wrong dates, or from it being unavailable.</p>
+
+      <h2 id="changes">Changes</h2>
+      <p>When these terms change, the date at the top changes too. Questions go to <a href="https://github.com/broisnees/purnima/issues" target="_blank" rel="noopener">GitHub</a>.</p>
+    </article>
+  </main>
+</div>
+<footer>
+  <div class="wrap">
+    <a href="/">Purnima</a>
+    <a href="/admin">Dashboard</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+    <a href="/security">Security</a>
+    <a href="https://github.com/broisnees/purnima" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

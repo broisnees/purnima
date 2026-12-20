@@ -4,6 +4,7 @@
  */
 import { type CoreData, loadCore } from './core'
 import { openDb } from './db'
+import { LEGAL_PAGES } from './http'
 import { type App, createHandler, type HandlerOptions, type StaticFiles } from './routes'
 
 export type { App } from './routes'
@@ -27,6 +28,7 @@ let adminJs: Promise<string> | null = null
 const bunFiles: StaticFiles = async (path) => {
   if (path === 'admin.html') return Bun.file(ADMIN_HTML)
   if (path === 'landing.html') return Bun.file(LANDING_HTML)
+  if ((LEGAL_PAGES as readonly string[]).includes(path.replace(/\.html$/, ''))) return Bun.file(new URL(`./${path}`, import.meta.url).pathname)
   if (path === 'icon.svg') return Bun.file(APP_ICON)
   if (path === 'bs.js') {
     adminJs ??= Bun.build({ entrypoints: [ADMIN_ENTRY], format: 'esm', target: 'browser' }).then(async (r) => {

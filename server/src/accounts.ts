@@ -220,6 +220,11 @@ export function createAccounts(db: Sql) {
       return key
     },
 
+    /** Unfollowing hands the key back, so the count drops. */
+    dropFollowKey(slug: string, key: string): boolean {
+      return db.query('DELETE FROM follow_keys WHERE hash = ? AND slug = ?').run(sha256(key), slug).changes > 0
+    },
+
     followKeyValid(slug: string, key: string): boolean {
       return q.followKey.get(sha256(key), slug) !== null
     },

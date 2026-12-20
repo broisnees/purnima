@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Purnima</title>
+<meta name="description" content="What Purnima stores, what the app sends and how to delete it.">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<style>
+  :root { color-scheme: dark; --bg: #000; --text: #ededed; --muted: #a1a1a1; --faint: #6e6e6e; --line: rgb(255 255 255 / .09); --line-2: rgb(255 255 255 / .15); --card: rgb(255 255 255 / .03);
+    font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Inter Variable", Inter, "Segoe UI", "Noto Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+  @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #fff; --text: #111; --muted: #5f5f5f; --faint: #9a9a9a; --line: rgb(0 0 0 / .08); --line-2: rgb(0 0 0 / .14); --card: rgb(0 0 0 / .02); } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; }
+  .brand img { width: 28px; height: 28px; border-radius: 7px; }
+  nav { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
+  nav a { text-decoration: none; }
+  nav a:hover, nav a[aria-current=page] { color: var(--text); }
+  .doc { display: grid; grid-template-columns: 200px minmax(0, 680px); gap: 72px; padding: 72px 0 120px; }
+  .toc { position: sticky; top: 32px; align-self: start; font-size: 13.5px; display: grid; gap: 8px; }
+  .toc b { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin-bottom: 6px; }
+  .toc a { color: var(--muted); text-decoration: none; }
+  .toc a:hover { color: var(--text); }
+  h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -.04em; margin: 0; font-weight: 650; }
+  .lede { color: var(--muted); font-size: 18px; margin: 18px 0 0; text-wrap: pretty; }
+  .updated { color: var(--faint); font-size: 13.5px; margin: 14px 0 0; }
+  h2 { font-size: 20px; letter-spacing: -.02em; margin: 56px 0 12px; font-weight: 600; scroll-margin-top: 24px; }
+  h3 { font-size: 15.5px; margin: 28px 0 6px; font-weight: 600; }
+  p, li { color: var(--muted); font-size: 15.5px; text-wrap: pretty; }
+  p strong, li strong { color: var(--text); font-weight: 600; }
+  ul { padding-left: 20px; }
+  li { margin: 6px 0; }
+  code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14.5px; }
+  th, td { text-align: left; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--faint); font-weight: 500; font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; }
+  td { color: var(--muted); }
+  td:first-child { color: var(--text); font-weight: 500; white-space: nowrap; }
+  .note { border: 1px solid var(--line-2); border-radius: 12px; padding: 16px 18px; margin: 24px 0; background: var(--card); }
+  .note p { margin: 0; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 13.5px; color: var(--faint); }
+  footer .wrap { display: flex; gap: 22px; flex-wrap: wrap; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--text); }
+  @media (max-width: 860px) { .doc { grid-template-columns: 1fr; gap: 0; padding-top: 40px; } .toc { display: none; } nav .hide { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/"><img src="/icon.svg" alt="">Purnima</a>
+    <nav>
+      <a class="hide" href="/privacy" aria-current="page">Privacy</a>
+      <a class="hide" href="/terms">Terms</a>
+      <a class="hide" href="/security">Security</a>
+      <a href="/admin">Sign in</a>
+    </nav>
+  </header>
+  <main class="doc">
+    <aside class="toc" aria-label="On this page">
+      <b>On this page</b>
+      <a href="#phone">On your phone</a>
+      <a href="#app-sends">What the app sends</a>
+      <a href="#dashboard">The dashboard</a>
+      <a href="#stored">What the server stores</a>
+      <a href="#others">Who else sees it</a>
+      <a href="#delete">Deleting data</a>
+      <a href="#contact">Questions</a>
+    </aside>
+    <article>
+      <h1>Privacy</h1>
+      <p class="lede">Purnima is built so that a calendar app knows as little about you as possible. The app has no account, no ads, no analytics and no crash reporting.</p>
+      <p class="updated">Last updated 20 December 2026</p>
+
+      <div class="note"><p><strong>The short version.</strong> Your notes, reminders, routines and journal never leave your phone. The app downloads calendars and sends nothing that says who you are. Organisations that publish a calendar sign in with Google, and the server keeps their name, email and the calendar they publish.</p></div>
+
+      <h2 id="phone">On your phone</h2>
+      <p>Bikram Sambat dates, tithi, panchang, sunrise and sunset are worked out on the phone. Notes, reminders, routines, the daily journal and your settings are stored on the phone only. Reminders are scheduled as local notifications by the phone itself.</p>
+
+      <h2 id="app-sends">What the app sends</h2>
+      <h3>Calendar sync</h3>
+      <p>The app asks the Purnima server for changes to the national calendar and to the calendars you follow. Each request carries where its last sync stopped and a follower key for each calendar you follow. A follower key is a random value the server hands out when you follow, so an organisation can see how many phones follow it. It says nothing about you or your phone, and unfollowing hands it back. It sends no name, email, device ID or advertising ID. Like any web request, the server sees your IP address.</p>
+      <h3>Weather</h3>
+      <p>If you allow location, the app sends your latitude and longitude rounded to two decimal places (about 1 km) to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> to show local weather. Your exact location stays on the phone. Without permission, the app shows no weather and sends nothing.</p>
+
+      <h2 id="dashboard">The dashboard</h2>
+      <p>Schools, offices and other organisations use the dashboard at <code>/admin</code> to publish a calendar.</p>
+      <ul>
+        <li><strong>Google sign-in.</strong> We ask Google only for <code>openid email profile</code>: your Google account ID, name, email and profile picture address.</li>
+        <li><strong>One cookie.</strong> Signing in sets a session cookie that lasts 30 days. It is HttpOnly and is only used to keep you signed in. The landing page and these pages set no cookies.</li>
+        <li><strong>What you publish.</strong> A calendar's name, description, website, type, colour, logo and events are sent to every phone that follows it. Public calendars are listed in the app's directory.</li>
+        <li><strong>Website prefill.</strong> When you paste your website, the server fetches that page to read its name, description, colour and icon.</li>
+        <li><strong>Photo and PDF import.</strong> This is turned off on the hosted server today. When a server has it on, the file is sent to Anthropic's API to read the events out of it, and Purnima does not keep the file.</li>
+      </ul>
+
+      <h2 id="stored">What the server stores</h2>
+      <table>
+        <thead><tr><th>Data</th><th>Why</th><th>Kept</th></tr></thead>
+        <tbody>
+          <tr><td>Name, email, picture, Google ID</td><td>Your dashboard account and team lists</td><td>Until the account is deleted</td></tr>
+          <tr><td>Session</td><td>Keeps you signed in</td><td>30 days, or until you sign out</td></tr>
+          <tr><td>Calendars and events</td><td>Sent to followers' phones</td><td>Until deleted</td></tr>
+          <tr><td>Team membership</td><td>Who can edit a calendar</td><td>Until removed</td></tr>
+          <tr><td>Follower keys</td><td>Counting followers and opening invite-only calendars</td><td>Until you unfollow or the owner removes all followers</td></tr>
+          <tr><td>Invite links, agent keys</td><td>Inviting people and letting AI assistants edit</td><td>Until used, expired or revoked</td></tr>
+        </tbody>
+      </table>
+      <p>Session tokens, invite links, follower keys, agent keys and calendar tokens are stored only as SHA-256 hashes, so a copy of the database does not reveal them.</p>
+
+      <h2 id="others">Who else sees it</h2>
+      <ul>
+        <li><strong>Followers</strong> see what a calendar publishes. They never see who else follows it.</li>
+        <li><strong>Team members</strong> of a calendar see each other's name and email.</li>
+        <li><strong>Cloudflare</strong> runs the server and handles every request, under <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">its privacy policy</a>.</li>
+        <li><strong>Google</strong> handles sign-in, and <strong>Open-Meteo</strong> answers weather requests, as described above.</li>
+      </ul>
+      <p>We do not sell data, show ads or share data with advertisers.</p>
+
+      <h2 id="delete">Deleting data</h2>
+      <ul>
+        <li>Delete the app to remove everything it stored on your phone.</li>
+        <li>Sign out of the dashboard to end your session at once.</li>
+        <li>Owners can delete a calendar from its Profile tab. Its logo is erased, and the calendar and its events vanish from every phone on their next sync. The server keeps a deleted marker so phones know to remove them.</li>
+        <li>There is no delete-account button yet. Ask through the contact below and we will delete your account and sessions.</li>
+      </ul>
+
+      <h2 id="contact">Questions</h2>
+      <p>Open an issue on <a href="https://github.com/broisnees/purnima/issues" target="_blank" rel="noopener">GitHub</a>. For anything sensitive, use the private report described on the <a href="/security">security page</a>. When this policy changes, the date at the top changes with it.</p>
+    </article>
+  </main>
+</div>
+<footer>
+  <div class="wrap">
+    <a href="/">Purnima</a>
+    <a href="/admin">Dashboard</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+    <a href="/security">Security</a>
+    <a href="https://github.com/broisnees/purnima" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>
