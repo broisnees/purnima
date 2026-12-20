@@ -1,0 +1,103 @@
+# Store releases for Purnima. Run from the repo root:
+#   bun run release:ios       build, sign and upload to TestFlight
+#   bun run release:android   build a signed .aab and upload it to Play internal testing
+#   bun run release:apk       build a signed .apk to install directly (no upload)
+# Credentials come from fastlane/.env; see fastlane/.env.example.
+
+default_platform(:ios)
+
+ROOT = File.expand_path('..', __dir__)
+OUT = File.join(ROOT, 'build/release')
+BUNDLE_ID = 'app.purnima.calendar'
+
+def env!(name)
+  value = ENV[name].to_s.strip
+  UI.user_error!("Set #{name} in fastlane/.env (see fastlane/.env.example)") if value.empty?
+  value.start_with?('~') ? File.expand_path(value) : value
+end
+
+platform :ios do
+  desc 'Build a signed App Store release and upload it to TestFlight'
+  lane :beta do
+    team = env!('APPLE_TEAM_ID')
+    key_path = env!('ASC_KEY_PATH')
+    api_key = app_store_connect_api_key(key_id: env!('ASC_KEY_ID'), issuer_id: env!('ASC_ISSUER_ID'), key_filepath: key_path)
+
+    # Every upload needs a build number higher than the last one TestFlight has.
+    build = latest_testflight_build_number(api_key: api_key, app_identifier: BUNDLE_ID, initial_build_number: 0) + 1
+    UI.message("Build number #{build}")
+
+    # Writes .nitro/NitroUI.xcconfig, which the Xcode project's Bundle JavaScript phase reads.
+    sh('bun', 'run', 'nitro-ui', 'prepare', chdir: ROOT)
+
+    # Automatic signing through the API key: Xcode creates or renews certificates and profiles itself.
+    auth = "-allowProvisioningUpdates -authenticationKeyPath #{key_path} -authenticationKeyID #{ENV['ASC_KEY_ID']} -authenticationKeyIssuerID #{ENV['ASC_ISSUER_ID']}"
+    ipa = build_app(
+      project: File.join(ROOT, 'ios/NitroUI.xcodeproj'),
+      scheme: 'NitroUI',
+      configuration: 'Release',
+      export_method: 'app-store',
+      export_team_id: team,
+      export_options: { signingStyle: 'automatic', teamID: team },
+      output_directory: OUT,
+      output_name: 'Purnima.ipa',
+      xcargs: "DEVELOPMENT_TEAM=#{team} CURRENT_PROJECT_VERSION=#{build} #{auth}",
+      export_xcargs: auth,
+    )
+
+    upload_to_testflight(api_key: api_key, ipa: ipa, skip_waiting_for_build_processing: true)
+    UI.success("Uploaded build #{build} to TestFlight. It shows up there after Apple processes it.")
+  end
+end
+
+platform :android do
+  # Checks the upload key, points Gradle at the Android SDK (nitro-ui does this for its own builds) and prepares .nitro/.
+  def prepare_android!
+    unless File.exist?(File.join(ROOT, 'android/keystore.properties'))
+      UI.user_error!('android/keystore.properties is missing, so the build would be signed with the debug key. Restore it from ~/.config/purnima/keystore.properties.')
+    end
+    sdk = File.expand_path('~/Library/Android/sdk')
+    ENV['ANDROID_HOME'] ||= sdk if File.directory?(sdk)
+    UI.user_error!('Set ANDROID_HOME to the Android SDK') if ENV['ANDROID_HOME'].to_s.empty?
+    sh('bun', 'run', 'nitro-ui', 'prepare', chdir: ROOT)
+  end
+
+  desc 'Build a signed .aab and upload it to the Play internal testing track (draft by default)'
+  lane :beta do |options|
+    prepare_android!
+    json_key = env!('PLAY_JSON_KEY_PATH')
+
+    # Play needs a version code higher than any it has seen on any track.
+    codes = %w[internal alpha beta production].flat_map do |track|
+      google_play_track_version_codes(track: track, json_key: json_key, package_name: BUNDLE_ID)
+    rescue StandardError
+      []
+    end
+    code = (codes.map(&:to_i).max || 0) + 1
+    UI.message("Version code #{code}")
+
+    gradle(project_dir: File.join(ROOT, 'android'), task: 'bundle', build_type: 'Release', properties: { 'versionCode' => code })
+    upload_to_play_store(
+      json_key: json_key,
+      package_name: BUNDLE_ID,
+      track: 'internal',
+      aab: lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH],
+      # Play only accepts drafts until the app has passed its first review. Pass status:completed after that.
+      release_status: options[:status] || 'draft',
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
+    UI.success("Uploaded version code #{code} to internal testing.")
+  end
+
+  desc 'Build a signed .apk to install directly, without the Play Store'
+  lane :apk do
+    prepare_android!
+    gradle(project_dir: File.join(ROOT, 'android'), task: 'assemble', build_type: 'Release')
+    FileUtils.mkdir_p(OUT)
+    apk = File.join(OUT, 'Purnima.apk')
+    FileUtils.cp(lane_context[SharedValues::GRADLE_APK_OUTPUT_PATH], apk)
+    UI.success("Signed APK: #{apk}")
+  end
+end

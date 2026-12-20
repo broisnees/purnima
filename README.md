@@ -44,6 +44,26 @@ bun run ios --release        # or: bun run android --release
 
 Point the app at a server in **Settings → Calendars → Server**, or set `DEFAULT_SERVER` in `src/config.ts`. Release builds on Android only allow HTTPS; debug builds also allow plain HTTP for a server on your laptop.
 
+## Publish to the stores
+
+fastlane builds, signs and uploads (`brew install fastlane`). Each command picks the next build number from the store itself.
+
+```sh
+bun run release:ios       # signed archive, uploaded to TestFlight
+bun run release:android   # signed .aab, uploaded to Play internal testing as a draft
+bun run release:apk       # signed .apk in build/release/ to install directly
+```
+
+One-time setup:
+
+1. **Apple**: join the Apple Developer Program and create the app in App Store Connect with bundle ID `app.purnima.calendar`. Make an App Store Connect API key (Users and Access → Integrations, role App Manager) and save the `.p8` in `~/.config/purnima/`.
+2. **Google**: create the app in Play Console with package `app.purnima.calendar`, turn on Play App Signing, and upload the first `.aab` by hand (`bun run release:android` fails until the app has one). Make a service account with release permissions and save its JSON key in `~/.config/purnima/`.
+3. Copy `fastlane/.env.example` to `fastlane/.env` and fill it in.
+
+The Android upload key is `~/.config/purnima/purnima-upload.jks`, and `android/keystore.properties` (gitignored, copy in the same folder) points Gradle at it. Back both up somewhere safe: Play only accepts updates signed with that key, and replacing a lost one takes a support request. Without `keystore.properties`, release builds fall back to the debug key, which Play rejects; the fastlane lanes refuse to run in that case.
+
+`ios/NitroUI/PrivacyInfo.xcprivacy` is the App Store privacy manifest. Release builds drop the Info.plist keys that only the NitroUI dev server needs (local network, Bonjour).
+
 ## Run the server
 
 See [server/README.md](server/README.md). The short version:
