@@ -3,7 +3,7 @@
  * the landing page at / with its screenshots, the dashboard page at /admin, its bs.js bundle and the event icons. Runs before `wrangler deploy`.
  */
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { ADMIN_PAGE_HEADERS } from '../src/http'
+import { ADMIN_PAGE_HEADERS, LANDING_PAGE_HEADERS } from '../src/http'
 
 const root = new URL('..', import.meta.url).pathname
 const dist = `${root}dist`
@@ -26,7 +26,7 @@ const rule = (path: string, h: Record<string, string>) => `${path}\n${Object.ent
 writeFileSync(
   `${dist}/_headers`,
   [
-    rule('/', ADMIN_PAGE_HEADERS),
+    rule('/', LANDING_PAGE_HEADERS),
     rule('/icon.svg', { 'Cache-Control': 'public, max-age=86400' }),
     rule('/shots/*', { 'Cache-Control': 'public, max-age=86400' }),
     rule('/admin', ADMIN_PAGE_HEADERS),

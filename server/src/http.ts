@@ -23,6 +23,12 @@ export const ADMIN_PAGE_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
 }
 
+/** The landing page also reads the repository's star count from the GitHub API. */
+export const LANDING_PAGE_HEADERS: Record<string, string> = {
+  ...ADMIN_PAGE_HEADERS,
+  'Content-Security-Policy': ADMIN_PAGE_HEADERS['Content-Security-Policy']!.replace("default-src 'self';", "default-src 'self'; connect-src 'self' https://api.github.com;"),
+}
+
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,

@@ -45,10 +45,16 @@
   .btn:hover { background: var(--card); border-color: var(--faint); }
   .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
   .btn.primary:hover { opacity: .88; }
+  .gh { gap: 0; padding: 0; overflow: hidden; }
+  .gh > span { display: inline-flex; align-items: center; gap: 8px; height: 100%; padding: 0 12px; }
+  .gh svg { width: 16px; height: 16px; fill: currentColor; }
+  .gh .n { border-left: 1px solid var(--line-2); min-width: 44px; justify-content: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .gh:hover .n { color: var(--text); }
   .btn.lg { height: 46px; padding: 0 22px; font-size: 15px; border-radius: 12px; }
 
   .hero { position: relative; z-index: 1; text-align: center; padding: 88px 0 0; }
-  .today { display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 14px 0 6px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 13.5px; color: var(--muted); margin-bottom: 28px; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(8px); }
+  .today { visibility: hidden; opacity: 0; transition: opacity .3s; display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 14px 0 6px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 13.5px; color: var(--muted); margin-bottom: 28px; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(8px); }
+  .today.on { visibility: visible; opacity: 1; }
   .today b { color: var(--text); font-weight: 600; }
   .today .d { height: 24px; min-width: 24px; padding: 0 7px; border-radius: 999px; background: var(--holiday); color: #fff; font-weight: 700; font-size: 12.5px; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
   h1 { font-size: clamp(44px, 7.4vw, 84px); line-height: 1; letter-spacing: -.045em; margin: 0 auto; font-weight: 650; max-width: 12ch; text-wrap: balance; }
@@ -107,6 +113,7 @@
 
   @media (max-width: 900px) {
     nav .hide { display: none; }
+    nav .gh > span:first-child { padding: 0 10px; font-size: 0; gap: 0; }
     .features { grid-template-columns: 1fr 1fr; }
     .show, .show.flip { grid-template-columns: 1fr; gap: 48px; justify-items: center; }
     .show.flip > :first-child { order: 2; }
@@ -131,12 +138,13 @@
     <nav>
       <a class="hide" href="#features">Features</a>
       <a class="hide" href="#organisations">For organisations</a>
+      <a class="btn gh" href="https://github.com/broisnees/purnima" target="_blank" rel="noopener" aria-label="Star Purnima on GitHub"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Star</span><span class="n" data-stars>&nbsp;</span></a>
       <a class="btn" href="/admin">Sign in</a>
     </nav>
   </header>
 
   <div class="hero">
-    <div class="today" id="today" hidden><span class="d" id="bs-d"></span><span><b id="bs-m" lang="ne"></b> <span id="ad"></span></span></div>
+    <div class="today" id="today"><span class="d" id="bs-d"></span><span><b id="bs-m" lang="ne"></b> <span id="ad"></span></span></div>
     <h1>The Nepali calendar for your phone<span class="ne" lang="ne">पूर्णिमा</span></h1>
     <p class="lede">Bikram Sambat and Gregorian dates side by side, tithi, sunrise and sunset, festivals and public holidays. It opens instantly and works offline.</p>
     <div class="cta">
@@ -146,7 +154,7 @@
     <div class="phones" aria-label="Purnima on iPhone">
       <div class="phone"><img src="/shots/today-dark.webp" width="780" height="1696" alt="Today screen in dark mode: 5 Poush 2083, tithi Ekadashi, sunrise and sunset" decoding="async"></div>
       <div class="phone"><img src="/shots/grid-light.webp" width="780" height="1696" alt="Month grid for Poush 2083 with Gregorian dates and festivals" fetchpriority="high"></div>
-      <div class="phone"><img src="/shots/routine-light.webp" width="780" height="1696" alt="Routine screen with a week strip and a daily journal" decoding="async"></div>
+      <div class="phone"><img src="/shots/lunar-dark.webp" width="780" height="1696" alt="Lunar view: Ekadashi, Shukla paksha, with the moon phase and when Dwadashi starts" decoding="async"></div>
     </div>
   </div>
 </div>
@@ -183,7 +191,19 @@
       <div class="phone"><img src="/shots/grid-dark.webp" width="780" height="1696" alt="Month grid in dark mode" loading="lazy" decoding="async"></div>
     </div>
     <div class="show flip">
-      <div class="phone"><img src="/shots/routine-light.webp" width="780" height="1696" alt="Routine screen" loading="lazy" decoding="async"></div>
+      <div class="phone"><img src="/shots/lunar-dark.webp" width="780" height="1696" alt="Lunar view in dark mode" loading="lazy" decoding="async"></div>
+      <div>
+        <p class="kicker">Lunar</p>
+        <h2>The month by the moon</h2>
+        <p class="sub">Today's tithi with the real moon phase, how far through the paksha you are, and when the next tithi starts.</p>
+        <ul>
+          <li>Every Purnima, Aunsi and Ekadashi in the month</li>
+          <li>Sunrise and sunset beside the tithi</li>
+          <li>Worked out on the phone, offline</li>
+        </ul>
+      </div>
+    </div>
+    <div class="show">
       <div>
         <p class="kicker">Routine</p>
         <h2>A daily checklist and a few lines about the day</h2>
@@ -194,6 +214,7 @@
           <li>Kept on the phone, never uploaded</li>
         </ul>
       </div>
+      <div class="phone"><img src="/shots/routine-light.webp" width="780" height="1696" alt="Routine screen" loading="lazy" decoding="async"></div>
     </div>
   </div>
 </section>
@@ -223,7 +244,7 @@
   <div class="wrap">
     <h2>Put your calendar on every phone that follows it</h2>
     <p class="sub">Free to set up. Changes reach phones on their next sync.</p>
-    <div class="cta"><a class="btn primary lg" href="/admin">Open the dashboard</a></div>
+    <div class="cta"><a class="btn primary lg" href="/admin">Open the dashboard</a><a class="btn lg gh" href="https://github.com/broisnees/purnima" target="_blank" rel="noopener"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Star on GitHub</span><span class="n" data-stars>&nbsp;</span></a></div>
   </div>
 </div>
 
@@ -232,6 +253,7 @@
     <span>Purnima</span>
     <a href="/admin">Dashboard</a>
     <a href="/llms.txt">API for agents</a>
+    <a href="https://github.com/broisnees/purnima" target="_blank" rel="noopener">GitHub</a>
   </div>
 </footer>
 
@@ -245,8 +267,18 @@
     document.getElementById('bs-d').textContent = ne(bs.d)
     document.getElementById('bs-m').textContent = `${BS_MONTHS.ne[bs.m - 1]} ${ne(bs.y)}`
     document.getElementById('ad').textContent = `· ${new Date(ad.y, ad.m - 1, ad.d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`
-    document.getElementById('today').hidden = false
+    document.getElementById('today').classList.add('on')
   }
+
+  // Star count from GitHub, kept for an hour so repeat visits stay inside the API's rate limit.
+  const showStars = (n) => { for (const el of document.querySelectorAll('[data-stars]')) el.textContent = n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n) }
+  const cached = JSON.parse(localStorage.getItem('gh-stars') ?? 'null')
+  if (cached && Date.now() - cached.at < 3600e3) showStars(cached.n)
+  else fetch('https://api.github.com/repos/broisnees/purnima').then((r) => r.ok ? r.json() : null).then((j) => {
+    if (typeof j?.stargazers_count !== 'number') return
+    localStorage.setItem('gh-stars', JSON.stringify({ n: j.stargazers_count, at: Date.now() }))
+    showStars(j.stargazers_count)
+  }).catch(() => {})
 </script>
 </body>
 </html>
