@@ -151,6 +151,7 @@
 				B85AA9E5305B1D50002C8DF6 /* Frameworks */,
 				B85AA9E6305B1D50002C8DF6 /* Resources */,
 				23B24F3758D6D9BDF74BA539 /* Embed App Extensions */,
+				B8F1E2D3307A1B2C00C4D5E7 /* Strip dev server keys (Release) */,
 			);
 			buildRules = (
 			);
@@ -261,6 +262,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"$NITRO_BUN_BINARY\" \"$NITRO_CLI_PATH\" bundle --root \"$NITRO_PROJECT_ROOT\" --xcode\n";
+		};
+		B8F1E2D3307A1B2C00C4D5E7 /* Strip dev server keys (Release) */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Strip dev server keys (Release)";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# NSLocalNetworkUsageDescription, NSBonjourServices and NSAllowsLocalNetworking only let a debug build\n# find the NitroUI dev server. App Review asks about them, so Release builds remove them.\n[ \"$CONFIGURATION\" = \"Release\" ] || exit 0\nPLIST=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\nfor key in NSLocalNetworkUsageDescription NSBonjourServices NSAppTransportSecurity:NSAllowsLocalNetworking; do\n  /usr/libexec/PlistBuddy -c \"Delete :$key\" \"$PLIST\" 2>/dev/null || true\ndone\n# An App Transport Security dictionary left empty says nothing: drop it too.\nif ! /usr/libexec/PlistBuddy -c \"Print :NSAppTransportSecurity\" \"$PLIST\" 2>/dev/null | grep -q \" = \"; then\n  /usr/libexec/PlistBuddy -c \"Delete :NSAppTransportSecurity\" \"$PLIST\" 2>/dev/null || true\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
