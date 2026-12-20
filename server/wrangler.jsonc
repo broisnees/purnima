@@ -2,11 +2,15 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "thithi",
   "main": "worker/index.ts",
+  // src/lib/festivals.ts reaches the app's MMKV cache; the Worker has no device storage.
+  "alias": { "nitro-mmkv": "./worker/mmkv-stub.ts" },
   "account_id": "16b2c363a412bfaaec2a5a2572964728",
   "compatibility_date": "2026-12-17",
   // node:crypto (hashes, random tokens), node:dns for unfurl, and process.env.
   "compatibility_flags": ["nodejs_compat"],
+  // workers.dev stays on: installed apps sync from thithi.jotko.workers.dev (src/config.ts DEFAULT_SERVER).
   "workers_dev": true,
+  "routes": [{ "pattern": "purnima.safis.fyi", "custom_domain": true }],
   "preview_urls": false,
   "build": { "command": "bun scripts/build-assets.ts" },
   "assets": { "directory": "./dist" },
@@ -15,7 +19,7 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Thithi"] }],
   "vars": {
-    "THITHI_PUBLIC_URL": "https://thithi.jotko.workers.dev"
+    "THITHI_PUBLIC_URL": "https://purnima.safis.fyi"
   },
   "observability": { "enabled": true }
 }
