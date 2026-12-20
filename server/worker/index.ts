@@ -1,5 +1,5 @@
 /**
- * Cloudflare entry. Static assets (dist/) answer /admin, /admin/bs.js and /admin/icons/*; every
+ * Cloudflare entry. Static assets (dist/) answer /, /icon.svg, /admin, /admin/bs.js and /admin/icons/*; every
  * other request goes to one Durable Object, which runs the same routes as the Bun server on its
  * own SQLite.
  */

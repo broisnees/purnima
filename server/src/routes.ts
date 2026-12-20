@@ -31,7 +31,7 @@ const CSV_COLUMNS: Record<string, string> = {
   icon: 'icon', color: 'color', note: 'note', repeat: 'repeat',
 }
 
-/** The dashboard files: `admin.html`, `bs.js` and `icons/<name>.svg`. Null when there is no such file. */
+/** The web files: `landing.html`, `icon.svg`, `admin.html`, `bs.js` and `icons/<name>.svg`. Null when there is no such file. */
 export type StaticFiles = (path: string) => Promise<BodyInit | null>
 
 /** Everything that differs between Bun and a Durable Object is passed in here. */
@@ -772,6 +772,19 @@ export function createHandler(opts: HandlerOptions): App {
         return new Response(f, { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' } })
       },
     ],
+
+    // Landing page
+
+    [
+      'GET',
+      /^\/$/,
+      async () =>
+        new Response(await file('landing.html', true), {
+          headers: { 'Content-Type': 'text/html; charset=utf-8', ...ADMIN_PAGE_HEADERS },
+        }),
+    ],
+
+    ['GET', /^\/icon\.svg$/, async () => new Response(await file('icon.svg', true), { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' } })],
 
     // Dashboard
 

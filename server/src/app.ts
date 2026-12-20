@@ -17,12 +17,16 @@ export interface AppOptions extends Pick<HandlerOptions, 'adminToken' | 'google'
 
 const ICONS_DIR = new URL('../../src/assets/icons/', import.meta.url).pathname
 const ADMIN_HTML = new URL('./admin.html', import.meta.url).pathname
+const LANDING_HTML = new URL('./landing.html', import.meta.url).pathname
+const APP_ICON = new URL('../../assets/icon.svg', import.meta.url).pathname
 const ADMIN_ENTRY = new URL('./admin-entry.ts', import.meta.url).pathname
 
 let adminJs: Promise<string> | null = null
 
 const bunFiles: StaticFiles = async (path) => {
   if (path === 'admin.html') return Bun.file(ADMIN_HTML)
+  if (path === 'landing.html') return Bun.file(LANDING_HTML)
+  if (path === 'icon.svg') return Bun.file(APP_ICON)
   if (path === 'bs.js') {
     adminJs ??= Bun.build({ entrypoints: [ADMIN_ENTRY], format: 'esm', target: 'browser' }).then(async (r) => {
       if (!r.success) throw new Error(r.logs.map(String).join('\n'))

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purnima: a Nepali calendar</title>
+<meta name="description" content="A Nepali calendar for phones. Bikram Sambat and Gregorian dates side by side, tithi, sunrise and sunset, festivals and public holidays.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #000; --panel: #0d0d0d; --text: #f5f5f5; --muted: #a3a3a3; --faint: #737373;
+    --line: rgb(255 255 255 / .08); --line-strong: rgb(255 255 255 / .14); --holiday: #f87171; --accent: #0e7c66;
+    font: 16px/1.55 -apple-system, system-ui, "Inter Variable", "Segoe UI", "Noto Sans", "Noto Sans Devanagari", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { color-scheme: light; --bg: #fcfcfc; --panel: #fff; --text: #18181b; --muted: #52525b; --faint: #a1a1aa; --line: #e4e4e7; --line-strong: #d4d4d8; --holiday: #dc2626; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+  a:hover { text-decoration-color: currentColor; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; }
+  .brand svg { width: 28px; height: 28px; }
+  nav { display: flex; gap: 20px; font-size: 14px; color: var(--muted); }
+  nav a { text-decoration: none; }
+  nav a:hover { color: var(--text); }
+
+  .hero { padding: 72px 0 56px; display: grid; grid-template-columns: 1fr auto; gap: 48px; align-items: center; }
+  h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 6px; font-weight: 650; }
+  .ne { font-size: clamp(20px, 3vw, 26px); color: var(--muted); margin: 0 0 20px; font-weight: 500; }
+  .lede { font-size: 18px; color: var(--muted); max-width: 34em; margin: 0; text-wrap: pretty; }
+
+  .today { width: 240px; border: 1px solid var(--line); background: var(--panel); border-radius: 20px; padding: 22px; text-align: center; }
+  .today .day { font-size: 64px; line-height: 1; font-weight: 650; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .today .month { font-size: 18px; margin-top: 8px; font-weight: 550; }
+  .today .ad { font-size: 13px; color: var(--muted); margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .today .label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin-bottom: 14px; }
+
+  section { padding: 48px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 22px; letter-spacing: -0.015em; margin: 0 0 24px; font-weight: 620; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 32px; }
+  .grid h3 { font-size: 15px; margin: 0 0 6px; font-weight: 600; }
+  .grid p { margin: 0; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+
+  ol { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap: 10px; max-width: 40em; }
+  ol b { color: var(--text); font-weight: 600; }
+  .cta { display: inline-flex; margin-top: 24px; padding: 10px 18px; border-radius: 10px; background: var(--text); color: var(--bg); text-decoration: none; font-weight: 600; font-size: 15px; }
+  .cta:hover { opacity: .9; }
+
+  footer { padding: 32px 0 48px; border-top: 1px solid var(--line); font-size: 13px; color: var(--faint); display: flex; gap: 20px; flex-wrap: wrap; }
+
+  @media (max-width: 720px) {
+    .hero { grid-template-columns: 1fr; padding-top: 40px; gap: 36px; }
+    .today { width: 100%; }
+    .grid { grid-template-columns: 1fr; }
+    nav { gap: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/">
+      <svg viewBox="0 0 1024 1024" aria-hidden="true"><path fill="currentColor" d="M870 512A358 358 0 1 1 512 154A68 68 0 0 1 512 290A222 222 0 1 0 734 512A68 68 0 0 1 870 512Z M512 358a154 154 0 1 1 0 308a154 154 0 1 1 0-308Z M717 226a81 81 0 1 1 0 162a81 81 0 1 1 0-162Z"/></svg>
+      Purnima
+    </a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#organisations">For organisations</a>
+      <a href="/admin">Sign in</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Purnima</h1>
+      <p class="ne" lang="ne">पूर्णिमा</p>
+      <p class="lede">A Nepali calendar for phones. Bikram Sambat and Gregorian dates side by side, tithi, sunrise and sunset, festivals and public holidays, plus reminders, notes and a daily routine.</p>
+    </div>
+    <div class="today" aria-live="polite">
+      <div class="label">Today</div>
+      <div class="day" id="bs-day" lang="ne">&nbsp;</div>
+      <div class="month" id="bs-month" lang="ne">&nbsp;</div>
+      <div class="ad" id="ad">&nbsp;</div>
+    </div>
+  </div>
+
+  <section id="features">
+    <h2>Everything on the phone</h2>
+    <div class="grid">
+      <div><h3>Two calendars at once</h3><p>Every day shows its Bikram Sambat and Gregorian date, so nothing needs converting in your head.</p></div>
+      <div><h3>Tithi, sunrise, sunset</h3><p>Computed on the device for where you are. The app opens instantly and works offline.</p></div>
+      <div><h3>Festivals and holidays</h3><p>National festivals and public holidays, kept current by a small sync that only sends what changed.</p></div>
+      <div><h3>Reminders and notes</h3><p>Repeat them by the BS month, the Gregorian month, or the tithi, so a puja reminder lands on the right lunar day every year.</p></div>
+      <div><h3>A daily routine</h3><p>A checklist and short journal for each day, with weekly habits, one-offs and an alert when a timed item starts.</p></div>
+      <div><h3>Private by default</h3><p>Notes, reminders and routines stay on your phone. The app downloads the calendars you follow and sends nothing about you.</p></div>
+    </div>
+  </section>
+
+  <section id="organisations">
+    <h2>For schools, offices and government bodies</h2>
+    <ol>
+      <li><b>Get an organisation.</b> You receive an admin token and a join code.</li>
+      <li><b>Add your events.</b> Click days on a calendar, edit the whole list as JSON, drop in a photo or PDF of the calendar you already printed, or connect an AI assistant over MCP.</li>
+      <li><b>Set your week.</b> Pick the first day of the week and up to three weekly holidays.</li>
+      <li><b>Share the join code.</b> People enter it in Settings → Calendars, and your holidays show in their month grid in your colour.</li>
+    </ol>
+    <a class="cta" href="/admin">Open the dashboard</a>
+  </section>
+
+  <footer>
+    <span>Purnima</span>
+    <a href="/admin">Dashboard</a>
+    <a href="/llms.txt">API for agents</a>
+  </footer>
+</div>
+<script type="module">
+  import { dayToAd, dayToBs, todayDay, BS_MONTHS } from '/admin/bs.js'
+  const ne = (n) => String(n).replace(/\d/g, (d) => '०१२३४५६७८९'[d])
+  const day = todayDay()
+  const bs = dayToBs(day)
+  if (bs) {
+    document.getElementById('bs-day').textContent = ne(bs.d)
+    document.getElementById('bs-month').textContent = `${BS_MONTHS.ne[bs.m - 1]} ${ne(bs.y)}`
+  }
+  const ad = dayToAd(day)
+  document.getElementById('ad').textContent = new Date(ad.y, ad.m - 1, ad.d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+</script>
+</body>
+</html>
