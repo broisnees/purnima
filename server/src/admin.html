@@ -273,6 +273,35 @@
   input[type="color"].pick { width: 26px; height: 26px; border: 0; padding: 0; background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red); border-radius: 50%; cursor: pointer; appearance: none; overflow: hidden; box-shadow: 0 0 0 1px var(--line-2); }
   input[type="color"].pick::-webkit-color-swatch-wrapper { padding: 0; }
   input[type="color"].pick::-webkit-color-swatch { border: 0; border-radius: 50%; opacity: 0; }
+  .agent-ready { margin-top: 16px; padding: 16px; border: 1px solid var(--line-2); border-radius: 12px; display: grid; gap: 16px; }
+  .agent-ready > .row .i { color: var(--ok); }
+  .agent-ready details summary { cursor: pointer; color: var(--muted); font-size: 13.5px; }
+  .agent-ready details[open] summary { margin-bottom: 12px; }
+  .agent-ready details .stack-sm + .stack-sm { margin-top: 14px; }
+  .agent-ready pre.code { white-space: pre-wrap; word-break: break-word; }
+  .dp-in { position: relative; }
+  .dp-in .input { padding-right: 40px; font-variant-numeric: tabular-nums; }
+  .dp-btn { position: absolute; right: 4px; top: 4px; width: 30px; height: 28px; border: 0; border-radius: 7px; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+  .dp-btn:hover { background: var(--hover); color: var(--text); }
+  .dp { position: fixed; z-index: 80; width: 308px; padding: 10px; background: var(--raise); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 18px 50px rgb(0 0 0 / .35); }
+  .dp-head { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+  .dp-title { flex: 1; text-align: center; display: grid; line-height: 1.25; }
+  .dp-title b { font-size: 14px; font-weight: 600; }
+  .dp-title span { font-size: 11.5px; color: var(--muted); }
+  .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .dp-wd { font-size: 11px; color: var(--faint); text-align: center; padding: 4px 0 6px; }
+  .dp-wd.sat { color: var(--holiday); }
+  .dp-d { height: 40px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; display: grid; align-content: center; justify-items: center; gap: 1px; cursor: pointer; transition: background .1s; }
+  .dp-d b { font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; line-height: 1; }
+  .dp-d i { font-style: normal; font-size: 9.5px; color: var(--faint); line-height: 1; white-space: nowrap; }
+  .dp-d:hover { background: var(--hover); }
+  .dp-d.sat b { color: var(--holiday); }
+  .dp-d.today { box-shadow: inset 0 0 0 1px var(--line-2); }
+  .dp-d.in { background: var(--sel); border-radius: 0; }
+  .dp-d[aria-selected="true"] { background: var(--text); }
+  .dp-d[aria-selected="true"] b, .dp-d[aria-selected="true"] i { color: var(--bg); }
+  .dp-d:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+  .dp-foot { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
   .date-pair small { color: var(--muted); font-size: 12px; min-height: 18px; font-weight: 400; }
   dialog { border: 0; padding: 0; border-radius: 16px; box-shadow: var(--shadow); background: var(--raise); color: var(--text); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
   dialog.wide { width: min(920px, calc(100vw - 32px)); }
@@ -1148,7 +1177,7 @@ async function calendarTab(org) {
   const monthNav = h('div', { class: 'row' }, prev, next, todayBtn)
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'View' }, [['month', 'Month', icon('layout-grid', 'sm')], ['list', 'List', icon('layout-list', 'sm')], ['json', 'JSON', glyph('code', 'sm')]].map(([v, l, ic]) => h('button', { 'data-v': v, onclick: () => { calView = v; draw() } }, ic, l)))
   const bar = h('div', { class: 'cal-bar' }, titleEl, monthNav, h('div', { class: 'grow' }), seg,
-    h('button', { class: 'btn', onclick: () => aiDialog(org) }, icon('sparkles', 'sm'), 'Import'),
+    canManage(org) ? h('a', { class: 'btn', href: `#/org/${slug}/agents`, title: 'Let your AI assistant add events' }, icon('sparkles', 'sm'), 'Add with AI') : null,
     h('button', { class: 'btn primary', title: 'New event (N)', onclick: () => openEditor(org, null, { start: today, end: today }) }, icon('plus', 'sm'), 'New event'))
   const content = h('div')
   wrap.append(bar, content)
@@ -1279,7 +1308,7 @@ async function calendarTab(org) {
     })
     grid.cleanup = () => { removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp) }
 
-    const banner = events().length === 0 ? h('div', { class: 'banner' }, icon('info-circle'), h('span', { class: 'grow' }, 'No events yet. Click any day to add one, drag across days for a break, or import the calendar you already printed.'), h('button', { class: 'btn sm', onclick: () => aiDialog(org) }, icon('sparkles', 'sm'), 'Import from a photo')) : null
+    const banner = events().length === 0 ? h('div', { class: 'banner' }, icon('info-circle'), h('span', { class: 'grow' }, 'No events yet. Click any day to add one, drag across days for a break, or let your AI assistant add them.'), canManage(org) ? h('a', { class: 'btn sm', href: `#/org/${slug}/agents` }, icon('sparkles', 'sm'), 'Add with AI') : null) : null
     const foot = h('div', { class: 'cal-foot' },
       h('span', {}, 'Click a day to add'), h('span', {}, 'Drag across days for a range'), h('span', {}, 'Drag an event to move it'),
       h('span', {}, h('kbd', {}, '←'), h('kbd', {}, '→'), 'month'), h('span', {}, h('kbd', {}, 'T'), 'today'), h('span', {}, h('kbd', {}, 'N'), 'new event'),
@@ -1291,8 +1320,8 @@ async function calendarTab(org) {
   let listFocus = null
   function listView() {
     const all = [...events()].sort((a, z) => a.start - z.start || a.title.localeCompare(z.title))
-    if (!all.length) return h('div', { class: 'empty' }, h('div', { class: 'glyph' }, icon('calendar-event', 'lg')), h('h2', {}, 'No events yet'), h('p', {}, 'Add them one by one, import a photo or PDF of your printed calendar, or paste JSON.'),
-      h('div', { class: 'row', style: { 'margin-top': '8px' } }, h('button', { class: 'btn primary', onclick: () => openEditor(org, null, { start: today, end: today }) }, icon('plus', 'sm'), 'New event'), h('button', { class: 'btn', onclick: () => aiDialog(org) }, icon('sparkles', 'sm'), 'Import')))
+    if (!all.length) return h('div', { class: 'empty' }, h('div', { class: 'glyph' }, icon('calendar-event', 'lg')), h('h2', {}, 'No events yet'), h('p', {}, 'Add them one by one, paste JSON, or let your AI assistant add them.'),
+      h('div', { class: 'row', style: { 'margin-top': '8px' } }, h('button', { class: 'btn primary', onclick: () => openEditor(org, null, { start: today, end: today }) }, icon('plus', 'sm'), 'New event'), canManage(org) ? h('a', { class: 'btn', href: `#/org/${slug}/agents` }, icon('sparkles', 'sm'), 'Add with AI') : null))
     const search = h('input', { class: 'input ev-search', type: 'search', placeholder: `Search ${all.length} events`, 'aria-label': 'Search events' })
     const box = h('div')
     const groups = []
@@ -1410,37 +1439,112 @@ let drawer = null
 const drawerOpen = () => drawer?.classList.contains('open')
 function closeDrawer() { if (drawerOpen()) { drawer.classList.remove('open'); drawer.onclose?.() } }
 
+/**
+ * A date input that takes typed BS or AD dates (arrow keys step a day) and opens a month picker
+ * that shows both calendars in every cell.
+ */
 function dateField(label, initial, optional) {
-  const field = { mode: 'bs' }
-  const input = h('input', { class: 'input', placeholder: '2083-09-15', value: initial == null ? '' : bsIso(initial), inputmode: 'numeric' })
+  const field = { mode: 'bs', range: null }
+  const input = h('input', { class: 'input', placeholder: '2083-09-15', value: initial == null ? '' : bsIso(initial), inputmode: 'numeric', autocomplete: 'off' })
   const note = h('small')
   Object.defineProperty(field, 'day', { get: () => (input.value.trim() === '' ? null : parseDate(input.value, field.mode)) })
+  let picker = null
   const upd = () => {
     const d = field.day
     note.className = ''
     input.classList.remove('bad')
-    if (input.value.trim() === '') { note.textContent = optional ? 'Empty for one day' : ''; return }
-    if (d === null) { note.textContent = `YYYY-MM-DD in ${field.mode.toUpperCase()}`; note.className = 'error'; input.classList.add('bad'); return }
-    note.textContent = `${WEEKDAYS[weekday(d)]}, ${field.mode === 'bs' ? adNice(d) : bsNice(d)}`
+    if (input.value.trim() === '') note.textContent = optional ? 'Empty for one day' : ''
+    else if (d === null) { note.textContent = `YYYY-MM-DD in ${field.mode.toUpperCase()}`; note.className = 'error'; input.classList.add('bad') }
+    else note.textContent = `${WEEKDAYS[weekday(d)]}, ${field.mode === 'bs' ? adNice(d) : bsNice(d)}`
+    picker?.sync()
   }
+  const changed = () => { upd(); input.dispatchEvent(new Event('change', { bubbles: true })) }
   input.addEventListener('input', upd)
-  /** Arrow keys step a day, so dates change without retyping. */
   input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); open(); return }
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
     const d = field.day
     if (d === null) return
     e.preventDefault()
-    const n = d + (e.key === 'ArrowUp' ? 1 : -1)
-    input.value = field.mode === 'bs' ? bsIso(n) : adIso(n)
-    upd()
-    input.dispatchEvent(new Event('change', { bubbles: true }))
+    field.set(d + (e.key === 'ArrowUp' ? 1 : -1))
   })
+  const btn = h('button', { type: 'button', class: 'dp-btn', 'aria-label': `Choose ${label.toLowerCase()} date`, title: 'Pick a date (Alt ↓)' }, icon('calendar', 'sm'))
+  const wrap = h('div', { class: 'dp-in' }, input, btn)
+  const open = () => { if (picker?.el.isConnected) return; picker = datePicker(field, wrap, () => { picker = null }) }
+  btn.addEventListener('click', () => (picker?.el.isConnected ? closeFloat() : open()))
+  input.addEventListener('click', open)
   field.setMode = (m) => { const d = field.day; field.mode = m; if (d !== null) input.value = m === 'bs' ? bsIso(d) : adIso(d); input.placeholder = m === 'bs' ? '2083-09-15' : '2026-12-30'; upd() }
-  field.set = (d) => { input.value = d === null ? '' : field.mode === 'bs' ? bsIso(d) : adIso(d); upd() }
+  field.set = (d) => { input.value = d === null ? '' : field.mode === 'bs' ? bsIso(d) : adIso(d); changed() }
+  field.optional = optional
   field.input = input
   upd()
-  field.el = h('label', { class: 'f date-pair' }, label, input, note)
+  field.el = h('div', { class: 'f date-pair' }, h('label', { for: '' }, label), wrap, note)
   return field
+}
+
+/** The month picker under a date field. BS mode shows Bikram Sambat months with the AD day small; AD mode the reverse. */
+function datePicker(field, anchor, onClose) {
+  const today = bs.todayDay()
+  const el = h('div', { class: 'dp', role: 'dialog', 'aria-label': 'Choose a date' })
+  let focusDay = field.day ?? field.range?.()[0] ?? today
+  let view = null
+  const monthOf = (d) => { if (field.mode === 'bs') { const b = bsOf(d); return { y: b.y, m: b.m } } const a = bs.dayToAd(d); return { y: a.y, m: a.m } }
+  const span = ({ y, m }) => field.mode === 'bs'
+    ? { first: bs.bsToDay(y, m, 1), len: bs.bsMonthLength(y, m) }
+    : { first: bs.adToDay(y, m, 1), len: new Date(Date.UTC(y, m, 0)).getUTCDate() }
+  const stepMonth = (k) => {
+    const n = view.m + k
+    const v = n < 1 ? { y: view.y - 1, m: 12 } : n > 12 ? { y: view.y + 1, m: 1 } : { y: view.y, m: n }
+    if (field.mode === 'bs' && (v.y < bs.BS_MIN_YEAR || v.y > bs.bsMaxYear())) return
+    const { first, len } = span(v)
+    const keep = field.mode === 'bs' ? bsOf(focusDay).d : bs.dayToAd(focusDay).d
+    focusDay = first + Math.min(keep, len) - 1
+    draw(true)
+  }
+  const pick = (d) => { field.set(d); closeFloat() }
+  const grid = h('div', { class: 'dp-grid', role: 'grid' })
+  const title = h('div', { class: 'dp-title' })
+  el.append(
+    h('div', { class: 'dp-head' },
+      h('button', { type: 'button', class: 'btn icon sm ghost', 'aria-label': 'Previous month', onclick: () => stepMonth(-1) }, icon('chevron-left', 'sm')),
+      title,
+      h('button', { type: 'button', class: 'btn icon sm ghost', 'aria-label': 'Next month', onclick: () => stepMonth(1) }, icon('chevron-right', 'sm'))),
+    grid,
+    h('div', { class: 'dp-foot' },
+      h('button', { type: 'button', class: 'btn sm', onclick: () => pick(today) }, 'Today'),
+      field.optional ? h('button', { type: 'button', class: 'btn sm ghost', onclick: () => { field.set(null); closeFloat() } }, 'Clear') : null,
+      h('span', { class: 'grow' }),
+      h('span', { class: 'small faint' }, field.mode === 'bs' ? 'BS, AD small' : 'AD, BS small')))
+  grid.addEventListener('click', (e) => { const b = e.target.closest('[data-day]'); if (b) pick(+b.dataset.day) })
+  grid.addEventListener('keydown', (e) => {
+    const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]
+    if (k) { e.preventDefault(); focusDay += k; draw(true); return }
+    if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); stepMonth(e.key === 'PageUp' ? -1 : 1); return }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(focusDay) }
+  })
+  function draw(focus) {
+    view = monthOf(focusDay)
+    const { first, len } = span(view)
+    const last = first + len - 1
+    const sel = field.day
+    const [lo, hi] = field.range?.() ?? [null, null]
+    fill(title,
+      h('b', {}, field.mode === 'bs' ? `${MONTHS[view.m - 1]} ${view.y}` : `${AD_MONTHS[view.m - 1]} ${view.y}`),
+      h('span', {}, field.mode === 'bs' ? `${adNice(first)} to ${adNice(last)}` : `${bsNice(first)} to ${bsNice(last)}`))
+    const cells = WEEKDAYS.map((w, i) => h('div', { class: `dp-wd${i === 6 ? ' sat' : ''}`, role: 'columnheader' }, w.slice(0, 2)))
+    for (let i = 0; i < weekday(first); i++) cells.push(h('span'))
+    for (let d = first; d <= last; d++) {
+      const b = bsOf(d), a = bs.dayToAd(d)
+      const [big, small] = field.mode === 'bs' ? [b.d, `${a.d}${a.d === 1 ? ` ${AD_MONTHS[a.m - 1]}` : ''}`] : [a.d, `${b.d}${b.d === 1 ? ` ${MONTHS[b.m - 1].slice(0, 3)}` : ''}`]
+      const cls = ['dp-d', weekday(d) === 6 ? 'sat' : '', d === today ? 'today' : '', lo !== null && hi !== null && d > lo && d < hi ? 'in' : ''].filter(Boolean).join(' ')
+      cells.push(h('button', { type: 'button', class: cls, 'data-day': d, role: 'gridcell', tabindex: d === focusDay ? 0 : -1, 'aria-selected': String(d === sel || d === lo || d === hi), 'aria-label': `${WEEKDAYS[weekday(d)]}, ${bsNice(d)}, ${adNice(d)}` }, h('b', {}, big), h('i', {}, small)))
+    }
+    fill(grid, ...cells)
+    if (focus) grid.querySelector(`[data-day="${focusDay}"]`)?.focus()
+  }
+  draw(false)
+  float(el, anchor, { side: 'below', onClose })
+  return { el, sync: () => { if (field.day !== null) focusDay = field.day; draw(false) } }
 }
 
 function openEditor(org, existing, preset = {}) {
@@ -1453,6 +1557,7 @@ function openEditor(org, existing, preset = {}) {
   const titleNe = h('input', { class: 'input', maxlength: 120, value: e.titleNe ?? '', placeholder: 'वार्षिक खेलकुद दिवस', lang: 'ne' })
   const start = dateField('Starts', e.start, false)
   const end = dateField('Ends', e.end !== undefined && e.end !== e.start ? e.end : null, true)
+  start.range = end.range = () => [start.day, end.day ?? start.day]
   const holiday = h('input', { type: 'checkbox', checked: !!e.holiday })
   const repeat = h('select', { class: 'input' }, REPEATS.map(([v, l]) => h('option', { value: v, selected: e.repeat === v }, l)))
   const note = h('textarea', { class: 'input', rows: 3, maxlength: 1000, placeholder: 'Assembly at 10, parents welcome' })
@@ -1503,79 +1608,6 @@ function openEditor(org, existing, preset = {}) {
   const opener = document.activeElement
   drawer.onclose = () => { if (opener?.isConnected) opener.focus?.() }
   requestAnimationFrame(() => { drawer.classList.add('open'); title.focus(); if (!existing) title.select() })
-}
-
-// ---------- AI import ----------
-
-function aiDialog(org) {
-  const dlg = h('dialog', { class: 'wide' })
-  if (!features.ai) {
-    dlg.append(h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, 'Import from a photo or PDF'), closeBtn(() => dlg.close())),
-      h('div', { class: 'dlg-body' },
-        h('p', {}, 'Upload the calendar you already printed or shared. Claude reads every date into events, and you review them before anything is saved.'),
-        h('div', { class: 'note warn' }, h('div', {}, 'This server has no Anthropic credential yet. Whoever runs it sets ', h('code', {}, 'ANTHROPIC_API_KEY'), ' and redeploys.')),
-        h('p', { class: 'small muted' }, 'Until then: open the JSON view, copy the prompt there, and give it with your calendar photo to any AI assistant. Paste its answer back and press Check.')),
-      h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => { calView = 'json'; dlg.close(); route() } }, 'Open JSON view')))
-    openDialog(dlg)
-    return
-  }
-  let file = null
-  const fileIn = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,application/pdf', hidden: true })
-  const drop = h('div', { class: 'drop-zone', tabindex: 0, role: 'button', onclick: () => fileIn.click(), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') fileIn.click() } })
-  const hint = h('input', { class: 'input', placeholder: 'Optional, like "only exam dates" or "the year is 2083"' })
-  const go = h('button', { class: 'btn primary', disabled: true }, icon('sparkles', 'sm'), 'Read calendar')
-  const body = h('div', { class: 'dlg-body' })
-  const foot = h('div', { class: 'dlg-foot' }, h('span', { class: 'small muted grow' }, 'Nothing is saved until you review it.'), h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Cancel'), go)
-  const drawDrop = () => fill(drop, ...(file === null
-    ? [glyph('upload', 'lg'), h('b', {}, 'Drop a photo or PDF of your calendar'), h('span', { class: 'small muted' }, 'Year planner, holiday notice or exam routine, up to 10 MB.')]
-    : [file.type.startsWith('image/') ? h('img', { src: URL.createObjectURL(file), alt: '' }) : icon('book', 'lg'), h('b', {}, file.name), h('span', { class: 'small muted' }, `${Math.round(file.size / 1024)} KB. Click to choose another.`)]))
-  const take = (f) => { if (f) { file = f; go.disabled = false; drawDrop() } }
-  fileIn.addEventListener('change', () => take(fileIn.files[0]))
-  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over') })
-  drop.addEventListener('dragleave', () => drop.classList.remove('over'))
-  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); take(e.dataTransfer.files[0]) })
-  drawDrop()
-  body.append(drop, fileIn, h('label', { class: 'f' }, 'Anything the reader should know', hint))
-  go.onclick = async () => {
-    fill(body, h('div', { class: 'empty' }, h('span', { class: 'spinner', style: { width: '26px', height: '26px' } }), h('h2', {}, 'Reading your calendar'), h('p', {}, 'About a minute for a full year.')))
-    go.hidden = true
-    try { review(await api('POST', `/v1/admin/sources/${org.slug}/extract?hint=${encodeURIComponent(hint.value)}`, file, { type: file.type })) }
-    catch (e) { fill(body, h('div', { class: 'empty' }, h('h2', {}, 'Could not read it'), h('p', { class: 'error' }, e.message))) }
-  }
-  function review(r) {
-    const items = r.events.map((e) => ({ e, on: e.ok }))
-    const add = h('button', { class: 'btn primary' })
-    const count = () => { const n = items.filter((i) => i.on).length; add.textContent = `Add ${n} event${n === 1 ? '' : 's'}`; add.disabled = n === 0 }
-    const boxes = []
-    const list = h('div', { class: 'proposals' }, items.map((it) => {
-      const e = it.e
-      const cb = h('input', { type: 'checkbox', checked: it.on, disabled: !e.ok, onchange: () => { it.on = cb.checked; count() } })
-      boxes.push(cb)
-      const s = e.ok ? parseDate(e.start.slice(3), e.start.slice(0, 2)) : null
-      const en = e.ok && e.end ? parseDate(e.end.slice(3), e.end.slice(0, 2)) : s
-      return h('label', { class: `prop ${e.ok ? '' : 'bad'}` }, cb,
-        h('div', { class: 'ev-icon', style: { '--c': e.holiday ? 'var(--holiday)' : org.color } }, icon(e.icon || 'calendar-event', 'sm')),
-        h('div', { style: { 'min-width': 0 } }, h('div', { style: { 'font-weight': 600 } }, e.title, e.titleNe ? h('span', { class: 'muted', style: { 'font-weight': 400 } }, `  ${e.titleNe}`) : null),
-          h('div', { class: 'small muted' }, e.ok ? `${s === en ? bsNice(s) : `${bsNice(s)} to ${bsNice(en)}`}, ${adNice(s)}${e.note ? `. ${e.note}` : ''}` : h('span', { class: 'error' }, e.error))),
-        e.holiday ? h('span', { class: 'badge red' }, 'Holiday') : h('span'))
-    }))
-    count()
-    add.onclick = () => quiet(busy(add, async () => {
-      const chosen = items.filter((i) => i.on).map(({ e }) => { const { ok, error, ...rest } = e; return rest })
-      const cur = (await api('GET', `/v1/admin/sources/${org.slug}/events.json`)).events
-      await api('PUT', `/v1/admin/sources/${org.slug}/events.json`, { events: [...cur, ...chosen] })
-      await getEvents(org.slug, true)
-      dlg.close(); toast(`Added ${chosen.length} events`); onEventsChanged?.(org.slug)
-    }))
-    const toggle = h('button', { class: 'btn sm', onclick: () => { const all = items.every((i) => i.on || !i.e.ok); items.forEach((i, k) => { if (i.e.ok) { i.on = !all; boxes[k].checked = i.on } }); count() } }, 'Toggle all')
-    fill(body, 
-      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h3', {}, `Found ${r.events.length} events`), h('p', { class: 'small muted' }, 'Untick anything you do not want. You can edit details after adding.')), toggle),
-      r.notes ? h('div', { class: 'note small' }, icon('sparkles', 'sm'), h('span', {}, r.notes)) : null,
-      list)
-    fill(foot, h('span', { class: 'small muted grow' }, 'Added next to your current events.'), h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Cancel'), add)
-  }
-  dlg.append(h('div', { class: 'dlg-head' }, h('div', { class: 'grow' }, h('h2', {}, 'Import from a photo or PDF'), h('p', { class: 'small muted' }, 'Claude reads the dates, you check them.')), closeBtn(() => dlg.close())), body, foot)
-  openDialog(dlg)
 }
 
 // ---------- profile ----------
@@ -1753,7 +1785,7 @@ async function sharingTab(org) {
     org.visibility === 'invite' ? null : section('Join code', 'People open Purnima, go to Settings, Calendars, and type this code.', h('div', { class: 'row wrap', style: { gap: '14px' } }, code, h('div', { class: 'grow' }), copy(org.joinCode), manage ? newCode : null)),
     section('One-time links', org.visibility === 'invite' ? 'The only way in. Each link lets one phone follow.' : 'Each link lets one phone follow, even if you go invite only later.',
       h('div', { class: 'row wrap' }, count, days, h('div', { class: 'grow', style: { 'min-width': '180px' } }, label), make), linkList),
-    section('Followers', null, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { style: { 'font-size': '24px', 'font-weight': 600 } }, followers), h('span', { class: 'small muted' }, `${followers === 1 ? 'phone has' : 'phones have'} joined with a code or link`)), manage && followers > 0 ? resetAll : null)),
+    section('Followers', 'Phones that follow this calendar, from the directory, a join code or a link. You never see who.', h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { style: { 'font-size': '24px', 'font-weight': 600 } }, followers), h('span', { class: 'small muted' }, `${followers === 1 ? 'phone follows' : 'phones follow'} this calendar`)), manage && followers > 0 ? resetAll : null)),
     legacy ? section('Admin token', 'Anyone with the token can manage this calendar. Make a new one if it leaked; the old one stops working at once.', h('div', {}, newToken)) : null)
 }
 
@@ -1808,42 +1840,46 @@ async function acceptPage(tok) {
 
 async function agentsTab(org) {
   let { keys } = await api('GET', `/v1/admin/orgs/${org.slug}/keys`)
-  const cfgFor = (secret) => JSON.stringify({ mcpServers: { Purnima: { type: 'http', url: features.mcp, headers: { Authorization: `Bearer ${secret}` } } } }, null, 2)
-  const first = `You manage the calendar of ${org.name} in the Purnima Nepali calendar. Use the Purnima tools: call get_calendar_info first, then list_events. Dates are "bs:YYYY-MM-DD" (Bikram Sambat) or "ad:YYYY-MM-DD". Run replace_all_events with dry_run first and tell me the counts before saving.`
-  const tools = [['get_calendar_info', 'Your profile, today in BS and AD, icon names'], ['list_events', 'Events, optionally between two dates'], ['add_events', 'Add several at once, all checked first'], ['update_event', 'Change some fields of one event'], ['delete_events', 'Remove by id'], ['replace_all_events', 'Make the calendar exactly a list, with a dry run'], ['convert_date', 'BS to AD and back']]
-  const name = h('input', { class: 'input', maxlength: 60, placeholder: 'Name it: Claude, timetable script' })
-  const make = h('button', { class: 'btn primary' }, icon('key', 'sm'), 'New key')
+  const guide = `${features.publicUrl}/llms.txt`
+  /** One message any assistant can act on: what the calendar is, where the API guide is, and the key. */
+  const messageFor = (key) => `You can add, change and delete events in the "${org.name}" calendar in Purnima, a Nepali calendar app.
+
+How: read ${guide} and follow it. The calendar id (slug) is "${org.slug}". Send every request with the header "Authorization: Bearer ${key}". If you support MCP, connect to ${features.mcp} with that same header instead.
+
+Dates are "bs:YYYY-MM-DD" (Bikram Sambat) or "ad:YYYY-MM-DD". Check the calendar first, show me what you plan to add or change, and save only after I say yes.`
+  const claudeCode = (key) => `claude mcp add --transport http purnima ${features.mcp} --header "Authorization: Bearer ${key}"`
+  const mcpJson = (key) => JSON.stringify({ mcpServers: { purnima: { type: 'http', url: features.mcp, headers: { Authorization: `Bearer ${key}` } } } }, null, 2)
+
+  const result = h('div')
   const list = h('div', { class: 'list' })
   const when = (t) => (t ? new Date(t).toLocaleDateString([], { dateStyle: 'medium' }) : 'never')
   const drawKeys = () => fill(list, ...(keys.length ? keys.map((k) => h('div', { class: 'item' }, icon('key', 'faint'), h('div', { class: 'who' }, h('b', {}, k.label), h('span', { class: 'small muted' }, `Made ${when(k.created)}, last used ${when(k.lastUsed)}`)),
-    h('button', { class: 'btn ghost sm', onclick: async () => { if (!(await ask({ title: `Revoke ${k.label}?`, body: 'That agent stops working at once.', ok: 'Revoke', danger: true }))) return; keys = keys.filter((x) => x.id !== k.id); drawKeys(); quiet(api('DELETE', `/v1/admin/orgs/${org.slug}/keys/${k.id}`).then(() => toast('Revoked'), (e) => toast(e.message, { error: true }))) } }, 'Revoke')))
+    h('button', { class: 'btn ghost sm', onclick: async () => { if (!(await ask({ title: `Revoke ${k.label}?`, body: 'That assistant stops working at once.', ok: 'Revoke', danger: true }))) return; keys = keys.filter((x) => x.id !== k.id); drawKeys(); quiet(api('DELETE', `/v1/admin/orgs/${org.slug}/keys/${k.id}`).then(() => toast('Revoked'), (e) => toast(e.message, { error: true }))) } }, 'Revoke')))
     : [h('div', { class: 'item small muted' }, 'No keys yet.')]))
   drawKeys()
+
+  const name = h('input', { class: 'input', maxlength: 60, placeholder: 'Who is it for? (optional)', 'aria-label': 'Key name' })
+  const make = h('button', { class: 'btn primary' }, icon('key', 'sm'), 'Create key')
   make.onclick = () => quiet(busy(make, async () => {
-    const r = await api('POST', `/v1/admin/orgs/${org.slug}/keys`, { label: name.value.trim() })
-    const cfg = cfgFor(r.token)
+    const r = await api('POST', `/v1/admin/orgs/${org.slug}/keys`, { label: name.value.trim() || 'AI assistant' })
     name.value = ''
-    keys = (await api('GET', `/v1/admin/orgs/${org.slug}/keys`)).keys
+    keys = [{ id: r.id, label: r.label, created: Date.now(), lastUsed: null }, ...keys.filter((k) => k.id !== r.id)]
     drawKeys()
-    const dlg = h('dialog', { class: 'wide' })
-    dlg.append(h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, `Key for ${r.label}`), closeBtn(() => dlg.close())),
-      h('div', { class: 'dlg-body' }, h('p', { class: 'muted small' }, 'Shown once. Paste the config into your MCP client, or use the key as a Bearer token with the API.'),
-        h('div', { class: 'row' }, h('div', { class: 'secret grow' }, r.token), copy(r.token)),
-        h('div', { class: 'row' }, h('h3', { class: 'grow' }, 'Client config'), copy(cfg)), h('pre', { class: 'code' }, cfg)),
-      h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => dlg.close() }, 'Done')))
-    openDialog(dlg)
+    const msg = messageFor(r.token)
+    const block = (label, text, hint) => h('div', { class: 'stack-sm' }, h('div', { class: 'row' }, h('h3', { class: 'grow' }, label), copy(text)), hint ? h('p', { class: 'small muted' }, hint) : null, h('pre', { class: 'code' }, text))
+    fill(result, h('div', { class: 'agent-ready' },
+      h('div', { class: 'row' }, icon('circle-check'), h('b', { class: 'grow' }, `Key "${r.label}" is ready`), h('span', { class: 'small muted' }, 'Copy it now: it is shown only once.')),
+      block('Paste this into your AI assistant', msg, 'Works with Claude, ChatGPT or any assistant that can make web requests. Then tell it what to add, for example "add our winter break from 15 to 25 Poush".'),
+      h('details', {}, h('summary', {}, 'Claude Code or another MCP app'),
+        block('Claude Code', claudeCode(r.token)),
+        block('MCP config (Claude Desktop, Cursor and others)', mcpJson(r.token)))))
+    result.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }))
+
   return h('div', {},
-    section('Agent keys', 'Give Claude, or any assistant that speaks MCP, its own key. It can add and change events here and nothing else.',
-      h('div', { class: 'row' }, h('div', { class: 'grow' }, name), make), list),
-    section('Connect an agent', null,
-      h('dl', { class: 'kv' },
-        h('dt', {}, 'MCP server'), h('dd', { class: 'mono' }, features.mcp), copy(features.mcp),
-        h('dt', {}, 'Sign-in header'), h('dd', { class: 'mono' }, 'Authorization: Bearer <agent key>'), h('span'),
-        h('dt', {}, 'Guide for agents'), h('dd', {}, h('a', { href: '/llms.txt', target: '_blank' }, `${features.publicUrl}/llms.txt`)), copy(`${features.publicUrl}/llms.txt`)),
-      h('div', { class: 'stack-sm' }, h('div', { class: 'row' }, h('h3', { class: 'grow' }, 'A good first message'), copy(first)), h('p', { class: 'note small' }, first))),
-    section('Tools the agent gets', null,
-      h('dl', { class: 'kv', style: { 'grid-template-columns': '180px 1fr' } }, tools.flatMap(([k, v]) => [h('dt', { class: 'mono' }, k), h('dd', { class: 'small' }, v)]))))
+    section('Add events with AI', 'Create a key, paste one message into your AI assistant, and ask it to add or change events. It can only touch this calendar.',
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, name), make), result),
+    section('Keys', 'Each assistant gets its own key. Revoke one and only that assistant stops.', list))
 }
 
 // ---------- core (read-only) ----------
