@@ -29,7 +29,10 @@
     "android": "nitro-ui android",
     "typecheck": "tsc --noEmit",
     "wallpapers": "mkdir -p .wallpapers && cp scripts/wallpaper-previews.swift .wallpapers/main.swift && swiftc -O -o .wallpapers/gen Modules/AppIcons/ios/WallpaperDesign.swift .wallpapers/main.swift && .wallpapers/gen src/assets/wallpapers android/app/src/main/res/drawable && rm -rf .wallpapers",
-    "moons": "mkdir -p .moons && cp scripts/moon-phases.swift .moons/main.swift && swiftc -O .moons/main.swift -o .moons/render && .moons/render \"$PWD\""
+    "moons": "mkdir -p .moons && cp scripts/moon-phases.swift .moons/main.swift && swiftc -O .moons/main.swift -o .moons/render && .moons/render \"$PWD\"",
+    "release:ios": "fastlane ios beta",
+    "release:android": "fastlane android beta",
+    "release:apk": "fastlane android apk"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

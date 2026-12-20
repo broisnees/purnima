@@ -1,0 +1,2 @@
+app_identifier('app.purnima.calendar') # iOS bundle ID
+package_name('app.purnima.calendar')   # Android application ID

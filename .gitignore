@@ -15,3 +15,15 @@ android/**/.cxx/
 server/data/
 .claude/phobos-*
 server/.claude/
+
+# Release signing and store credentials: never committed
+android/keystore.properties
+*.jks
+*.keystore
+!android/app/debug.keystore
+*.p8
+fastlane/*.json
+fastlane/report.xml
+fastlane/README.md
+build/release/
+fastlane/.env
