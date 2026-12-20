@@ -7,7 +7,7 @@ import { newToken, sameHash, sha256 } from './crypto'
 import { dayRange, festivalKeys } from './dates'
 import { getMeta, setMeta } from './schema'
 import type { Sql } from './sql'
-import { ADMIN_PAGE_HEADERS, CORS, LANDING_PAGE_HEADERS, errorResponse, HttpError, json, readBody, readJson } from './http'
+import { ADMIN_PAGE_HEADERS, CORS, LEGAL_PAGES, errorResponse, HttpError, json, readBody, readJson } from './http'
 import { createStore, eventInput, type Store } from './store'
 import { type EventInput, parseEvent, parseOrgFields, parseSlug } from './validate'
 import { unfurl } from './unfurl'
@@ -31,7 +31,7 @@ const CSV_COLUMNS: Record<string, string> = {
   icon: 'icon', color: 'color', note: 'note', repeat: 'repeat',
 }
 
-/** The web files: `landing.html`, `icon.svg`, `admin.html`, `bs.js`, `icons/<name>.svg` and `shots/<name>.webp`. Null when there is no such file. */
+/** The web files: `landing.html`, the legal pages, `icon.svg`, `admin.html`, `bs.js`, `icons/<name>.svg` and `shots/<name>.webp`. Null when there is no such file. */
 export type StaticFiles = (path: string) => Promise<BodyInit | null>
 
 /** Everything that differs between Bun and a Durable Object is passed in here. */
@@ -321,6 +321,27 @@ export function createHandler(opts: HandlerOptions): App {
         if (org === null) throw new HttpError(404, 'no organisation has that join code')
         // A key per join: if the calendar later turns invite-only, people who joined keep it.
         return json({ org, key: accounts.issueFollowKey(org.slug) } satisfies JoinResponse)
+      },
+    ],
+
+    [
+      'POST',
+      /^\/v1\/orgs\/([^/]+)\/follow$/,
+      (c) => {
+        // Following from the directory: a random key per phone, so the organisation sees how many phones follow and never who.
+        const org = store.orgBySlug(c.params[0]!)
+        if (!org.public) throw new HttpError(404, `no organisation "${c.params[0]}"`)
+        return json({ org, key: accounts.issueFollowKey(org.slug) } satisfies JoinResponse, 201)
+      },
+    ],
+
+    [
+      'DELETE',
+      /^\/v1\/orgs\/([^/]+)\/follow$/,
+      (c) => {
+        const key = c.req.headers.get('x-thithi-key') ?? ''
+        if (!/^thk_[\w-]{10,100}$/.test(key)) throw new HttpError(400, 'send the follower key in X-Thithi-Key')
+        return accounts.dropFollowKey(c.params[0]!, key) ? new Response(null, { status: 204, headers: CORS }) : json({ ok: false }, 404)
       },
     ],
 
@@ -780,7 +801,7 @@ export function createHandler(opts: HandlerOptions): App {
       /^\/$/,
       async () =>
         new Response(await file('landing.html', true), {
-          headers: { 'Content-Type': 'text/html; charset=utf-8', ...LANDING_PAGE_HEADERS },
+          headers: { 'Content-Type': 'text/html; charset=utf-8', ...ADMIN_PAGE_HEADERS },
         }),
     ],
 
@@ -792,6 +813,15 @@ export function createHandler(opts: HandlerOptions): App {
         if (f === null) throw new HttpError(404, 'no such screenshot')
         return new Response(f, { headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=86400' } })
       },
+    ],
+
+    [
+      'GET',
+      new RegExp(`^/(${LEGAL_PAGES.join('|')})$`),
+      async (c) =>
+        new Response(await file(`${c.params[0]}.html`, true), {
+          headers: { 'Content-Type': 'text/html; charset=utf-8', ...ADMIN_PAGE_HEADERS },
+        }),
     ],
 
     ['GET', /^\/icon\.svg$/, async () => new Response(await file('icon.svg', true), { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' } })],
@@ -855,14 +885,14 @@ function llmsTxt(base: string): string {
 > Purnima is a Nepali Bikram Sambat calendar. Organisations (schools, offices, government bodies)
 > publish their own events to it. People see them in the app next to the national calendar.
 
-An agent can manage one organisation's events with that organisation's admin token
-(it starts with tho_). National days, festivals, BS month lengths and tithis are the core
+An agent can manage one organisation's events with an agent key the organisation made in
+its dashboard (AI agents tab), or with the organisation's admin token (it starts with tho_). National days, festivals, BS month lengths and tithis are the core
 calendar: read-only, nobody edits them through the API.
 
 ## MCP (recommended)
 
 Endpoint: ${base}/mcp  (Streamable HTTP, JSON responses)
-Header:   Authorization: Bearer <organisation token>
+Header:   Authorization: Bearer <agent key or organisation token>
 Tools:    get_calendar_info, list_events, add_events, update_event, delete_events,
           replace_all_events (with dry_run), convert_date
 
@@ -871,7 +901,7 @@ Example config for an MCP client:
 
 ## Plain HTTP
 
-All need: Authorization: Bearer <organisation token>. <slug> is the organisation id.
+All need: Authorization: Bearer <agent key or organisation token>. <slug> is the organisation id.
 
 GET    ${base}/v1/admin/me                                  who the token belongs to
 GET    ${base}/v1/admin/sources/<slug>/events.json          every event, BS dates

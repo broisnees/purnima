@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security · Purnima</title>
+<meta name="description" content="How to report a vulnerability in Purnima and how it is protected.">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<style>
+  :root { color-scheme: dark; --bg: #000; --text: #ededed; --muted: #a1a1a1; --faint: #6e6e6e; --line: rgb(255 255 255 / .09); --line-2: rgb(255 255 255 / .15); --card: rgb(255 255 255 / .03);
+    font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Inter Variable", Inter, "Segoe UI", "Noto Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+  @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #fff; --text: #111; --muted: #5f5f5f; --faint: #9a9a9a; --line: rgb(0 0 0 / .08); --line-2: rgb(0 0 0 / .14); --card: rgb(0 0 0 / .02); } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; }
+  .brand img { width: 28px; height: 28px; border-radius: 7px; }
+  nav { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
+  nav a { text-decoration: none; }
+  nav a:hover, nav a[aria-current=page] { color: var(--text); }
+  .doc { display: grid; grid-template-columns: 200px minmax(0, 680px); gap: 72px; padding: 72px 0 120px; }
+  .toc { position: sticky; top: 32px; align-self: start; font-size: 13.5px; display: grid; gap: 8px; }
+  .toc b { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin-bottom: 6px; }
+  .toc a { color: var(--muted); text-decoration: none; }
+  .toc a:hover { color: var(--text); }
+  h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -.04em; margin: 0; font-weight: 650; }
+  .lede { color: var(--muted); font-size: 18px; margin: 18px 0 0; text-wrap: pretty; }
+  .updated { color: var(--faint); font-size: 13.5px; margin: 14px 0 0; }
+  h2 { font-size: 20px; letter-spacing: -.02em; margin: 56px 0 12px; font-weight: 600; scroll-margin-top: 24px; }
+  h3 { font-size: 15.5px; margin: 28px 0 6px; font-weight: 600; }
+  p, li { color: var(--muted); font-size: 15.5px; text-wrap: pretty; }
+  p strong, li strong { color: var(--text); font-weight: 600; }
+  ul { padding-left: 20px; }
+  li { margin: 6px 0; }
+  code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14.5px; }
+  th, td { text-align: left; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--faint); font-weight: 500; font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; }
+  td { color: var(--muted); }
+  td:first-child { color: var(--text); font-weight: 500; white-space: nowrap; }
+  .note { border: 1px solid var(--line-2); border-radius: 12px; padding: 16px 18px; margin: 24px 0; background: var(--card); }
+  .note p { margin: 0; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 13.5px; color: var(--faint); }
+  footer .wrap { display: flex; gap: 22px; flex-wrap: wrap; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--text); }
+  @media (max-width: 860px) { .doc { grid-template-columns: 1fr; gap: 0; padding-top: 40px; } .toc { display: none; } nav .hide { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/"><img src="/icon.svg" alt="">Purnima</a>
+    <nav>
+      <a class="hide" href="/privacy">Privacy</a>
+      <a class="hide" href="/terms">Terms</a>
+      <a class="hide" href="/security" aria-current="page">Security</a>
+      <a href="/admin">Sign in</a>
+    </nav>
+  </header>
+  <main class="doc">
+    <aside class="toc" aria-label="On this page">
+      <b>On this page</b>
+      <a href="#report">Report a vulnerability</a>
+      <a href="#scope">Scope</a>
+      <a href="#rules">Testing rules</a>
+      <a href="#how">How Purnima is protected</a>
+    </aside>
+    <article>
+      <h1>Security</h1>
+      <p class="lede">If you find a way to read or change data you should not have access to, please tell us privately first. The source code is public on GitHub, so you can read exactly how it works.</p>
+      <p class="updated">Last updated 20 December 2026</p>
+
+      <h2 id="report">Report a vulnerability</h2>
+      <p>Report it through <a href="https://github.com/broisnees/purnima/security/advisories/new" target="_blank" rel="noopener">GitHub's private vulnerability reporting</a>. Only the maintainers see the report. Please do not open a public issue for a security problem.</p>
+      <p>Include what you found, the steps to reproduce it and what an attacker could do with it. We will reply in that report, keep you updated while we fix it, and credit you in the advisory if you would like.</p>
+
+      <h2 id="scope">Scope</h2>
+      <ul>
+        <li><code>purnima.safis.fyi</code> and <code>thithi.jotko.workers.dev</code>: the website, dashboard, sync API and MCP server</li>
+        <li>The Purnima app for iOS and Android</li>
+        <li>The code in <a href="https://github.com/broisnees/purnima" target="_blank" rel="noopener">broisnees/purnima</a></li>
+      </ul>
+      <p>Out of scope: denial of service, spam, social engineering, missing best-practice headers with no real impact, and issues in Cloudflare, Google or Open-Meteo themselves.</p>
+
+      <h2 id="rules">Testing rules</h2>
+      <ul>
+        <li>Test with your own accounts and calendars. Do not access, change or delete other people's data.</li>
+        <li>Stop and report as soon as you see data that is not yours.</li>
+        <li>Do not degrade the service for others, and do not run automated scans at high volume.</li>
+      </ul>
+      <p>If you follow these rules and report in good faith, we will not pursue any claim against you.</p>
+
+      <h2 id="how">How Purnima is protected</h2>
+      <ul>
+        <li><strong>HTTPS only.</strong> The server runs on Cloudflare Workers and is served over HTTPS.</li>
+        <li><strong>Hashed secrets.</strong> Session tokens, invite links, follower keys, agent keys and calendar tokens are stored only as SHA-256 hashes.</li>
+        <li><strong>Sign-in.</strong> Google sign-in uses PKCE and a one-time state value. The session cookie is HttpOnly, SameSite=Lax and Secure, and expires after 30 days.</li>
+        <li><strong>Least access.</strong> Owners, editors, followers and AI agents each reach only their own calendar. An agent key works for one calendar and can be revoked at any time.</li>
+        <li><strong>Page hardening.</strong> Pages send a Content Security Policy that only loads code from this site, refuse to be framed, and turn off content sniffing.</li>
+        <li><strong>Website fetches.</strong> When the server reads a website for profile prefill, it only reaches public addresses on standard ports, follows at most four redirects and caps time and size.</li>
+        <li><strong>Upload limits.</strong> Logos are capped at 256 KB and imported files at 10 MB.</li>
+        <li><strong>Private by design.</strong> The app keeps personal data on the phone and sends weather requests with rounded coordinates and no cookies.</li>
+      </ul>
+    </article>
+  </main>
+</div>
+<footer>
+  <div class="wrap">
+    <a href="/">Purnima</a>
+    <a href="/admin">Dashboard</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+    <a href="/security">Security</a>
+    <a href="https://github.com/broisnees/purnima" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

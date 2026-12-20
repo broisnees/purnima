@@ -11,23 +11,21 @@ export class HttpError extends Error {
 export const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match, X-Thithi-Keys',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match, X-Thithi-Key, X-Thithi-Keys',
   'Access-Control-Expose-Headers': 'ETag',
   'Access-Control-Max-Age': '86400',
 }
 
 /** Headers for the dashboard page, from Bun or from Cloudflare static assets (scripts/build-assets.ts). */
+/** Static policy pages served at /<name> from <name>.html. */
+export const LEGAL_PAGES = ['privacy', 'terms', 'security'] as const
+
 export const ADMIN_PAGE_HEADERS: Record<string, string> = {
   'Cache-Control': 'no-cache',
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
 }
 
-/** The landing page also reads the repository's star count from the GitHub API. */
-export const LANDING_PAGE_HEADERS: Record<string, string> = {
-  ...ADMIN_PAGE_HEADERS,
-  'Content-Security-Policy': ADMIN_PAGE_HEADERS['Content-Security-Policy']!.replace("default-src 'self';", "default-src 'self'; connect-src 'self' https://api.github.com;"),
-}
 
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {

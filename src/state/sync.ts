@@ -61,7 +61,7 @@ function setEtag(next: string) {
   etag = next
   store.set('etag', next)
 }
-/** Follower keys per calendar, from a join or a one-time link. Invite-only calendars sync only with one. */
+/** Follower keys per calendar: from a join code, a one-time link, or asked for when following from the directory. Invite-only calendars sync only with one. */
 let keys: Record<string, string> | null = null
 function getKeys(): Record<string, string> {
   if (keys === null) keys = read('keys', {})
@@ -192,6 +192,7 @@ async function run() {
     setEtag('')
     store.set('from', serverUrl())
   }
+  await ensureFollowKeys()
   const cursors = [`core:${core.rev}`, ...following.map((slug) => `${slug}:${orgs.get(slug)?.rev ?? 0}`)]
   const curEtag = getEtag()
   const headers: Record<string, string> = curEtag ? { 'If-None-Match': curEtag } : {}
@@ -292,6 +293,31 @@ export function orgLogo(slug: string): ImageLoader | undefined {
   return loader
 }
 
+/** Calendars asked for a follower key this session, so a refusal is not retried on every sync. */
+const keyAsked = new Set<string>()
+/**
+ * Every followed calendar holds a random follower key, including public ones followed from the
+ * directory, so the organisation can count its followers. The key says nothing about the phone.
+ */
+async function ensureFollowKeys() {
+  const missing = following.filter((slug) => getKeys()[slug] === undefined && !keyAsked.has(slug))
+  if (missing.length === 0) return
+  await Promise.all(missing.map(async (slug) => {
+    keyAsked.add(slug)
+    try {
+      const key = (await getJson<JoinResponse>(`/v1/orgs/${encodeURIComponent(slug)}/follow`, 8000, {}, 'POST')).body?.key
+      if (key !== undefined && following.includes(slug)) saveKeys({ ...getKeys(), [slug]: key })
+    } catch {}
+  }))
+}
+
+/** Hands the follower key back so the organisation's count drops. Best effort: the phone forgets the key either way. */
+function returnFollowKey(slug: string) {
+  const key = getKeys()[slug]
+  if (key === undefined) return
+  void fetch(`${serverUrl()}/v1/orgs/${encodeURIComponent(slug)}/follow`, { method: 'DELETE', headers: { 'X-Thithi-Key': key }, credentials: 'omit' }).catch(() => {})
+}
+
 function dropOrg(slug: string) {
   following = following.filter((s) => s !== slug)
   orgs.delete(slug)
@@ -353,6 +379,7 @@ export function follow(org: OrgProfile) {
 }
 
 export function unfollow(slug: string) {
+  returnFollowKey(slug)
   dropOrg(slug)
   save()
   apply()
