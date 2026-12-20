@@ -166,7 +166,7 @@ A clean shutdown (SIGINT or SIGTERM) checkpoints the WAL into the main file.
 
 ## Cloudflare
 
-Live at <https://thithi.jotko.workers.dev> (dashboard at `/admin`), on the `broisnees` account.
+Live at <https://purnima.safis.fyi> (dashboard at `/admin`), on the `broisnees` account. The old address, <https://thithi.jotko.workers.dev>, serves the same Worker and stays on because installed apps sync from it (`DEFAULT_SERVER` in `src/config.ts`).
 
 ### How it runs
 
@@ -194,8 +194,8 @@ After changing `wrangler.jsonc`, run `bunx wrangler types --env-interface CfEnv`
 | Name | Kind | Meaning |
 | --- | --- | --- |
 | `THITHI_ADMIN_TOKEN` | secret | The super token. My copy is in `server/.cloudflare-admin-token` (gitignored). |
-| `THITHI_PUBLIC_URL` | var in `wrangler.jsonc` | `https://thithi.jotko.workers.dev`. |
-| `THITHI_GOOGLE_CLIENT_ID`, `THITHI_GOOGLE_CLIENT_SECRET` | secrets, unset | Google sign-in. Add `https://thithi.jotko.workers.dev/auth/google/callback` as the redirect URI. |
+| `THITHI_PUBLIC_URL` | var in `wrangler.jsonc` | `https://purnima.safis.fyi`. |
+| `THITHI_GOOGLE_CLIENT_ID`, `THITHI_GOOGLE_CLIENT_SECRET` | secrets, set | Google sign-in. The OAuth client (Web application) lists `https://purnima.safis.fyi/auth/google/callback` as the redirect URI. |
 | `ANTHROPIC_API_KEY` | secret, unset | AI photo and PDF import. |
 
 Rotate the super token:
