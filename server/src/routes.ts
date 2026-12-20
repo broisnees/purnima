@@ -7,7 +7,7 @@ import { newToken, sameHash, sha256 } from './crypto'
 import { dayRange, festivalKeys } from './dates'
 import { getMeta, setMeta } from './schema'
 import type { Sql } from './sql'
-import { ADMIN_PAGE_HEADERS, CORS, errorResponse, HttpError, json, readBody, readJson } from './http'
+import { ADMIN_PAGE_HEADERS, CORS, LANDING_PAGE_HEADERS, errorResponse, HttpError, json, readBody, readJson } from './http'
 import { createStore, eventInput, type Store } from './store'
 import { type EventInput, parseEvent, parseOrgFields, parseSlug } from './validate'
 import { unfurl } from './unfurl'
@@ -780,7 +780,7 @@ export function createHandler(opts: HandlerOptions): App {
       /^\/$/,
       async () =>
         new Response(await file('landing.html', true), {
-          headers: { 'Content-Type': 'text/html; charset=utf-8', ...ADMIN_PAGE_HEADERS },
+          headers: { 'Content-Type': 'text/html; charset=utf-8', ...LANDING_PAGE_HEADERS },
         }),
     ],
 
