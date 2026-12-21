@@ -5,8 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Purnima calendar</title>
 <meta name="description" content="The Nepali calendar on the web: Bikram Sambat and Gregorian dates, tithi with start and end times in Nepal time, festivals and public holidays. Works offline.">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" id="theme-color">
+<script>
+  // Theme before first paint: my saved choice, else the system's. main.ts keeps it in sync.
+  (() => {
+    let t = 'system'
+    try { t = JSON.parse(localStorage.getItem('purnima.calendar') || '{}').theme || 'system' } catch {}
+    const light = t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches)
+    document.documentElement.dataset.theme = light ? 'light' : 'dark'
+    document.getElementById('theme-color').content = light ? '#fafafa' : '#0a0a0a'
+  })()
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Purnima">
@@ -20,14 +29,20 @@ __PRELOAD__
   /*__FONTS__*/
   :root {
     color-scheme: dark;
-    --bg: #000; --text: #ededed; --muted: #a1a1a1; --faint: #6e6e6e;
-    --line: rgb(255 255 255 / .09); --line-2: rgb(255 255 255 / .15); --card: rgb(255 255 255 / .02);
+    --bg: #0a0a0a; --text: #ededed; --muted: #a1a1a1; --faint: #6b6b6b;
+    --line: rgb(255 255 255 / .07); --line-2: rgb(255 255 255 / .12); --card: rgb(255 255 255 / .025);
+    --surface: #141414; --chip: #2a2a2a; --chip-line: rgb(255 255 255 / .1);
+    --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 0 0 .5px rgb(0 0 0 / .6);
     --holiday: #ff6369;
     font: 16px/1.6 "Adwaita Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  @media (prefers-color-scheme: light) {
-    :root { color-scheme: light; --bg: #fff; --text: #111; --muted: #5f5f5f; --faint: #9a9a9a; --line: rgb(0 0 0 / .08); --line-2: rgb(0 0 0 / .14); --card: rgb(0 0 0 / .015); --holiday: #e5484d; }
+  :root[data-theme="light"] {
+    color-scheme: light; --bg: #fafafa; --text: #111; --muted: #5c5c5c; --faint: #9a9a9a;
+    --line: rgb(0 0 0 / .07); --line-2: rgb(0 0 0 / .11); --card: rgb(0 0 0 / .02);
+    --surface: #f0f0f0; --chip: #fff; --chip-line: rgb(0 0 0 / .06);
+    --shadow: 0 1px 2px rgb(0 0 0 / .08), 0 1px 1px rgb(0 0 0 / .04);
+    --holiday: #e5484d;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
@@ -39,28 +54,62 @@ __PRELOAD__
 
   .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
-  .bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: saturate(1.4) blur(12px); }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.01em; }
   .brand img { width: 28px; height: 28px; border-radius: 7px; }
   .title { display: flex; align-items: baseline; gap: 4px; min-width: 0; margin-left: 12px; }
-  .title select { appearance: none; -webkit-appearance: none; background: none; border: 0; padding: 0 2px; border-radius: 6px; font-size: 24px; line-height: 1.2; font-weight: 650; letter-spacing: -.03em; cursor: pointer; font-variant-numeric: tabular-nums; field-sizing: content; }
-  .title select:hover { background: var(--card); }
-  .title option { background: var(--bg); color: var(--text); font-size: 15px; letter-spacing: 0; font-weight: 400; }
+  .pick { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px 0 10px; margin-left: -10px; border: 0; border-radius: 10px; background: none; font-size: 24px; line-height: 1; font-weight: 650; letter-spacing: -.03em; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background .16s; }
+  .pick:hover, .pick[aria-expanded="true"] { background: var(--surface); }
+  .pick svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+  .pick[aria-expanded="true"] svg { transform: rotate(180deg); }
+  /* Month and year finder: a year you can step or type, twelve months, a date you can type, and Today. */
+  .picker { position: fixed; z-index: 50; width: 320px; padding: 12px; background: var(--chip); border: 1px solid var(--line-2); border-radius: 16px; box-shadow: 0 24px 60px rgb(0 0 0 / .35), 0 2px 8px rgb(0 0 0 / .15); transform-origin: top left; animation: pk-in .16s cubic-bezier(.2, .8, .3, 1); }
+  .picker[hidden] { display: none; }
+  @keyframes pk-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+  .pk-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .pk-nav { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+  .pk-nav:hover { background: var(--surface); color: var(--text); }
+  .pk-nav svg, .pk-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pk-year { flex: 1; min-width: 0; height: 36px; text-align: center; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 18px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .pk-year:hover { background: var(--surface); }
+  .pk-year:focus { outline: 0; border-color: var(--line-2); background: var(--surface); }
+  .pk-year.bad { border-color: var(--holiday); }
+  .pk-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .pk-months button { position: relative; height: 42px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 550; cursor: pointer; transition: background .12s; }
+  .pk-months button:hover { background: var(--surface); }
+  .pk-months button[aria-selected="true"] { background: var(--text); color: var(--bg); }
+  .pk-months button.now::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; opacity: .7; }
+  .pk-months button:disabled { opacity: .3; cursor: default; }
+  .pk-go { display: flex; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .pk-go input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .pk-go input:focus { outline: 0; border-color: var(--text); }
+  .pk-go input.bad { border-color: var(--holiday); }
+  .pk-go button { height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--text); color: var(--bg); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .pk-today { width: 100%; height: 36px; margin-top: 6px; border: 1px solid var(--line-2); border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 550; cursor: pointer; }
+  .pk-today:hover { background: var(--surface); }
+  /* Month changes slide in the direction of travel; transform and opacity only. */
+  .rows.go-next { animation: slide-next .22s cubic-bezier(.2, .8, .3, 1); }
+  .rows.go-prev { animation: slide-prev .22s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes slide-next { from { opacity: .3; transform: translateX(24px); } }
+  @keyframes slide-prev { from { opacity: .3; transform: translateX(-24px); } }
   .other { color: var(--muted); font-size: 14px; white-space: nowrap; margin-left: 8px; }
   .spacer { flex: 1; }
   .tools { display: flex; align-items: center; gap: 8px; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 10px; font-weight: 550; font-size: 14px; border: 1px solid var(--line-2); color: var(--text); background: none; transition: background .15s, opacity .15s; white-space: nowrap; cursor: pointer; }
-  .btn:hover { background: var(--card); border-color: var(--faint); }
-  .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .btn.primary:hover { opacity: .88; }
-  .btn.icon { width: 38px; padding: 0; }
-  .btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .btn[hidden] { display: none; }
-  .seg { display: inline-flex; height: 38px; padding: 3px; gap: 2px; border: 1px solid var(--line-2); border-radius: 10px; }
-  .seg button { border: 0; background: none; border-radius: 7px; padding: 0 11px; font-weight: 550; font-size: 13.5px; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
-  .seg button:hover { color: var(--text); }
-  .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+  /* One control language for the whole bar: a recessed track with raised chips, 36px tall. */
+  .grp { display: inline-flex; align-items: center; height: 36px; padding: 3px; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .grp button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; min-width: 30px; padding: 0 11px; border: 1px solid transparent; border-radius: 9px; background: none; font-weight: 550; font-size: 13.5px; letter-spacing: -.005em; color: var(--muted); cursor: pointer; white-space: nowrap; transition: background .16s, color .16s, box-shadow .16s; }
+  .grp button:hover { color: var(--text); background: var(--card); }
+  .grp button:active { transform: scale(.97); }
+  .grp button[aria-pressed="true"] { background: var(--chip); color: var(--text); border-color: var(--chip-line); box-shadow: var(--shadow); }
+  .grp .ico { width: 30px; padding: 0; }
+  .grp .sep { width: 1px; height: 16px; background: var(--line-2); flex: none; }
+  .grp svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .install { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 12px; border: 0; border-radius: 12px; background: var(--text); color: var(--bg); font-weight: 600; font-size: 13.5px; cursor: pointer; box-shadow: var(--shadow); transition: opacity .16s, transform .16s; }
+  .install:hover { opacity: .9; }
+  .install:active { transform: scale(.97); }
+  .install svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .install[hidden] { display: none; }
 
   .body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
   .month { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -90,7 +139,7 @@ __PRELOAD__
   .out { cursor: default; }
   .out > * { opacity: .3; }
 
-  .panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-left: 1px solid var(--line); padding: 26px 26px 32px; }
+  .panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-left: 1px solid var(--line); padding: 26px 26px 32px; background: var(--card); }
   .kicker { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: 0 0 8px; }
   .panel h2 { font-size: 32px; line-height: 1.08; letter-spacing: -.035em; margin: 0; font-weight: 650; }
   .panel h2:focus { outline: 0; }
@@ -119,7 +168,8 @@ __PRELOAD__
     .bar { padding: 8px 12px; gap: 8px; row-gap: 8px; }
     .brand span { display: none; }
     .title { margin-left: 0; }
-    .title select { font-size: 20px; }
+    .pick { font-size: 20px; height: 36px; margin-left: -6px; padding: 0 4px 0 6px; }
+    .picker { left: 12px !important; right: 12px; width: auto; }
     .tools { order: 3; width: 100%; justify-content: space-between; }
     .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 60fr) minmax(0, 40fr); }
     .wk div { padding: 6px 0; text-align: center; font-size: 10.5px; letter-spacing: .04em; }
@@ -134,10 +184,22 @@ __PRELOAD__
     .panel h2 { font-size: 26px; }
     .panel section { margin-top: 18px; padding-top: 16px; }
   }
-  @media (max-width: 380px) {
-    .seg button { padding: 0 8px; }
+  @media (max-width: 760px) {
+    .tools { gap: 6px; flex-wrap: nowrap; }
+    .grp { height: 34px; padding: 2px; border-radius: 11px; }
+    .grp button { height: 28px; min-width: 26px; padding: 0 8px; }
+    .grp .ico { width: 26px; }
+    .install span { display: none; }
+    .install { padding: 0; width: 36px; justify-content: center; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (max-width: 400px) {
+    .tools { gap: 4px; }
+    .grp button { padding: 0 6px; font-size: 12.5px; }
+    .grp .ico { width: 25px; }
+    .grp svg { width: 15px; height: 15px; }
+    .t { font-size: 8.5px; letter-spacing: -.02em; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
@@ -146,24 +208,41 @@ __PRELOAD__
     <a class="brand" href="/" aria-label="Purnima home"><img src="/icon.svg" alt="" width="28" height="28"><span>Purnima</span></a>
     <h1 class="vh" id="title"></h1>
     <div class="title">
-      <select id="month" aria-label="Month"></select>
-      <select id="year" aria-label="Year"></select>
+      <button class="pick" id="pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="picker"><span id="pickLabel"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <span class="other" id="other"></span>
     </div>
     <div class="spacer"></div>
     <div class="tools">
-      <div style="display:flex;gap:8px">
-        <button class="btn icon" id="prev" type="button" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-        <button class="btn" id="today" type="button">Today</button>
-        <button class="btn icon" id="next" type="button" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="grp" role="group" aria-label="Month">
+        <button class="ico" id="prev" type="button" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <span class="sep" aria-hidden="true"></span>
+        <button id="today" type="button">Today</button>
+        <span class="sep" aria-hidden="true"></span>
+        <button class="ico" id="next" type="button" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
-      <div style="display:flex;gap:8px">
-        <div class="seg" role="group" aria-label="Calendar" id="cal"><button type="button" data-v="bs">BS</button><button type="button" data-v="ad">AD</button></div>
-        <div class="seg" role="group" aria-label="Language" id="lang"><button type="button" data-v="en" lang="en">EN</button><button type="button" data-v="ne" lang="ne">ने</button></div>
-        <button class="btn" id="install" type="button" hidden>Install</button>
+      <div class="grp" role="group" aria-label="Calendar" id="cal"><button type="button" data-v="bs">BS</button><button type="button" data-v="ad">AD</button></div>
+      <div class="grp" role="group" aria-label="Language" id="lang"><button type="button" data-v="en" lang="en">EN</button><button type="button" data-v="ne" lang="ne">ने</button></div>
+      <div class="grp" role="group" aria-label="Theme" id="theme">
+        <button class="ico" type="button" data-v="light" aria-label="Light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <button class="ico" type="button" data-v="dark" aria-label="Dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+        <button class="ico" type="button" data-v="system" aria-label="Match system"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
       </div>
+      <button class="install" id="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Install</span></button>
     </div>
   </header>
+  <div class="picker" id="picker" role="dialog" aria-modal="false" aria-labelledby="pickYear" hidden>
+    <div class="pk-head">
+      <button class="pk-nav" id="pyPrev" type="button" aria-label="Previous year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <input class="pk-year" id="pickYear" type="text" inputmode="numeric" autocomplete="off" aria-label="Year">
+      <button class="pk-nav" id="pyNext" type="button" aria-label="Next year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="pk-months" id="pickMonths" role="grid"></div>
+    <form class="pk-go" id="pickGo">
+      <input id="pickDate" type="text" inputmode="numeric" autocomplete="off" aria-label="Go to date">
+      <button type="submit" id="pickGoBtn">Go</button>
+    </form>
+    <button class="pk-today" id="pickToday" type="button">Today</button>
+  </div>
   <main class="body">
     <div class="month">
       <div class="wk" role="presentation" id="wk"></div>
