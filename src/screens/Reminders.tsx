@@ -8,9 +8,10 @@ import { formatTime, relativeLabel, whenLabel } from '../lib/format'
 import { digits, tr, type Lang, type StringKey } from '../lib/i18n'
 import { parseQuickAdd, type Repeat } from '../lib/nlp'
 import {
-  addReminder, allReminders, clearCompletedWithUndo, completeWithUndo, deleteWithUndo, openExactAlarmSettings,
-  requestBatteryExemption, requestNotifications, restoreReminder, useAlarmHealth, useRemindersVersion, type Reminder,
+  addReminder, allReminders, clearCompletedWithUndo, completeWithUndo, deleteWithUndo,
+  requestBatteryExemption, restoreReminder, useAlarmHealth, useRemindersVersion, type Reminder,
 } from '../state/reminders'
+import { presentExactAlarmSheet, presentNotificationSheet } from '../ui/PermissionSheet'
 import { useSettings } from '../state/settings'
 import { Chip, Empty, Header, IconButton, KeyboardDismissLayer, Page } from '../ui/components'
 import { Icon, type IconName } from '../ui/Icon'
@@ -85,8 +86,8 @@ export function RemindersScreen() {
   actions.toggle = (id, done) => (done ? restoreReminder(id) : completeWithUndo(id, lang))
   actions.remove = (id) => deleteWithUndo(id, lang)
   actions.notice = (key) => {
-    if (key === 'notif') void requestNotifications()
-    else if (key === 'exact') openExactAlarmSettings()
+    if (key === 'notif') presentNotificationSheet(lang)
+    else if (key === 'exact') presentExactAlarmSheet(lang)
     else if (key === 'battery') requestBatteryExemption()
   }
   actions.header = (title) => {

@@ -362,7 +362,7 @@ function HeroRow({ day, tithi, step, label, num, weekday, monthLine, otherLine, 
           <MoonGlobe tithi={tithi} onTap={() => actions.moon(tithi)} layout={{ width: 96, height: 96 }} />
         </View>
         {observances !== '' && <T size="sm" weight="semibold" color={t.primaryText}>{observances}</T>}
-        <TithiSchedule day={day} primary={primary} lang={lang} />
+        <TithiSchedule day={day} primary={primary} lang={lang} bare />
         <View layout={{ flexDirection: 'row', gap: 12 }}>
           <SunTime label={riseLabel} time={rise} rise dark={dark} />
           <SunTime label={setLabel} time={set} rise={false} dark={dark} />

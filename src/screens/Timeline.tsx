@@ -19,8 +19,8 @@ import { isDone } from '../state/routines'
 import { useSettings, type TimelinePrefs } from '../state/settings'
 import { useTabReselect } from '../state/tabs'
 import { orgProfile } from '../state/sync'
-import { eventTone } from '../ui/CalendarBits'
 import { festivalIcon } from '../lib/festivalIcons'
+import { HolidayPill } from '../ui/CalendarBits'
 import { canExplain, explain } from '../ui/ExplainSheet'
 import { Icon, type IconName } from '../ui/Icon'
 import { Pressable } from '../ui/Pressable'
@@ -33,6 +33,7 @@ interface Line {
   readonly sub: string
   readonly color: string
   readonly icon: IconName
+  readonly holiday: boolean
 }
 
 interface Item {
@@ -58,6 +59,8 @@ interface DayData {
   readonly title: string
   readonly sub: string
   readonly red: boolean
+  /** A public holiday: tagged on the day itself, not on each event. */
+  readonly holiday: boolean
   readonly today: boolean
   readonly selected: boolean
   /** Before today, drawn faded. */
@@ -74,7 +77,7 @@ interface DayData {
 type Rows = {
   day: DayData
   day1: DayData
-  event: { readonly day: number; readonly f?: Festival; readonly text: string; readonly icon: IconName; readonly color: string; readonly last: boolean; readonly past: boolean; readonly look: Look; readonly inert: boolean; readonly sig: string }
+  event: { readonly day: number; readonly f?: Festival; readonly text: string; readonly icon: IconName; readonly color: string; readonly holiday: boolean; readonly last: boolean; readonly past: boolean; readonly look: Look; readonly inert: boolean; readonly sig: string }
   item: { readonly day: number; readonly id: string; readonly text: string; readonly routine: boolean; readonly done: boolean; readonly last: boolean; readonly past: boolean; readonly look: Look; readonly inert: boolean; readonly sig: string }
 }
 
@@ -146,8 +149,10 @@ export function buildRows(input: BuildInput): ListItem<Rows>[] {
     const fs = c.events.filter(f => f.source && f.source !== 'core' ? p.orgs : p.festivals)
     const events = fs.map<Line>((f) => {
       const org = sourceName(f)
-      const sub = [f.holiday ? tr('holiday', lang) : '', org ?? '', f.note ?? ''].filter((x) => x !== '').join(' · ')
-      return { f, text: lang === 'ne' ? f.ne : f.en, sub, color: eventTone(f, theme).fg, icon: festivalIcon(f) }
+      const sub = [org ?? '', f.note ?? ''].filter((x) => x !== '').join(' · ')
+      // Every icon and name wears the same calm colours; the day header carries the holiday tag.
+      const color = theme.iconMuted
+      return { f, text: lang === 'ne' ? f.ne : f.en, sub, color, icon: festivalIcon(f), holiday: f.holiday }
     })
     const its = p.items
       ? (agendaDays.get(day) ?? []).map<Item>((a) => ({
@@ -179,19 +184,20 @@ export function buildRows(input: BuildInput): ListItem<Rows>[] {
         title: `${WEEKDAYS_SHORT[lang][wd]!} · ${primary === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true)}`,
         sub,
         red: (weekend & (1 << wd)) !== 0 || c.holiday,
+        holiday: c.holiday,
         today: isToday,
         selected: isSel,
         past,
         look,
         inert,
-        sig: `${base}|${sub}|${isToday}|${isSel}|${past}`,
+        sig: `${base}|${sub}|${c.holiday}|${isToday}|${isSel}|${past}`,
       },
     })
     const rows = events.length + its.length
     events.forEach((e, i) => {
       const text = e.sub !== '' ? `${e.text}  ·  ${e.sub}` : e.text
       const last = i === rows - 1
-      out.push({ type: 'event', key: `${day}:e${i}`, data: { day, f: e.f, text, icon: e.icon, color: e.color, last, past, look, inert, sig: `${base}|${text}|${e.icon}|${e.color}|${last}|${past}` } })
+      out.push({ type: 'event', key: `${day}:e${i}`, data: { day, f: e.f, text, icon: e.icon, color: e.color, holiday: e.holiday, last, past, look, inert, sig: `${base}|${text}|${e.icon}|${e.color}|${e.holiday}|${last}|${past}` } })
     })
     its.forEach((it, i) => {
       const last = events.length + i === rows - 1
@@ -295,7 +301,7 @@ function metrics(look: Look) {
   return { tile, indent: 12 + 10 + tile + 14 }
 }
 
-function DayRow({ day, num, title, sub, red, today, selected, past, look, inert, two }: DayData & { two: boolean }) {
+function DayRow({ day, num, title, sub, red, holiday, today, selected, past, look, inert, two }: DayData & { two: boolean }) {
   const t = look.dark ? DARK : LIGHT
   const { tile } = metrics(look)
   const filled = today || look.tile
@@ -317,7 +323,10 @@ function DayRow({ day, num, title, sub, red, today, selected, past, look, inert,
         <T size={look.large ? 24 : look.compact ? 17 : 20} weight="bold" color={today ? t.onPrimary : red ? t.holiday : t.foreground} numberOfLines={1} iosRenderer="core-text">{num}</T>
       </View>
       <View layout={{ flex: 1, gap: 2 }}>
-        <T size={look.large ? 'headline' : 'body'} weight="semibold" color={red && !today ? t.holiday : t.foreground} numberOfLines={1} iosRenderer="core-text">{title}</T>
+        <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <T size={look.large ? 'headline' : 'body'} weight="semibold" color={red && !today ? t.holiday : t.foreground} numberOfLines={1} iosRenderer="core-text" layout={{ flexShrink: 1 }}>{title}</T>
+          {holiday && <HolidayPill lang={actions.lang} />}
+        </View>
         {two && <T size={look.large ? 'body' : 'sm'} color={t.secondary} numberOfLines={look.large ? 2 : 1} iosRenderer="core-text">{sub}</T>}
       </View>
     </Pressable>
@@ -337,6 +346,7 @@ function lineLayout(look: Look, last: boolean) {
 }
 
 function EventRow({ day, f, text, icon, color, last, past, look, inert }: Rows['event']) {
+  const t = look.dark ? DARK : LIGHT
   return (
     <Pressable onPress={() => {
       if (inert) return
@@ -344,9 +354,9 @@ function EventRow({ day, f, text, icon, color, last, past, look, inert }: Rows['
       if (f !== undefined && canExplain({ kind: 'festival', f })) explain({ kind: 'festival', f }, actions.lang)
       else actions.pick(day)
     }} pressScale={0.98}
-      layout={{ ...lineLayout(look, last), flexDirection: 'row', alignItems: 'center', gap: 8 }} style={{ opacity: past ? 0.45 : 1 }}>
+      layout={{ ...lineLayout(look, last), flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: 8 }} style={{ opacity: past ? 0.45 : 1 }}>
       <Icon name={icon} size={look.large ? 20 : 17} color={color} />
-      <T size={look.large ? 'headline' : 'body'} weight="medium" color={color} layout={{ flex: 1 }}>{text}</T>
+      <T size={look.large ? 'headline' : 'body'} weight="medium" color={t.foreground} layout={{ flexShrink: 1 }}>{text}</T>
     </Pressable>
   )
 }

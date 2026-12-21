@@ -10,8 +10,9 @@ import { monthModel, monthOf } from '../lib/month'
 import { agenda } from '../state/agenda'
 import { allNotes } from '../state/notes'
 import {
-  allReminders, openExactAlarmSettings, requestBatteryExemption, requestNotifications, sendTestReminder, useAlarmHealth,
+  allReminders, requestBatteryExemption, requestNotifications, sendTestReminder, useAlarmHealth,
 } from '../state/reminders'
+import { presentExactAlarmSheet, presentNotificationSheet } from '../ui/PermissionSheet'
 import { allRoutines } from '../state/routines'
 import {
   DEFAULT_CELLS, DEFAULT_TIMELINE, getSettings, updateCells, updateSettings, updateTimeline, useSettings, type CellPrefs, type LabelStyle, type Settings,
@@ -276,7 +277,7 @@ function DayCellsPage({ lang }: { lang: Lang }) {
           </View>
           <View layout={{ flexDirection: 'row' }}>
             {cells.map((c, i) => (
-              <DayCell key={c.day} cell={c} deco={decos[i]!} other={p.other} width="14.2857%" lang={lang} theme={t} today={c.day === today} selected={false} past={s.fadePast && c.day < today} onSelect={noop} onLong={noop} />
+              <DayCell key={c.day} cell={c} deco={decos[i]!} other={p.other} width="14.2857%" edge={i % 7 === 6} last={i >= decos.length - 7} lang={lang} theme={t} today={c.day === today} selected={false} past={s.fadePast && c.day < today} onSelect={noop} onLong={noop} />
             ))}
           </View>
         </View>
@@ -389,12 +390,12 @@ function NotificationsPage({ lang }: { lang: Lang }) {
       <Row icon="bell-ringing" iconColor={health.notifications ? t.success : t.danger} iconBackground={NO_TILE}
         label={tr(health.notifications ? 'notifOn' : 'notifOff', lang)}
         description={health.notifications ? undefined : tr('notifOffBody', lang)} trailing={status(health.notifications)}
-        onPress={health.notifications ? undefined : () => void requestNotifications()} />
+        onPress={health.notifications ? undefined : () => presentNotificationSheet(lang)} />
       <Separator inset={66} />
       <Row icon="alarm" iconColor={health.exact ? t.success : t.warning} iconBackground={NO_TILE}
         label={tr(health.exact ? 'exactOn' : 'exactOff', lang)}
         description={health.exact ? undefined : tr('exactOffBody', lang)} trailing={status(health.exact)}
-        onPress={health.exact ? undefined : openExactAlarmSettings} />
+        onPress={health.exact ? undefined : () => presentExactAlarmSheet(lang)} />
       <Separator inset={66} />
       <Row icon="battery-charging" iconColor={health.unrestricted ? t.success : t.warning} iconBackground={NO_TILE}
         label={tr(health.unrestricted ? 'batteryOk' : 'batteryOn', lang)}

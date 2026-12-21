@@ -1,6 +1,7 @@
 internal import NitroModules
 import CoreLocation
 import Foundation
+import UIKit
 
 /// When-in-use location with reduced accuracy. I ask only when JavaScript calls requestLocation.
 final class HybridLocation: HybridLocationSpec {
@@ -12,6 +13,23 @@ final class HybridLocation: HybridLocationSpec {
     case .authorizedWhenInUse, .authorizedAlways: return .granted
     case .notDetermined: return .undetermined
     default: return .denied
+    }
+  }
+
+  /// iOS shows its dialog once; after a refusal only Settings can change it.
+  func canAsk() throws -> Bool {
+    CLLocationManager().authorizationStatus == .notDetermined
+  }
+
+  func servicesEnabled() throws -> Bool {
+    CLLocationManager.locationServicesEnabled()
+  }
+
+  /// iOS has no public link to the phone's location switch, so both open this app's settings.
+  func openSettings(services: Bool) throws {
+    DispatchQueue.main.async {
+      guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+      UIApplication.shared.open(url)
     }
   }
 

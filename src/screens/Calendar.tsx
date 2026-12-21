@@ -19,7 +19,7 @@ import { getSettings, updateSettings, useSettings } from '../state/settings'
 import { useWeek } from '../state/week'
 import { routinesOn, useRoutinesVersion, type Routine } from '../state/routines'
 import { useSyncVersion } from '../state/sync'
-import { EventLine, RoutineSection, eventTone } from '../ui/CalendarBits'
+import { EventLine, HolidayPill, RoutineSection, eventTone } from '../ui/CalendarBits'
 import { WeatherChip } from '../ui/WeatherCard'
 import { Chip, Header, IconButton, Page, Row, Section, Separator } from '../ui/components'
 import { DayCell, decorate } from '../ui/DayCell'
@@ -449,7 +449,7 @@ function MonthScreen() {
       <View layout={{ flex: 1 }}>
       <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         <ScrollViewContent layout={{ paddingBottom: 32 }}>
-          <View layout={{ flexDirection: 'row', paddingHorizontal: 4, paddingTop: 14, paddingBottom: 6 }}>
+          <View layout={{ flexDirection: 'row', paddingHorizontal: 8, paddingTop: 14, paddingBottom: 8 }}>
             {week.order.map((wd, i) => {
               return (
                 <T key={i} size="caption" weight="semibold" color={(week.weekend & (1 << wd)) !== 0 ? t.holiday : t.secondary} textAlign="center" layout={{ width: cellWidth }} numberOfLines={1}>
@@ -458,7 +458,7 @@ function MonthScreen() {
               )
             })}
           </View>
-          <View ref={gridRef} gestureRecognizers={[pan]} layout={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 4 }}>
+          <View ref={gridRef} gestureRecognizers={[pan]} layout={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: 8, borderWidth: 1 }} style={{ borderColor: t.separator }}>
             {model.cells.map((c, i) => (
               <DayCell
                 key={i}
@@ -466,6 +466,8 @@ function MonthScreen() {
                 deco={decos[i]!}
                 other={cellPrefs.other}
                 width={cellWidth}
+                edge={i % 7 === 6}
+                last={i >= model.cells.length - 7}
                 lang={lang}
                 theme={t}
                 today={c.day === today}
@@ -541,6 +543,7 @@ function DayDetail({
     return remindersBetween(dayToMs(day), dayToMs(day + 1))
   }, [day, dataVersion])
   const festivals = useMemo(() => eventsOn(day), [day, dataVersion])
+  const holiday = festivals.some((f) => f.holiday)
   const { showRoutines } = useSettings()
   const routines = useMemo(() => (showRoutines ? routinesOn(day) : NO_ROUTINES), [day, dataVersion, showRoutines])
 
@@ -558,11 +561,15 @@ function DayDetail({
     <View layout={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
       <View ref={card} layout={{ padding: 18, gap: 12 }} style={{ background: t.groupedCard, cornerRadius: 22 }}>
         <View layout={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <View layout={{ flex: 1 }}>
-            <T size="footnote" weight="semibold" color={day === today ? t.primaryText : t.secondary}>
-              {day === today ? `${tr('today', lang)} · ${weekdayName(day, lang)}` : weekdayName(day, lang)}
-            </T>
-            <T size="title" weight="bold" color={t.foreground}>{primaryDate}</T>
+          <View layout={{ flex: 1, gap: 2 }}>
+            {/* The day's status sits with its name: today, the weekday and, on a public holiday, one red tag. */}
+            <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 }}>
+              <T size="footnote" weight="semibold" color={day === today ? t.primaryText : t.secondary} numberOfLines={1} layout={{ flexShrink: 1 }}>
+                {day === today ? `${tr('today', lang)} · ${weekdayName(day, lang)}` : weekdayName(day, lang)}
+              </T>
+              {holiday && <HolidayPill lang={lang} />}
+            </View>
+            <T size="title" weight="bold" color={holiday ? t.holiday : t.foreground}>{primaryDate}</T>
             <T size="sm" color={t.secondary}>{otherDate}</T>
           </View>
           <View layout={{ flexDirection: 'row', gap: 8 }}>
@@ -590,8 +597,17 @@ function DayDetail({
             {`${tr('sunrise', lang)} ${formatTime(localSunriseMs(day), lang)}   ·   ${tr('sunset', lang)} ${formatTime(localSunsetMs(day), lang)}`}
           </T>
         </View>
-        {festivals.map((f) => <EventLine key={f.id ?? f.en} f={f} lang={lang} />)}
-        <TithiSchedule day={day} primary={primary} lang={lang} />
+        {festivals.length > 0 && (
+          <View layout={{ paddingTop: 12, gap: 2 }}>
+            <View layout={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1 }} style={{ background: t.separator }} />
+            <View layout={{ flexDirection: 'row', alignItems: 'baseline' }}>
+              <T size="footnote" weight="semibold" color={t.secondary} layout={{ flex: 1 }}>{tr('dayObservances', lang)}</T>
+              <T size="caption" color={t.muted}>{digits(festivals.length, lang)}</T>
+            </View>
+            {festivals.map((f) => <EventLine key={f.id ?? f.en} f={f} lang={lang} />)}
+          </View>
+        )}
+        <TithiSchedule day={day} primary={primary} lang={lang} bare />
       </View>
       {reminders.length > 0 && (
         <Section>

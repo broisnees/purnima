@@ -71,11 +71,17 @@ class HybridAlarms : HybridAlarmsSpec() {
             return@post
           }
           markAsked(ctx)
-          val launcher = activity.activityResultRegistry.register(
+          var launcher: androidx.activity.result.ActivityResultLauncher<String>? = null
+          val registered = activity.activityResultRegistry.register(
             "purnima_notif_${seq.incrementAndGet()}",
             ActivityResultContracts.RequestPermission(),
-          ) { granted -> if (cont.isActive) cont.resume(granted) }
-          launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+          ) { granted ->
+            // One launcher per request: unregister it, or the registry keeps every callback alive.
+            launcher?.unregister()
+            if (cont.isActive) cont.resume(granted)
+          }
+          launcher = registered
+          registered.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
       }
     }

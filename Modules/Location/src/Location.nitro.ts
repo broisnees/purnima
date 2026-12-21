@@ -23,7 +23,19 @@ export declare class Location extends HybridObject {
   public constructor()
   /** The permission state, without asking. */
   status(): LocationStatus
-  /** Asks for permission the first time, then returns one fix (a fresh one, or the last known). */
+  /**
+   * True while asking would show the system dialog. False once it is granted, or after the system
+   * stops asking (two refusals on Android, any refusal on iOS): only Settings can change it then.
+   */
+  canAsk(): boolean
+  /** Whether location services are on for the whole phone. */
+  servicesEnabled(): boolean
+  /** Opens this app's settings page, or with `services` the phone's location settings. */
+  openSettings(services: boolean): void
+  /**
+   * Asks for permission when the dialog can still show, then returns one fix (a fresh one, or the
+   * last known). Never opens Settings on its own: `ok` is false and JavaScript explains the next step.
+   */
   requestLocation(): Promise<LocationFix>
   /** The town or city at a point from the system geocoder, in `lang` ('en' or 'ne'); empty when unknown. */
   placeName(lat: number, lon: number, lang: string): Promise<string>

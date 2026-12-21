@@ -42,34 +42,52 @@ class HybridLocation : HybridLocationSpec() {
     else -> LocationStatus.UNDETERMINED
   }
 
+  /** After a second refusal Android stops showing the dialog and only Settings can grant it. */
+  override fun canAsk(): Boolean {
+    if (granted()) return false
+    if (!asked(ctx)) return true
+    val activity = runCatching { AndroidHost.activity }.getOrNull() ?: return false
+    return activity.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION)
+  }
+
+  override fun servicesEnabled(): Boolean {
+    val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
+    return if (Build.VERSION.SDK_INT >= 28) lm.isLocationEnabled
+    else lm.isProviderEnabled(LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+  }
+
+  override fun openSettings(services: Boolean) {
+    val intent = if (services) Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+      else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))
+    runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+  }
+
   override fun requestLocation(): Promise<LocationFix> =
     Promise.async {
       if (!granted() && !askPermission()) return@async NONE
       fix() ?: NONE
     }
 
-  /** Shows the system dialog. After a second refusal Android stops showing it, so I open app settings instead. */
+  /** Shows the system dialog when Android still allows it; false without asking once it doesn't. */
   private suspend fun askPermission(): Boolean = suspendCancellableCoroutine { cont ->
     main.post {
       val activity = runCatching { AndroidHost.activity }.getOrNull()
-      if (activity == null) {
-        if (cont.isActive) cont.resume(false)
-        return@post
-      }
-      val permission = Manifest.permission.ACCESS_COARSE_LOCATION
-      if (asked(ctx) && !activity.shouldShowRequestPermissionRationale(permission)) {
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))
-          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { ctx.startActivity(intent) }
+      if (activity == null || !canAsk()) {
         if (cont.isActive) cont.resume(false)
         return@post
       }
       markAsked(ctx)
-      val launcher = activity.activityResultRegistry.register(
+      var launcher: androidx.activity.result.ActivityResultLauncher<Array<String>>? = null
+      val registered = activity.activityResultRegistry.register(
         "purnima_location_${seq.incrementAndGet()}",
         ActivityResultContracts.RequestMultiplePermissions(),
-      ) { result -> if (cont.isActive) cont.resume(result.values.any { it }) }
-      launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+      ) { result ->
+        // One launcher per request: unregister it, or the registry keeps every callback alive.
+        launcher?.unregister()
+        if (cont.isActive) cont.resume(result.values.any { it })
+      }
+      launcher = registered
+      registered.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
   }
 
