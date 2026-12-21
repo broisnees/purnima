@@ -22,6 +22,13 @@ const WEB = {
   calendar: { en: 'Calendar', ne: 'पात्रो' },
   language: { en: 'Language', ne: 'भाषा' },
   install: { en: 'Install', ne: 'इन्स्टल' },
+  go: { en: 'Go', ne: 'जाऊ' },
+  chooseMonth: { en: 'Choose month and year', ne: 'महिना र वर्ष छान्नुहोस्' },
+  goToDate: { en: 'Go to date, YYYY-MM-DD', ne: 'मितिमा जानुहोस्, YYYY-MM-DD' },
+  theme: { en: 'Theme', ne: 'रङ' },
+  light: { en: 'Light', ne: 'उज्यालो' },
+  dark: { en: 'Dark', ne: 'अँध्यारो' },
+  system: { en: 'Match system', ne: 'फोन जस्तै' },
   observances: { en: 'Observances', ne: 'पर्व र दिवस' },
   none: { en: 'No festivals or observances', ne: 'कुनै पर्व वा दिवस छैन' },
   times: { en: 'Tithi times · Nepal time', ne: 'तिथिको समय · नेपाल समय' },
@@ -29,8 +36,8 @@ const WEB = {
   weekend: { en: 'Weekly holiday', ne: 'साप्ताहिक बिदा' },
   todayTag: { en: 'Today', ne: 'आज' },
   note: {
-    en: 'Tithi labels for 2067 to 2083 BS follow the published calendar. Other years are calculated for sunrise in Kathmandu. Tithi times are estimates in Nepal time. Future holidays may change.',
-    ne: '२०६७ देखि २०८३ सालसम्मका तिथि प्रकाशित पात्रो अनुसार छन्। अन्य वर्षका तिथि काठमाडौंको सूर्योदयका आधारमा गणना गरिएका छन्। तिथिको समय नेपाल समयअनुसार अनुमानित हो। आगामी बिदा फेरिन सक्छन्।',
+    en: 'Tithi labels for 2067 to 2083 BS follow the published calendar. Other years are calculated for sunrise in Kathmandu. Tithi times are calculated to the minute in Nepal time. Future holidays may change.',
+    ne: '२०६७ देखि २०८३ सालसम्मका तिथि प्रकाशित पात्रो अनुसार छन्। अन्य वर्षका तिथि काठमाडौंको सूर्योदयका आधारमा गणना गरिएका छन्। तिथिको समय नेपाल समयअनुसार मिनेटसम्म गणना गरिएको हो। आगामी बिदा फेरिन सक्छन्।',
   },
 } as const
 const w = (key: keyof typeof WEB) => WEB[key][state.lang]
@@ -43,8 +50,14 @@ const els = {
   wk: $<HTMLDivElement>('wk'),
   panel: $<HTMLElement>('panel'),
   title: $<HTMLHeadingElement>('title'),
-  month: $<HTMLSelectElement>('month'),
-  year: $<HTMLSelectElement>('year'),
+  pick: $<HTMLButtonElement>('pick'),
+  pickLabel: $<HTMLSpanElement>('pickLabel'),
+  picker: $<HTMLDivElement>('picker'),
+  pickYear: $<HTMLInputElement>('pickYear'),
+  pickMonths: $<HTMLDivElement>('pickMonths'),
+  pickDate: $<HTMLInputElement>('pickDate'),
+  pickGo: $<HTMLFormElement>('pickGo'),
+  pickToday: $<HTMLButtonElement>('pickToday'),
   other: $<HTMLSpanElement>('other'),
   prev: $<HTMLButtonElement>('prev'),
   next: $<HTMLButtonElement>('next'),
@@ -52,7 +65,36 @@ const els = {
   cal: $<HTMLDivElement>('cal'),
   lang: $<HTMLDivElement>('lang'),
   install: $<HTMLButtonElement>('install'),
+  theme: $<HTMLDivElement>('theme'),
 }
+
+type Theme = 'light' | 'dark' | 'system'
+const lightQuery = matchMedia('(prefers-color-scheme: light)')
+let theme: Theme = (() => {
+  try {
+    const t = (JSON.parse(localStorage.getItem(SETTINGS) ?? '{}') as { theme?: unknown }).theme
+    return t === 'light' || t === 'dark' ? t : 'system'
+  } catch {
+    return 'system'
+  }
+})()
+
+/** Applies my theme choice; "system" follows the device and keeps following it. */
+function applyTheme() {
+  const light = theme === 'light' || (theme === 'system' && lightQuery.matches)
+  document.documentElement.dataset.theme = light ? 'light' : 'dark'
+  $<HTMLMetaElement>('theme-color').content = light ? '#fafafa' : '#0a0a0a'
+  for (const b of els.theme.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === theme))
+}
+lightQuery.addEventListener('change', () => { if (theme === 'system') applyTheme() })
+els.theme.addEventListener('click', (e) => {
+  const v = (e.target as Element).closest('button')?.dataset.v as Theme | undefined
+  if (v === undefined || v === theme) return
+  theme = v
+  applyTheme()
+  save()
+})
+applyTheme()
 
 function loadSettings(): { primary: Primary; lang: Lang } {
   try {
@@ -77,6 +119,8 @@ const state = {
   model: null as MonthModel | null,
   /** Header text and pickers depend on (primary, lang) only, so they rebuild only when those change. */
   chrome: '',
+  /** Direction of the next month change, for the slide: -1, 0 or 1. */
+  dir: 0,
 }
 let explain: Explain | null = null
 
@@ -108,11 +152,10 @@ function setChrome() {
   const { primary, lang } = state
   document.documentElement.lang = lang
   const months = primary === 'bs' ? BS_MONTHS[lang] : AD_MONTHS[lang]
-  els.month.innerHTML = months.map((m, i) => `<option value="${i + 1}">${esc(m)}</option>`).join('')
-  const [y0, y1] = yearRange(primary)
-  let years = ''
-  for (let y = y0; y <= y1; y++) years += `<option value="${y}">${digits(y, lang)}</option>`
-  els.year.innerHTML = years
+  els.pickMonths.innerHTML = months.map((m, i) => `<button type="button" role="gridcell" data-m="${i + 1}">${esc(m)}</button>`).join('')
+  els.pickDate.placeholder = primary === 'bs' ? '2083-09-09' : '2026-12-24'
+  els.pickToday.textContent = w('today')
+  $<HTMLButtonElement>('pickGoBtn').textContent = w('go')
   const days = WEEKDAYS_SHORT[lang]
   let head = ''
   for (let i = 0; i < 7; i++) {
@@ -123,11 +166,19 @@ function setChrome() {
   els.today.textContent = w('today')
   els.prev.setAttribute('aria-label', w('prev'))
   els.next.setAttribute('aria-label', w('next'))
-  els.month.setAttribute('aria-label', w('month'))
-  els.year.setAttribute('aria-label', w('year'))
+  els.pick.setAttribute('aria-label', w('chooseMonth'))
+  els.pickYear.setAttribute('aria-label', w('year'))
+  els.pickDate.setAttribute('aria-label', w('goToDate'))
   els.cal.setAttribute('aria-label', w('calendar'))
   els.lang.setAttribute('aria-label', w('language'))
-  els.install.textContent = w('install')
+  els.install.querySelector('span')!.textContent = w('install')
+  els.theme.setAttribute('aria-label', w('theme'))
+  for (const b of els.theme.querySelectorAll('button')) {
+    const v = b.dataset.v as Theme
+    b.setAttribute('aria-label', w(v))
+    b.title = w(v)
+    b.setAttribute('aria-pressed', String(v === theme))
+  }
   for (const b of els.cal.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === primary))
   for (const b of els.lang.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === lang))
 }
@@ -141,8 +192,14 @@ function renderMonth() {
   const ne = lang === 'ne'
   const title = `${monthName(primary, ref.m, lang)} ${digits(ref.y, lang)}`
   els.title.textContent = title
-  els.month.value = String(ref.m)
-  els.year.value = String(ref.y)
+  els.pickLabel.textContent = title
+  const dir = state.dir
+  state.dir = 0
+  els.rows.classList.remove('go-next', 'go-prev')
+  if (dir !== 0) {
+    void els.rows.offsetWidth // restart the slide
+    els.rows.classList.add(dir > 0 ? 'go-next' : 'go-prev')
+  }
   els.other.textContent = otherSpan(model, primary, lang)
   document.title = `${title} · Purnima`
 
@@ -247,6 +304,7 @@ function select(day: number, opts: { focus?: boolean; view?: MonthRef } = {}) {
 function shiftMonth(n: number, focus = false) {
   const ref = addMonths(state.ref, n)
   if (!inRange(ref, state.primary)) return
+  state.dir = Math.sign(n)
   const model = month(ref, state.primary)
   const dom = state.model === null ? 1 : state.selected - state.model.first + 1
   select(model.first + Math.min(Math.max(dom, 1), model.last - model.first + 1) - 1, { focus, view: ref })
@@ -254,9 +312,11 @@ function shiftMonth(n: number, focus = false) {
 
 function save() {
   try {
-    localStorage.setItem(SETTINGS, JSON.stringify({ primary: state.primary, lang: state.lang }))
+    localStorage.setItem(SETTINGS, JSON.stringify({ primary: state.primary, lang: state.lang, theme }))
   } catch {}
 }
+
+
 
 function setPrimary(primary: Primary) {
   if (primary === state.primary) return
@@ -313,16 +373,119 @@ document.addEventListener('keydown', (e) => {
   if (t.closest('select, input, textarea')) return
   if (e.key === 't' || e.key === 'T') select(todayDay(), { focus: els.rows.contains(t) })
   else if (!els.rows.contains(t) && (e.key === '[' || e.key === ']')) shiftMonth(e.key === '[' ? -1 : 1)
+  else if (!els.rows.contains(t) && (e.key === 'PageUp' || e.key === 'PageDown')) { e.preventDefault(); shiftMonth(e.key === 'PageUp' ? -1 : 1) }
 })
 
 els.prev.addEventListener('click', () => shiftMonth(-1))
 els.next.addEventListener('click', () => shiftMonth(1))
 els.today.addEventListener('click', () => {
   state.today = todayDay()
+  state.dir = Math.sign(state.today - state.selected)
   select(state.today)
 })
-els.month.addEventListener('change', () => shiftMonth(Number(els.month.value) - state.ref.m))
-els.year.addEventListener('change', () => shiftMonth((Number(els.year.value) - state.ref.y) * 12))
+// ---- month and year finder ----
+let pickY = 0
+const toLatin = (v: string) => v.replace(/[०-९]/g, (c) => String(c.charCodeAt(0) - 0x0966)).trim()
+function paintPicker() {
+  const [y0, y1] = yearRange(state.primary)
+  els.pickYear.value = digits(pickY, state.lang)
+  els.pickYear.classList.remove('bad')
+  $<HTMLButtonElement>('pyPrev').disabled = pickY <= y0
+  $<HTMLButtonElement>('pyNext').disabled = pickY >= y1
+  const now = monthOf(todayDay(), state.primary)
+  for (const b of els.pickMonths.querySelectorAll<HTMLButtonElement>('button')) {
+    const m = Number(b.dataset.m)
+    b.setAttribute('aria-selected', String(pickY === state.ref.y && m === state.ref.m))
+    b.classList.toggle('now', pickY === now.y && m === now.m)
+    b.disabled = !inRange({ y: pickY, m }, state.primary)
+  }
+}
+function openPicker() {
+  pickY = state.ref.y
+  paintPicker()
+  els.pickDate.value = ''
+  els.pickDate.classList.remove('bad')
+  const r = els.pick.getBoundingClientRect()
+  els.picker.style.top = `${r.bottom + 8}px`
+  els.picker.style.left = `${Math.max(12, r.left)}px`
+  els.picker.hidden = false
+  els.pick.setAttribute('aria-expanded', 'true')
+  els.pickMonths.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus()
+}
+function closePicker(focus = true) {
+  if (els.picker.hidden) return
+  els.picker.hidden = true
+  els.pick.setAttribute('aria-expanded', 'false')
+  if (focus) els.pick.focus()
+}
+function goTo(ref: MonthRef) {
+  if (!inRange(ref, state.primary)) return
+  shiftMonth((ref.y - state.ref.y) * 12 + (ref.m - state.ref.m))
+}
+els.pick.addEventListener('click', () => (els.picker.hidden ? openPicker() : closePicker()))
+$<HTMLButtonElement>('pyPrev').addEventListener('click', () => { pickY--; paintPicker() })
+$<HTMLButtonElement>('pyNext').addEventListener('click', () => { pickY++; paintPicker() })
+els.pickYear.addEventListener('change', () => {
+  const y = Number(toLatin(els.pickYear.value))
+  const [y0, y1] = yearRange(state.primary)
+  if (!Number.isInteger(y) || y < y0 || y > y1) { els.pickYear.classList.add('bad'); return }
+  pickY = y
+  paintPicker()
+})
+els.pickYear.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); pickY += e.key === 'ArrowUp' ? 1 : -1; paintPicker() }
+  if (e.key === 'Enter') { e.preventDefault(); els.pickYear.dispatchEvent(new Event('change')) }
+})
+els.pickMonths.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLButtonElement>('button[data-m]')
+  if (b === null || b.disabled) return
+  goTo({ y: pickY, m: Number(b.dataset.m) })
+  closePicker()
+})
+els.pickMonths.addEventListener('keydown', (e) => {
+  const k = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 } as Record<string, number>)[e.key]
+  if (k === undefined) return
+  e.preventDefault()
+  const all = [...els.pickMonths.querySelectorAll<HTMLButtonElement>('button')]
+  const i = all.indexOf(document.activeElement as HTMLButtonElement)
+  all[Math.min(11, Math.max(0, (i < 0 ? 0 : i) + k))]?.focus()
+})
+els.pickGo.addEventListener('submit', (e) => {
+  e.preventDefault()
+  const hit = parseDayHash(`${state.primary}:${toLatin(els.pickDate.value).replace(/[/. ]/g, '-')}`)
+  if (hit === null) { els.pickDate.classList.add('bad'); return }
+  closePicker(false)
+  state.dir = Math.sign(hit.day - state.selected)
+  select(hit.day, { focus: true })
+})
+els.pickToday.addEventListener('click', () => {
+  closePicker(false)
+  state.today = todayDay()
+  state.dir = Math.sign(state.today - state.selected)
+  select(state.today, { focus: true })
+})
+els.picker.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closePicker() } })
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target as Node
+  if (!els.picker.hidden && !els.picker.contains(t) && !els.pick.contains(t)) closePicker(false)
+})
+addEventListener('resize', () => closePicker(false))
+
+// ---- swipe between months on touch screens ----
+let touch: { x: number; y: number; t: number } | null = null
+els.rows.addEventListener('touchstart', (e) => {
+  const p = e.touches[0]
+  touch = e.touches.length === 1 && p !== undefined ? { x: p.clientX, y: p.clientY, t: e.timeStamp } : null
+}, { passive: true })
+els.rows.addEventListener('touchend', (e) => {
+  const p = e.changedTouches[0]
+  if (touch === null || p === undefined) return
+  const dx = p.clientX - touch.x
+  const dy = p.clientY - touch.y
+  const fast = e.timeStamp - touch.t < 600
+  touch = null
+  if (fast && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) shiftMonth(dx < 0 ? 1 : -1)
+}, { passive: true })
 els.cal.addEventListener('click', (e) => {
   const v = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.v
   if (v === 'bs' || v === 'ad') setPrimary(v)
