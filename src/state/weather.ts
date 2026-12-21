@@ -32,6 +32,8 @@ const RETRY_MS = 5 * 60_000
 /** Short retry window when returning to the foreground after an offline failure. */
 const FOREGROUND_RETRY_MS = 5_000
 const NETWORK_TIMEOUT_MS = 8_000
+/** Longer than the native wait for a fresh fix (10 s on Android), so a slow fix is not thrown away. */
+const LOCATION_TIMEOUT_MS = 15_000
 
 export interface Coords {
   readonly lat: number
@@ -59,6 +61,10 @@ export interface Forecast {
   readonly at: number
 }
 
+export type LocationProblem = 'denied' | 'blocked' | 'off' | 'nofix'
+/** What tapping "use my location" can do right now. */
+export type LocationAccess = 'granted' | 'ask' | 'blocked' | 'off'
+
 export interface WeatherState {
   /** The Settings switch. On by default; the tile still asks before it uses location. */
   readonly enabled: boolean
@@ -67,8 +73,11 @@ export interface WeatherState {
   readonly place: string
   /** A location request or fetch is running. */
   readonly busy: boolean
-  /** The last location request was refused. */
-  readonly denied: boolean
+  /**
+   * Why the last location request gave nothing: refused (the phone may ask again), blocked (only
+   * Settings can allow it), location services off, or allowed but no fix in time. Null when fine.
+   */
+  readonly problem: LocationProblem | null
   /** The last network attempt failed or timed out. */
   readonly offline: boolean
 }
@@ -88,7 +97,7 @@ let state: WeatherState = {
   forecast: read<Forecast>('forecast'),
   place: store.getString('place') ?? '',
   busy: false,
-  denied: false,
+  problem: null,
   offline: false,
 }
 // Sun times on screen follow the saved location from the first frame.
@@ -132,26 +141,46 @@ export function setWeatherEnabled(on: boolean) {
   store.set('enabled', on)
   if (!on) {
     for (const k of ['coords', 'coordsAt', 'forecast', 'place', 'placeLang', 'tried']) store.remove(k)
-    set({ enabled: false, coords: null, forecast: null, place: '', denied: false, offline: false })
+    set({ enabled: false, coords: null, forecast: null, place: '', problem: null, offline: false })
     setSunPlace(null)
     return
   }
   set({ enabled: true })
 }
 
-/** The tap on "Use my location": asks for permission if needed, then fetches. */
+/** Permission first (the phone can ask even while location is off), then the phone's location switch. */
+export function locationAccess(): LocationAccess {
+  const l = location()
+  if (l.status() !== 'granted') return l.canAsk() ? 'ask' : 'blocked'
+  return l.servicesEnabled() ? 'granted' : 'off'
+}
+
+/** This app's settings page, or with `services` the phone's location settings. */
+export function openLocationSettings(services: boolean) {
+  location().openSettings(services)
+}
+
+function problemNow(): LocationProblem | null {
+  const access = locationAccess()
+  if (access === 'granted') return 'nofix'
+  if (access === 'ask') return 'denied'
+  return access
+}
+
+/** The tap on "Use my location" after its explanation: asks for permission if needed, then fetches. */
 export async function askLocation(lang: Lang) {
   if (!state.enabled || state.busy) return
-  set({ busy: true, denied: false, offline: false })
+  set({ busy: true, problem: null, offline: false })
   try {
-    const fix = await withTimeout(location().requestLocation(), NETWORK_TIMEOUT_MS)
+    const fix = await withTimeout(location().requestLocation(), LOCATION_TIMEOUT_MS)
     if (!fix.ok) {
-      set({ busy: false, denied: location().status() !== 'granted' })
+      set({ busy: false, problem: problemNow() })
       return
     }
     saveCoords({ lat: round2(fix.lat), lon: round2(fix.lon) })
   } catch {
-    set({ busy: false, offline: true })
+    // No fix in time is a location problem, not a network one: saying "offline" sent people the wrong way.
+    set({ busy: false, problem: problemNow() })
     return
   }
   set({ busy: false })
@@ -219,7 +248,7 @@ async function run(lang: Lang, forceLocation: boolean) {
   if (needLocation) {
     try {
       if (location().status() === 'granted') {
-        const fix = await withTimeout(location().requestLocation(), NETWORK_TIMEOUT_MS)
+        const fix = await withTimeout(location().requestLocation(), LOCATION_TIMEOUT_MS)
         if (fix.ok && state.enabled) saveCoords({ lat: round2(fix.lat), lon: round2(fix.lon) })
       }
     } catch {}
@@ -377,6 +406,19 @@ export function startWeather(onForeground: (fn: () => void) => void, lang: Lang)
     if (state.enabled) void refresh(lastLang)
   }, 500)
   onForeground(() => {
-    if (state.enabled) void refresh(lastLang, false, true)
+    if (!state.enabled) return
+    // Back from Settings: a problem that is gone clears, and the first fetch starts on its own.
+    if (state.problem !== null && state.coords === null) {
+      const access = locationAccess()
+      if (access === 'granted') {
+        set({ problem: null })
+        void askLocation(lastLang)
+        return
+      }
+      const now = problemNow()
+      if (now !== state.problem) set({ problem: now })
+      return
+    }
+    void refresh(lastLang, false, true)
   })
 }

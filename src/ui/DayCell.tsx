@@ -9,7 +9,6 @@ import { tithiName } from '../lib/astro'
 import { digits, type Lang } from '../lib/i18n'
 import type { Cell } from '../lib/month'
 import type { CellPrefs } from '../state/settings'
-import { eventTone } from './CalendarBits'
 import { Pressable } from './Pressable'
 import { T } from './T'
 import type { Theme } from './theme'
@@ -44,7 +43,8 @@ export function decorate(c: Cell, p: CellPrefs, lang: Lang, t: Theme, mark: bool
   for (const f of c.events) {
     const style = f.source && f.source !== 'core' ? p.orgs : p.festivals
     if (style === 'none') continue
-    const color = eventTone(f, t).fg
+    // Like a printed calendar: holiday names in red, everything else in quiet grey.
+    const color = f.holiday ? t.holiday : f.color ?? t.secondary
     if (style === 'dot') dots.push(color)
     else if (label === '') {
       label = lang === 'ne' ? f.ne : f.en
@@ -67,13 +67,17 @@ export function decorate(c: Cell, p: CellPrefs, lang: Lang, t: Theme, mark: bool
 }
 
 export const DayCell = memo(function DayCell({
-  cell, deco, other, width, lang, theme: t, today, selected, past = false, onSelect, onLong,
+  cell, deco, other, width, edge, last = false, lang, theme: t, today, selected, past = false, onSelect, onLong,
 }: {
   cell: Cell
   deco: CellDeco
   /** Show the other calendar's date in the corner. */
   other: boolean
   width: string
+  /** Last column: no rule on the right. */
+  edge: boolean
+  /** Bottom row: the grid's own border closes it. */
+  last?: boolean
   lang: Lang
   theme: Theme
   today: boolean
@@ -84,59 +88,59 @@ export const DayCell = memo(function DayCell({
   onLong: (day: number) => void
 }) {
   const red = cell.weekend || cell.holiday
-  const numColor = today ? t.onPrimary : !cell.inMonth ? t.muted : red ? t.holiday : t.foreground
-  const hasLabel = deco.label !== ''
+  const numColor = !cell.inMonth ? t.muted : today ? t.primaryText : red ? t.holiday : t.foreground
   return (
     <Pressable
       onPress={() => onSelect(cell.day)}
       onLongPress={() => onLong(cell.day)}
       haptic="selection"
-      pressScale={0.9}
-      layout={{ width: width as `${number}%`, height: 64, padding: 1.5 }}
+      pressScale={1}
+      layout={{ width: width as `${number}%`, height: 68 }}
     >
+      {/* A ruled paper-calendar cell. Every piece has a fixed slot, so numbers line up across a row
+          whether or not a day has a name or a tithi under it. */}
       <View
-        // Selection is a quiet neutral fill with no ring, so nothing inside the cell moves or gets clipped.
-        // The day number is the only item in the flow, so it sits at the exact optical centre of
-        // every cell; the other-calendar date, label and dots are pinned around it.
-        layout={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+        layout={{ flex: 1, alignItems: 'center', borderWidth: today ? 2 : 0 }}
         style={{
-          background: today ? t.primary : selected ? t.selected : undefined,
-          cornerRadius: 14,
+          background: selected ? (today ? t.primarySoft : t.selected) : undefined,
+          borderColor: t.primary,
           opacity: past && !selected ? 0.4 : 1,
         }}
       >
-        <T size={18} weight={today || selected ? 'bold' : 'semibold'} color={numColor} numberOfLines={1} iosRenderer="core-text" textAlign="center" layout={{ marginTop: deco.tithi ? -10 : hasLabel ? -3 : 0 }}>
+        <T size={19} weight={today || selected ? 'bold' : 'semibold'} color={numColor} numberOfLines={1} iosRenderer="core-text" textAlign="center" layout={{ position: 'absolute', top: 13, left: 0, right: 0 }}>
           {digits(cell.num, lang)}
         </T>
         {deco.extra > 0 && (
-          <T size={9} weight="bold" color={today ? t.onPrimary : deco.labelColor} numberOfLines={1} layout={{ position: 'absolute', top: 4, left: 4 }}>
+          <T size={9} weight="bold" color={t.secondary} numberOfLines={1} layout={{ position: 'absolute', top: 4, left: 5 }}>
             {`+${digits(deco.extra, lang)}`}
           </T>
         )}
         {other && (
-          <T size={9} weight="medium" color={today ? t.onPrimary : t.muted} numberOfLines={1} iosRenderer="core-text" layout={{ position: 'absolute', top: 5, right: 7 }}>
+          <T size={9} weight="medium" color={t.muted} numberOfLines={1} iosRenderer="core-text" layout={{ position: 'absolute', top: 4, right: 5 }}>
             {digits(cell.other, lang)}
           </T>
         )}
-        {hasLabel && (
-          <T size={9} weight={deco.labelBold ? 'semibold' : 'regular'} color={today ? t.onPrimary : deco.labelColor} numberOfLines={1} ellipsizeMode="tail" textAlign="center" layout={{ position: 'absolute', left: 4, right: 4, bottom: deco.tithi ? 13 : 5 }}>
+        {deco.dots.length > 0 && (
+          <View layout={{ position: 'absolute', left: 0, right: 0, top: 40, flexDirection: 'row', justifyContent: 'center', gap: 3 }}>
+            {deco.dots.map((c, i) => (
+              <View key={i} layout={{ width: 4, height: 4 }} style={{ background: c, cornerRadius: 2 }} />
+            ))}
+          </View>
+        )}
+        {deco.label !== '' && (
+          <T size={9} weight={deco.labelBold ? 'semibold' : 'regular'} color={deco.labelColor} numberOfLines={1} ellipsizeMode="tail" textAlign="center" layout={{ position: 'absolute', left: 3, right: 3, bottom: deco.tithi ? 15 : 5 }}>
             {deco.label}
           </T>
         )}
         {deco.tithi !== '' && (
-          <T size={9} color={today ? t.onPrimary : t.secondary} numberOfLines={1} textAlign="center" layout={{ position: 'absolute', left: 2, right: 2, bottom: 1 }}>
+          <T size={9} color={t.muted} numberOfLines={1} textAlign="center" layout={{ position: 'absolute', left: 2, right: 2, bottom: 4 }}>
             {deco.tithi}
           </T>
         )}
-        {deco.dots.length > 0 && (
-          <View layout={{ position: 'absolute', left: 0, right: 0, bottom: deco.tithi ? 26 : hasLabel ? 16 : 7, flexDirection: 'row', justifyContent: 'center', gap: 3 }}>
-            {deco.dots.map((c, i) => (
-              <View key={i} layout={{ width: 5, height: 5 }} style={{ background: today ? t.onPrimary : c, cornerRadius: 2.5 }} />
-            ))}
-          </View>
-        )}
-        {deco.mark && <View layout={{ position: 'absolute', top: deco.extra ? 18 : 7, left: 5, width: 6, height: 6 }} style={{ background: today ? t.onPrimary : t.primary, cornerRadius: 3 }} />}
+        {deco.mark && <View layout={{ position: 'absolute', top: deco.extra ? 17 : 6, left: 6, width: 5, height: 5 }} style={{ background: t.primary, cornerRadius: 2.5 }} />}
       </View>
+      {!last && <View layout={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1 }} style={{ background: t.separator }} />}
+      {!edge && <View layout={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: 1 }} style={{ background: t.separator }} />}
     </Pressable>
   )
 })

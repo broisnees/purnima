@@ -44,7 +44,12 @@ const TERM_TITLE: Record<string, { en: string; ne: string }> = {
 
 function entry(topic: Topic): Explainer | undefined {
   if (topic.kind === 'tithi') return TITHIS[topic.tithi]
-  if (topic.kind === 'festival') return festivalExplainer(topic.f.en) ?? FESTIVALS[festivalKey(topic.f.en)] ?? basics(topic.f)
+  if (topic.kind === 'festival') {
+    const b = basics(topic.f)
+    const e = festivalExplainer(topic.f.en) ?? FESTIVALS[festivalKey(topic.f.en)]
+    // Every event shows its own date and tithi first, then what is special about it.
+    return e === undefined ? b : { ...e, facts: [...b.facts!.slice(0, 2), ...(e.facts ?? [])] }
+  }
   return TERMS[topic.key]
 }
 

@@ -136,7 +136,8 @@ export function Home() {
               <View layout={{ width: PILL_W, height: PILL_H, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name={icon} size={22} color={on ? t.primaryText : t.iconMuted} />
               </View>
-              <T size="caption" weight="semibold" color={on ? t.primaryText : t.secondary} numberOfLines={1}>{tr(item.label, lang)}</T>
+              {/* Stretch to the tab's width: measured at its own width, "Reminders" was cut short. */}
+              <T size="caption" weight="semibold" color={on ? t.primaryText : t.secondary} numberOfLines={1} textAlign="center" layout={{ alignSelf: 'stretch', paddingHorizontal: 2 }}>{tr(item.label, lang)}</T>
             </Pressable>
           )
         })}

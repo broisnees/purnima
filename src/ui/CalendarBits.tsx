@@ -52,26 +52,35 @@ export function EventPill({ f, lang }: { f: Festival; lang: Lang }) {
   )
 }
 
-/** A line inside the day card. */
+/** A line inside the day card. The card's header carries the holiday tag, so every line looks the same. */
 export function EventLine({ f, lang }: { f: Festival; lang: Lang }) {
   const t = useTheme()
-  const tone = eventTone(f, t)
   const org = sourceName(f)
   return (
     <Pressable
       onPress={() => explain({ kind: 'festival', f }, lang)}
       disabled={!canExplain({ kind: 'festival', f })}
       pressScale={0.98}
-      layout={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
+      layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}
     >
-      <Icon name={festivalIcon(f)} size={18} color={tone.fg} />
+      <Icon name={festivalIcon(f)} size={18} color={t.iconMuted} />
       <View layout={{ flex: 1 }}>
-        <T weight="medium" color={tone.fg}>{eventText(f, lang)}</T>
+        <T weight="medium" color={t.foreground} numberOfLines={2}>{lang === 'ne' ? f.ne : f.en}</T>
         {(org !== undefined || f.note !== undefined) && (
           <T size="sm" color={t.secondary} numberOfLines={2}>{[org, f.note].filter(Boolean).join(' · ')}</T>
         )}
       </View>
     </Pressable>
+  )
+}
+
+/** The one red mark a holiday gets in a list, so every name stays the same calm colour. */
+export function HolidayPill({ lang }: { lang: Lang }) {
+  const t = useTheme()
+  return (
+    <View layout={{ paddingHorizontal: 8, height: 22, justifyContent: 'center' }} style={{ background: t.dangerSoft, cornerRadius: 11 }}>
+      <T size="caption" weight="semibold" color={t.holiday} numberOfLines={1}>{tr('holiday', lang)}</T>
+    </View>
   )
 }
 

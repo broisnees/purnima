@@ -38,6 +38,51 @@ function x(summary: Text, en: string[], ne: string[], facts?: Fact[]): Explainer
 const DASHAIN = f('also', 'Part of Dashain', 'दशैंको एक दिन')
 const TIHAR = f('also', 'Part of Tihar (Yamapanchak)', 'तिहार (यमपञ्चक) को एक दिन')
 
+
+/** Every Ekadashi shares its meaning; `en` and `ne` add what is special about this one. */
+function ekadashi(en?: string, ne?: string): Explainer {
+  return x(
+    t('A day of fasting and Vishnu worship on Ekadashi, the eleventh lunar day.', 'एकादशी, अर्थात् चान्द्र पक्षको एघारौं दिनमा व्रत र विष्णु पूजा गरिने दिन।'),
+    [
+      ...(en !== undefined ? [en] : []),
+      'Ekadashi comes twice a month, on the eleventh day of each lunar fortnight. Devotees of Vishnu fast, some without grains and some without food at all, and break the fast on Dwadashi the next morning.',
+      'Each of the year’s Ekadashis has its own name and story. The Tithi row shows the lunar month and fortnight of this one.',
+    ],
+    [
+      ...(ne !== undefined ? [ne] : []),
+      'एकादशी महिनामा दुई पटक, हरेक पक्षको एघारौं दिन पर्छ। विष्णुका भक्तहरू व्रत बस्छन्, कोही अन्न नखाई र कोही केही नखाई, र भोलिपल्ट बिहान द्वादशीमा व्रत तोड्छन्।',
+      'वर्षका हरेक एकादशीको आफ्नै नाम र कथा छ। तिथि पङ्क्तिमा यसको चान्द्र महिना र पक्ष देखिन्छ।',
+    ],
+  )
+}
+
+/** Pradosh: Shiva worship at dusk on Trayodashi; `en` and `ne` add the weekday variant. */
+function pradosh(en?: string, ne?: string): Explainer {
+  return x(
+    t('An evening fast for Shiva on Trayodashi, the thirteenth lunar day.', 'त्रयोदशी, अर्थात् चान्द्र पक्षको तेह्रौं दिन साँझ शिवका लागि बसिने व्रत।'),
+    [
+      ...(en !== undefined ? [en] : []),
+      'Pradosh comes twice a month. Devotees fast through the day and worship Shiva at dusk, the pradosh time, when he is believed to be most easily pleased.',
+    ],
+    [
+      ...(ne !== undefined ? [ne] : []),
+      'प्रदोष महिनामा दुई पटक पर्छ। भक्तहरू दिनभर व्रत बस्छन् र साँझ प्रदोष कालमा शिवको पूजा गर्छन्, जुन बेला शिव छिटो प्रसन्न हुन्छन् भन्ने विश्वास छ।',
+    ],
+  )
+}
+
+/** Two dates for one Ekadashi: why the Smarta and Vaishnava fasts can differ. */
+const TRADITION: Record<string, Text> = {
+  Smarta: t(
+    'This is the Smarta date, kept by most householders. When Ekadashi touches Dashami before dawn, Vaishnavas fast a day later, so the calendar lists both.',
+    'यो स्मार्त मिति हो, जुन धेरैजसो गृहस्थले मान्छन्। बिहान सूर्योदयअघि एकादशीमा दशमी छोएमा वैष्णवहरू एक दिनपछि व्रत बस्छन्, त्यसैले पात्रोमा दुवै मिति राखिन्छ।',
+  ),
+  Vaishnava: t(
+    'This is the Vaishnava date. Vaishnavas avoid an Ekadashi touched by Dashami before dawn and fast a day later, so the calendar lists both.',
+    'यो वैष्णव मिति हो। वैष्णवहरू सूर्योदयअघि दशमी छोएको एकादशीमा व्रत नबसी एक दिनपछि बस्छन्, त्यसैले पात्रोमा दुवै मिति राखिन्छ।',
+  ),
+}
+
 const BY_NAME: Record<string, Explainer> = {
   'Ram Navami': x(
     t('The birthday of Lord Ram, on the ninth day of the bright half of Chaitra.', 'चैत्र शुक्ल नवमीमा पर्ने भगवान् रामको जन्मदिन।'),
@@ -678,6 +723,463 @@ const BY_NAME: Record<string, Explainer> = {
     ],
     [f('observed', 'December 25', 'डिसेम्बर २५'), f('who', 'Christians', 'इसाई समुदाय')],
   ),
+
+  // Ekadashis, Pradosh and the rest of the dated calendar. The sheet adds each event's own date
+  // and tithi, so these say what the day is, not which month it falls in.
+
+  'Aja Ekadashi Vrata': ekadashi(),
+  'Amalaki Ekadashi Vrata': ekadashi(),
+  'Apara Ekadashi Vrata': ekadashi(),
+  'Bhima Ekadashi Vrata': ekadashi(),
+  'Indira Ekadashi Vrata': ekadashi(),
+  'Kamada Ekadashi Vrata': ekadashi(),
+  'Kamika Ekadashi Vrata': ekadashi(),
+  'Mohini Ekadashi Vrata': ekadashi(),
+  'Papamochani Ekadashi Vrata': ekadashi(),
+  'Rama Ekadashi Vrata': ekadashi(),
+  'Safala Ekadashi Vrata': ekadashi(),
+  'Shattila Ekadashi Vrata': ekadashi(),
+  'Utpattika Ekadashi Vrata': ekadashi(),
+  'Varuthini Ekadashi Vrata': ekadashi(),
+  'Vijaya Ekadashi Vrata': ekadashi(),
+  'Yogini Ekadashi Vrata': ekadashi(),
+  'Apara Ekadashi': ekadashi(),
+  'Nirjala Ekadashi Vrata': ekadashi(
+    'Nirjala means without water: those who keep it go the whole day without food or even water. It is counted the strictest Ekadashi of the year.',
+    'निर्जला भनेको पानीबिना हो: यो व्रत बस्नेहरू दिनभर खाना मात्र होइन पानी पनि लिँदैनन्। यसलाई वर्षकै सबैभन्दा कडा एकादशी मानिन्छ।',
+  ),
+  'Harishayani Ekadashi Vrata': ekadashi(
+    'On this Ekadashi Vishnu is said to lie down for four months of sleep, which begins Chaturmas. In Nepal many households plant tulsi on this day.',
+    'यस एकादशीमा भगवान् विष्णु चार महिनाका लागि शयन गर्छन् भन्ने मान्यता छ, र यहीँबाट चातुर्मास सुरु हुन्छ। नेपालमा धेरै घरमा यो दिन तुलसी रोपिन्छ।',
+  ),
+  'Hariparivartini Ekadashi Vrata': ekadashi(
+    'Vishnu, asleep since Harishayani Ekadashi, is said to turn onto his other side on this day.',
+    'हरिशयनी एकादशीदेखि शयनमा रहेका विष्णुले यो दिन कोल्टे फेर्छन् भन्ने मान्यता छ।',
+  ),
+  'Haribodhini Ekadashi Vrata': ekadashi(
+    'Vishnu is said to wake from his four months of sleep, which ends Chaturmas. Weddings and other auspicious work resume after it, and Budhanilkantha draws large crowds.',
+    'विष्णु चार महिनाको शयनबाट ब्युँझन्छन् भन्ने मान्यता छ, र चातुर्मास सकिन्छ। यसपछि विवाह जस्ता शुभ काम फेरि सुरु हुन्छन्, र बुढानीलकण्ठमा ठूलो भीड लाग्छ।',
+  ),
+  'Padmini Ekadashi Vrata': ekadashi(
+    'Padmini falls in the bright half of an adhik maas, the extra lunar month, so it comes only in years that have one.',
+    'पद्मिनी एकादशी अधिक मासको शुक्ल पक्षमा पर्छ, त्यसैले अधिक मास भएका वर्षमा मात्र आउँछ।',
+  ),
+  'Parama Ekadashi Vrata': ekadashi(
+    'Parama falls in the dark half of an adhik maas, the extra lunar month, so it comes only in years that have one.',
+    'परमा एकादशी अधिक मासको कृष्ण पक्षमा पर्छ, त्यसैले अधिक मास भएका वर्षमा मात्र आउँछ।',
+  ),
+  'Putrada Ekadashi Vrata': ekadashi(
+    'There are two Putrada Ekadashis a year. Parents keep the fast for the wellbeing of their children, and couples for the wish to have a child.',
+    'वर्षमा दुई पटक पुत्रदा एकादशी पर्छ। आमाबुबा सन्तानको कल्याणका लागि र दम्पती सन्तान प्राप्तिको कामनाले यो व्रत बस्छन्।',
+  ),
+  'Mokshada Ekadashi Vrata': ekadashi(
+    'Mokshada Ekadashi falls on the same day as Gita Jayanti, when the Bhagavad Gita is remembered.',
+    'मोक्षदा एकादशी र गीता जयन्ती एकै दिन पर्छन्, जुन दिन भगवद्गीता सम्झिइन्छ।',
+  ),
+
+  'Pradosh Vrata': pradosh(),
+  'Som Pradosh Vrata': pradosh(
+    'When Pradosh falls on a Monday, Shiva’s own day, it is called Som Pradosh and is held especially auspicious.',
+    'प्रदोष सोमबार, अर्थात् शिवकै दिनमा पर्दा यसलाई सोम प्रदोष भनिन्छ र विशेष शुभ मानिन्छ।',
+  ),
+
+  'Udhauli Parva': x(
+    t('The Kirat festival of the winter descent, on the full moon of Mangsir.', 'मंसिर पूर्णिमामा पर्ने, किरातहरूको जाडोतिर बेंसी झर्ने पर्व।'),
+    [
+      'Udhauli marks the season when people and herds move down from the hills to warmer valleys and the harvest is gathered in. Kirat Rai, Limbu, Yakkha and Sunuwar communities give thanks to nature and their ancestors.',
+      'Its partner is Ubhauli in Baisakh, the move back up. Both are celebrated with the Sakela or Sakewa dance in a circle.',
+    ],
+    [
+      'उधौली मानिस र वस्तुभाउ पहाडबाट न्यानो बेंसीतिर झर्ने र अन्नबाली भित्र्याउने समयको पर्व हो। किरात राई, लिम्बु, याक्खा र सुनुवार समुदायले प्रकृति र पितृप्रति आभार प्रकट गर्छन्।',
+      'यसको जोडी वैशाखको उभौली हो, जब फेरि उकालो लागिन्छ। दुवैमा घेरा बनाएर साकेला वा साकेवा नाच नाचिन्छ।',
+    ],
+    [f('who', 'Kirat communities', 'किरात समुदाय')],
+  ),
+  'Ubhauli Parva': x(
+    t('The Kirat festival of the spring ascent, on the full moon of Baisakh.', 'वैशाख पूर्णिमामा पर्ने, किरातहरूको उकालो लाग्ने पर्व।'),
+    [
+      'Ubhauli marks the season when people and herds move back up to the hills and planting begins. Kirat Rai, Limbu, Yakkha and Sunuwar communities pray to nature for a good year.',
+      'Its partner is Udhauli in Mangsir, the move down. Both are celebrated with the Sakela or Sakewa dance in a circle.',
+    ],
+    [
+      'उभौली मानिस र वस्तुभाउ फेरि पहाडतिर उक्लने र खेती सुरु गर्ने समयको पर्व हो। किरात राई, लिम्बु, याक्खा र सुनुवार समुदायले राम्रो वर्षका लागि प्रकृतिसँग प्रार्थना गर्छन्।',
+      'यसको जोडी मंसिरको उधौली हो, जब बेंसी झरिन्छ। दुवैमा घेरा बनाएर साकेला वा साकेवा नाच नाचिन्छ।',
+    ],
+    [f('who', 'Kirat communities', 'किरात समुदाय')],
+  ),
+  'Jyapu Diwas': x(
+    t('A day honouring the Jyapu, the Newar farming community of the Kathmandu Valley.', 'काठमाडौं उपत्यकाका नेवार किसान समुदाय, ज्यापूलाई सम्मान गर्ने दिन।'),
+    [
+      'Jyapu Diwas falls on Yomari Punhi, when the rice harvest is in. Jyapu families, the farmers of the valley for centuries, celebrate their culture with processions in traditional dress, music and food.',
+    ],
+    [
+      'ज्यापू दिवस धान भित्र्याइसकेपछिको योमरी पुन्हीमा पर्छ। शताब्दियौंदेखि उपत्यकाका किसान रहेका ज्यापू परिवारहरू परम्परागत पोशाक, बाजा र खानासहित र्‍याली गरेर आफ्नो संस्कृति मनाउँछन्।',
+    ],
+    [f('who', 'Newar community', 'नेवार समुदाय')],
+  ),
+  'Dhanya Poornima': x(
+    t('The Mangsir full moon as a thanksgiving for the new grain.', 'नयाँ अन्नप्रति आभार प्रकट गर्ने मंसिर पूर्णिमा।'),
+    [
+      'Dhanya means grain. By this full moon the rice harvest is in, and families give thanks for it. The same day is Yomari Punhi for Newars and Udhauli for Kirat communities.',
+    ],
+    [
+      'धान्य भनेको अन्न हो। यो पूर्णिमासम्म धान भित्रिसकेको हुन्छ, र परिवारहरू त्यसप्रति आभार प्रकट गर्छन्। यही दिन नेवारहरूको योमरी पुन्ही र किरातहरूको उधौली पनि हो।',
+    ],
+  ),
+  'Dattatreya Jayanti': x(
+    t('The birthday of Dattatreya, on the full moon of Mangsir.', 'मंसिर पूर्णिमामा पर्ने दत्तात्रेयको जन्मोत्सव।'),
+    [
+      'Dattatreya is worshipped as one form joining Brahma, Vishnu and Shiva, and is often shown with three heads. Devotees fast and visit his temples, such as the Dattatreya temple in Bhaktapur.',
+    ],
+    [
+      'दत्तात्रेयलाई ब्रह्मा, विष्णु र महेश्वर तीनै देवताको संयुक्त रूपमा पुजिन्छ, र प्रायः तीन शिरसहित देखाइन्छ। भक्तहरू व्रत बस्छन् र भक्तपुरको दत्तात्रेय मन्दिर जस्ता मन्दिर जान्छन्।',
+    ],
+  ),
+  'Gita Jayanti': x(
+    t('The day the Bhagavad Gita is remembered, on Mangsir Shukla Ekadashi.', 'मंसिर शुक्ल एकादशीमा भगवद्गीता सम्झने दिन।'),
+    [
+      'Tradition holds that on this day Krishna taught the Bhagavad Gita to Arjuna on the battlefield of Kurukshetra. People read or recite the Gita, and temples hold talks on it.',
+      'It falls on the same day as Mokshada Ekadashi, so many also keep the Ekadashi fast.',
+    ],
+    [
+      'परम्परा अनुसार यही दिन कुरुक्षेत्रको रणभूमिमा कृष्णले अर्जुनलाई भगवद्गीताको उपदेश दिएका थिए। मानिसहरू गीता पढ्छन् वा पाठ गर्छन्, र मन्दिरमा गीता प्रवचन हुन्छ।',
+      'यो मोक्षदा एकादशीकै दिन पर्ने भएकाले धेरैले एकादशी व्रत पनि बस्छन्।',
+    ],
+  ),
+  'Vivah Panchami': x(
+    t('The wedding day of Ram and Sita, on Mangsir Shukla Panchami.', 'मंसिर शुक्ल पञ्चमीमा पर्ने राम र सीताको विवाह दिन।'),
+    [
+      'Vivah Panchami re-enacts the marriage of Ram and Sita from the Ramayana. Janakpur, Sita’s home, holds the biggest celebration, with a wedding procession and rituals at the Janaki temple over several days.',
+    ],
+    [
+      'विवाह पञ्चमीमा रामायणमा वर्णित राम र सीताको विवाह दोहोर्‍याइन्छ। सीताको माइती जनकपुरमा सबैभन्दा ठूलो उत्सव हुन्छ, जहाँ जानकी मन्दिरमा धेरै दिनसम्म जन्ती र विवाहका विधि गरिन्छ।',
+    ],
+    [f('where', 'Janakpur above all', 'विशेषगरी जनकपुर')],
+  ),
+  'Mha Puja': x(
+    t('The Newar worship of one’s own body and spirit, on the Nepal Sambat New Year.', 'नेपाल संवत्को नयाँ वर्षमा गरिने, आफ्नै शरीर र आत्माको नेवारी पूजा।'),
+    [
+      'On Mha Puja each member of the family sits before a mandala drawn for them, and the household worships the self for health and long life in the year ahead. A festive meal follows.',
+      'It falls on Kartik Shukla Pratipada during Tihar, the first day of the Nepal Sambat year.',
+    ],
+    [
+      'म्हपूजामा परिवारका हरेक सदस्य आफ्नै लागि बनाइएको मण्डलअगाडि बस्छन्, र आउँदो वर्ष स्वस्थ र दीर्घायु होस् भनी आफ्नै पूजा गरिन्छ। त्यसपछि भोज हुन्छ।',
+      'यो तिहारमा कार्तिक शुक्ल प्रतिपदाका दिन पर्छ, जुन नेपाल संवत्को पहिलो दिन हो।',
+    ],
+    [f('who', 'Newar community', 'नेवार समुदाय'), TIHAR],
+  ),
+  'Nepal Sambat New Year': x(
+    t('The first day of Nepal Sambat, the lunar era that began in 879 AD.', 'इस्वी ८७९ मा सुरु भएको चान्द्र संवत्, नेपाल संवत्को पहिलो दिन।'),
+    [
+      'Nepal Sambat begins on Kartik Shukla Pratipada, the day of Mha Puja during Tihar. Tradition credits Sankhadhar Sakhwa, a merchant of Kathmandu, with starting the era by paying off the people’s debts.',
+      'The day is marked with rallies, music and cultural programmes, especially by the Newar community.',
+    ],
+    [
+      'नेपाल संवत् तिहारको म्हपूजाको दिन, कार्तिक शुक्ल प्रतिपदाबाट सुरु हुन्छ। परम्परा अनुसार काठमाडौंका व्यापारी शंखधर साख्वाले जनताको ऋण तिरिदिएर यो संवत् चलाएका थिए।',
+      'यो दिन विशेषगरी नेवार समुदायले र्‍याली, बाजा र सांस्कृतिक कार्यक्रमसहित मनाउँछ।',
+    ],
+    [TIHAR],
+  ),
+  'Goru Puja': x(
+    t('The Tihar day when oxen are worshipped, on Kartik Shukla Pratipada.', 'कार्तिक शुक्ल प्रतिपदामा गोरुको पूजा गरिने तिहारको दिन।'),
+    [
+      'Farmers thank the oxen that plough their fields with garlands, tika and good food. Many also make a small hill of cow dung for Govardhan Puja, remembering Krishna lifting Govardhan hill.',
+    ],
+    [
+      'खेत जोत्ने गोरुलाई किसानहरूले माला, टीका र मीठो खाना दिएर आभार प्रकट गर्छन्। धेरैले कृष्णले गोवर्धन पर्वत उचालेको सम्झनामा गोबरको सानो डाँडो बनाएर गोवर्धन पूजा पनि गर्छन्।',
+    ],
+    [TIHAR],
+  ),
+  'Narak Chaturdashi': x(
+    t('Kartik Krishna Chaturdashi, the day Krishna defeated the demon Narakasura.', 'कृष्णले नरकासुरलाई परास्त गरेको दिन, कार्तिक कृष्ण चतुर्दशी।'),
+    [
+      'The day celebrates good overcoming evil. In Nepal it falls during Tihar, usually on the same day as Kukur Tihar, when dogs are honoured.',
+    ],
+    [
+      'यो दिन असत्यमाथि सत्यको जित मनाइन्छ। नेपालमा यो तिहारभित्र, प्रायः कुकुर तिहारकै दिन पर्छ।',
+    ],
+    [TIHAR],
+  ),
+  'Dhanteras': x(
+    t('Dhantrayodashi, two days before Laxmi Puja, when people buy gold, silver or new utensils.', 'लक्ष्मी पूजाभन्दा दुई दिनअघिको धनत्रयोदशी, जुन दिन सुन, चाँदी वा नयाँ भाँडा किनिन्छ।'),
+    [
+      'Dhanteras falls on Kartik Krishna Trayodashi. Buying metal on this day is believed to bring prosperity, and some worship Dhanvantari, the god of medicine.',
+    ],
+    [
+      'धनतेरस कार्तिक कृष्ण त्रयोदशीमा पर्छ। यो दिन धातु किन्दा समृद्धि आउँछ भन्ने विश्वास छ, र कतिपयले आयुर्वेदका देवता धन्वन्तरिको पूजा गर्छन्।',
+    ],
+    [f('also', 'Dhantrayodashi', 'धनत्रयोदशी')],
+  ),
+  'Dashain holiday': x(
+    t('An extra public holiday during Dashain.', 'दशैंका बेला दिइने थप सार्वजनिक बिदा।'),
+    [
+      'The government adds holidays around the main days of Dashain so people can travel home, receive tika from elders and spend time with family.',
+    ],
+    [
+      'मानिसहरू घर जान, ठूलाबडाबाट टीका थाप्न र परिवारसँग समय बिताउन सकून् भनेर सरकारले दशैंका मुख्य दिनवरिपरि थप बिदा दिन्छ।',
+    ],
+    [DASHAIN],
+  ),
+  'Tihar holiday': x(
+    t('An extra public holiday during Tihar.', 'तिहारका बेला दिइने थप सार्वजनिक बिदा।'),
+    [
+      'The government adds holidays around the main days of Tihar so families can celebrate Laxmi Puja, Mha Puja and Bhai Tika together.',
+    ],
+    [
+      'परिवारले लक्ष्मी पूजा, म्हपूजा र भाइटीका सँगै मनाउन सकून् भनेर सरकारले तिहारका मुख्य दिनवरिपरि थप बिदा दिन्छ।',
+    ],
+    [TIHAR],
+  ),
+  'Dhanu Sankranti': x(
+    t('The day the sun enters Dhanu (Sagittarius), which begins the month of Poush.', 'सूर्य धनु राशिमा प्रवेश गर्ने दिन, जसबाट पुस महिना सुरु हुन्छ।'),
+    [
+      'Each Sankranti is the sun moving into a new sign of the sidereal zodiac, and in the Bikram Sambat calendar it starts a new month. Poush is traditionally a quiet month without weddings.',
+    ],
+    [
+      'हरेक संक्रान्तिमा सूर्य निरयन राशिचक्रको नयाँ राशिमा सर्छ, र विक्रम संवत्मा नयाँ महिना सुरु हुन्छ। पुसलाई परम्परागत रूपमा विवाह नहुने शान्त महिना मानिन्छ।',
+    ],
+  ),
+  'Kwati Punhi': x(
+    t('The Newar name for the Shrawan full moon, when kwati soup is eaten.', 'श्रावण पूर्णिमाको नेवारी नाम, जुन दिन क्वाँटी खाइन्छ।'),
+    [
+      'Kwati is a soup of many sprouted beans, eaten to warm and strengthen the body at the end of the monsoon. The same full moon is Janai Purnima and Raksha Bandhan.',
+    ],
+    [
+      'क्वाँटी धेरै थरी टुसा उमारिएका गेडागुडीको झोल हो, जसलाई वर्षायामको अन्त्यतिर शरीर न्यानो र बलियो बनाउन खाइन्छ। यही पूर्णिमा जनै पूर्णिमा र रक्षाबन्धन पनि हो।',
+    ],
+    [f('food', 'Kwati, sprouted bean soup', 'क्वाँटी, टुसा उमारिएको गेडागुडीको झोल')],
+  ),
+  'Raksha Bandhan': x(
+    t('The Shrawan full moon when sisters tie a rakhi on their brothers’ wrists.', 'दिदीबहिनीले दाजुभाइको नाडीमा राखी बाँध्ने श्रावण पूर्णिमा।'),
+    [
+      'The rakhi is a thread of protection and affection. Brothers give gifts in return. In Nepal the same day is Janai Purnima, when a sacred thread is tied for protection.',
+    ],
+    [
+      'राखी सुरक्षा र मायाको धागो हो। बदलामा दाजुभाइले उपहार दिन्छन्। नेपालमा यही दिन जनै पूर्णिमा पनि हो, जुन दिन रक्षाका लागि डोरो बाँधिन्छ।',
+    ],
+  ),
+  'Nag Panchami': x(
+    t('Shrawan Shukla Panchami, when the nagas, serpent deities, are worshipped.', 'नाग देवताको पूजा गरिने श्रावण शुक्ल पञ्चमी।'),
+    [
+      'Households paste a picture of the nagas above the main door and offer milk and flowers, asking for protection and good rain. Nagas are believed to guard water and the earth.',
+    ],
+    [
+      'घरघरमा मूल ढोकामाथि नागको चित्र टाँसिन्छ र दूध र फूल चढाएर रक्षा र राम्रो वर्षाको कामना गरिन्छ। नागलाई पानी र धर्तीको रक्षक मानिन्छ।',
+    ],
+  ),
+  'Jitiya Parva': x(
+    t('The Jitiya fast kept by mothers in Mithila and among the Tharu for their children.', 'मिथिला र थारू समुदायमा आमाहरूले सन्तानका लागि बस्ने जितिया व्रत।'),
+    [
+      'Mothers fast, often without water, for the long life and wellbeing of their children, and break the fast the next day. It falls on Ashwin Krishna Ashtami.',
+    ],
+    [
+      'आमाहरू सन्तानको दीर्घायु र कल्याणका लागि प्रायः निर्जला व्रत बस्छन् र भोलिपल्ट व्रत तोड्छन्। यो आश्विन कृष्ण अष्टमीमा पर्छ।',
+    ],
+    [f('who', 'Mithila and Tharu communities', 'मिथिला र थारू समुदाय')],
+  ),
+  'Gaura Parva': x(
+    t('The festival of Gaura (Parvati) and Maheshwar (Shiva) in Sudurpashchim.', 'सुदूरपश्चिममा मनाइने गौरा (पार्वती) र महेश्वर (शिव) को पर्व।'),
+    [
+      'Women fast and soak five kinds of grain, called biruda, which are blessed and shared. Over several days people sing and dance the deuda, and Gaura is welcomed as a daughter returning home.',
+    ],
+    [
+      'महिलाहरू व्रत बस्छन् र पाँच थरी अन्न भिजाएर बिरुडा बनाउँछन्, जसलाई पूजा गरी प्रसादका रूपमा बाँडिन्छ। धेरै दिनसम्म देउडा गाइन्छ र नाचिन्छ, र गौरालाई माइत फर्केकी चेलीका रूपमा स्वागत गरिन्छ।',
+    ],
+    [f('where', 'Sudurpashchim and Karnali', 'सुदूरपश्चिम र कर्णाली')],
+  ),
+  'Bhoto Jatra': x(
+    t('The close of the Rato Machhindranath chariot festival in Lalitpur.', 'ललितपुरको रातो मछिन्द्रनाथ रथयात्राको समापन।'),
+    [
+      'At Jawalakhel a jewelled vest, the bhoto, is held up from the chariot for everyone to see. Legend tells of a dispute over who owned it, so it is shown to the public year after year.',
+      'Rato Machhindranath is worshipped as a giver of rain, and the festival comes before the planting season.',
+    ],
+    [
+      'जावलाखेलमा रथबाट रत्नजडित भोटो सबैले देख्ने गरी देखाइन्छ। भोटो कसको हो भन्ने विवादको कथा छ, त्यसैले वर्षेनि यसलाई जनतालाई देखाइन्छ।',
+      'रातो मछिन्द्रनाथलाई वर्षा दिने देवताका रूपमा पुजिन्छ, र यो जात्रा रोपाइँअघि पर्छ।',
+    ],
+    [f('where', 'Jawalakhel, Lalitpur', 'जावलाखेल, ललितपुर')],
+  ),
+  'Biska Jatra': x(
+    t('Bhaktapur’s festival around the Nepali New Year.', 'नेपाली नयाँ वर्षवरिपरि मनाइने भक्तपुरको जात्रा।'),
+    [
+      'Huge chariots of Bhairav and Bhadrakali are pulled through Bhaktapur, and neighbourhoods compete to drag them their way. A tall pole, the yosin, is raised and then pulled down to mark the turn of the year.',
+    ],
+    [
+      'भक्तपुरमा भैरव र भद्रकालीका ठूला रथ तानिन्छन्, र टोलहरूबीच रथ आफूतिर तान्ने होड चल्छ। वर्ष फेरिएको चिनोका रूपमा अग्लो लिंगो (योसिं) ठड्याइन्छ र ढालिन्छ।',
+    ],
+    [f('where', 'Bhaktapur', 'भक्तपुर'), f('also', 'Bisket Jatra', 'बिस्केट जात्रा')],
+  ),
+  'Mata Tirtha Aunsi': x(
+    t('Nepali Mother’s Day, on the new moon of Baisakh.', 'वैशाख औंसीमा पर्ने नेपाली आमाको मुख हेर्ने दिन।'),
+    [
+      'Children visit their mothers with sweets and gifts and look upon her face, a custom called aamako mukh herne. Those whose mothers have died bathe and offer prayers at Matatirtha in Kathmandu.',
+    ],
+    [
+      'छोराछोरी मिठाई र उपहार लिएर आमाकहाँ जान्छन् र आमाको मुख हेर्छन्। आमा बित्नुभएकाहरू काठमाडौंको मातातीर्थमा स्नान गरेर श्रद्धाञ्जली दिन्छन्।',
+    ],
+    [f('also', 'Aamako Mukh Herne Din', 'आमाको मुख हेर्ने दिन')],
+  ),
+  'Chandi Purnima': x(
+    t('The full moon of Baisakh, when the goddess Chandi is worshipped.', 'देवी चण्डीको पूजा गरिने वैशाख पूर्णिमा।'),
+    [
+      'Devotees worship Chandi, a fierce form of the goddess. The same full moon is Buddha Jayanti, and Kirat communities celebrate Ubhauli.',
+    ],
+    [
+      'भक्तहरू देवीको उग्र रूप चण्डीको पूजा गर्छन्। यही पूर्णिमा बुद्ध जयन्ती हो, र किरात समुदाय उभौली मनाउँछ।',
+    ],
+  ),
+  'Guru Nanak Jayanti': x(
+    t('The birthday of Guru Nanak, the founder of Sikhism, on the full moon of Kartik.', 'कार्तिक पूर्णिमामा पर्ने सिख धर्मका संस्थापक गुरु नानकको जन्मोत्सव।'),
+    [
+      'Sikhs read the Guru Granth Sahib, sing hymns and serve a free community meal, the langar, to everyone who comes. In Kathmandu the gurdwara at Kupondole is the centre of the day.',
+    ],
+    [
+      'सिखहरू गुरु ग्रन्थ साहिब पढ्छन्, भजन गाउँछन् र आउने सबैलाई निःशुल्क सामूहिक भोजन, लङ्गर खुवाउँछन्। काठमाडौंमा कुपण्डोलको गुरुद्वारा यस दिनको मुख्य केन्द्र हो।',
+    ],
+    [f('who', 'Sikhs', 'सिख')],
+  ),
+  'Guru Gobind Singh Jayanti': x(
+    t('The birthday of Guru Gobind Singh, the tenth Sikh Guru.', 'दशौं सिख गुरु, गुरु गोविन्द सिंहको जन्मोत्सव।'),
+    [
+      'Guru Gobind Singh, born in 1666, founded the Khalsa and named the Guru Granth Sahib as the Guru after him. Sikhs gather at gurdwaras for hymns, readings and langar.',
+    ],
+    [
+      'सन् १६६६ मा जन्मेका गुरु गोविन्द सिंहले खालसाको स्थापना गरे र आफूपछि गुरु ग्रन्थ साहिबलाई नै गुरु घोषणा गरे। सिखहरू गुरुद्वारामा भजन, पाठ र लङ्गरका लागि भेला हुन्छन्।',
+    ],
+    [f('who', 'Sikhs', 'सिख')],
+  ),
+  'Gyalpo Lhosar': x(
+    t('The Tibetan and Sherpa New Year.', 'तिब्बती र शेर्पा समुदायको नयाँ वर्ष।'),
+    [
+      'Families clean their homes, hang new prayer flags and visit monasteries such as Boudha. Relatives and friends share food and drink and greet each other with khata scarves.',
+    ],
+    [
+      'परिवारहरू घर सफा गर्छन्, नयाँ लुङ्दर टाँग्छन् र बौद्ध जस्ता गुम्बा जान्छन्। आफन्त र साथीहरू खानपान गर्छन् र खादा ओढाएर शुभकामना दिन्छन्।',
+    ],
+    [f('who', 'Sherpa and Tibetan communities', 'शेर्पा र तिब्बती समुदाय')],
+  ),
+  'Sonam Lhosar': x(
+    t('The Tamang New Year, on Magh Shukla Pratipada.', 'माघ शुक्ल प्रतिपदामा पर्ने तामाङ समुदायको नयाँ वर्ष।'),
+    [
+      'Tamang families visit monasteries, raise prayer flags and gather in traditional dress for songs and the tamang selo. In Kathmandu many meet at Tundikhel and Boudha.',
+    ],
+    [
+      'तामाङ परिवारहरू गुम्बा जान्छन्, लुङ्दर टाँग्छन् र परम्परागत पोशाकमा गीत र तामाङ सेलोका लागि भेला हुन्छन्। काठमाडौंमा धेरैजना टुँडिखेल र बौद्धमा भेटिन्छन्।',
+    ],
+    [f('who', 'Tamang community', 'तामाङ समुदाय')],
+  ),
+  'Tol Lhosar': x(
+    t('The Tamu (Gurung) New Year, on Poush 15.', 'पुस १५ मा पर्ने तमु (गुरुङ) समुदायको नयाँ वर्ष।'),
+    [
+      'Gurung communities welcome the new year in their traditional calendar with gatherings in traditional dress, songs, dances and feasts. Pokhara and Kathmandu hold large celebrations.',
+    ],
+    [
+      'गुरुङ समुदायले आफ्नो परम्परागत पात्रोको नयाँ वर्ष परम्परागत पोशाक, गीत, नाच र भोजसहित स्वागत गर्छ। पोखरा र काठमाडौंमा ठूला कार्यक्रम हुन्छन्।',
+    ],
+    [f('who', 'Gurung community', 'गुरुङ समुदाय'), f('also', 'Tamu Lhosar', 'तमु ल्होसार')],
+  ),
+  'Rashtriya Ekata Diwas': x(
+    t('National Unity Day, the birth anniversary of King Prithvi Narayan Shah.', 'राजा पृथ्वीनारायण शाहको जन्मजयन्ती, राष्ट्रिय एकता दिवस।'),
+    [
+      'Prithvi Narayan Shah, King of Gorkha, unified many small states into modern Nepal in the 18th century. The day is marked with programmes on national unity.',
+    ],
+    [
+      'गोरखाका राजा पृथ्वीनारायण शाहले अठारौं शताब्दीमा धेरै साना राज्यलाई एकीकरण गरी आधुनिक नेपाल बनाए। यो दिन राष्ट्रिय एकतासम्बन्धी कार्यक्रम गरी मनाइन्छ।',
+    ],
+    [f('also', 'Prithvi Jayanti', 'पृथ्वी जयन्ती')],
+  ),
+  'Kavi Shiromani Lekhnath Jayanti': x(
+    t('The birth anniversary of Lekhnath Paudyal, the first Kavi Shiromani of Nepali poetry.', 'नेपाली कविताका पहिलो कविशिरोमणि लेखनाथ पौड्यालको जन्मजयन्ती।'),
+    [
+      'Lekhnath Paudyal was a poet known for refined classical Nepali verse, including Tarun Tapasi. He was honoured with the title Kavi Shiromani, crown of poets. Literary groups mark the day with readings.',
+    ],
+    [
+      'लेखनाथ पौड्याल परिष्कृत शास्त्रीय नेपाली कविताका लागि चिनिन्छन्, जसमा तरुण तपसी पनि पर्छ। उनलाई कविशिरोमणि उपाधिले सम्मान गरिएको थियो। साहित्यिक संस्थाहरू यो दिन कविता वाचन गरेर मनाउँछन्।',
+    ],
+  ),
+  'Araniko Memorial Day': x(
+    t('A day honouring Araniko, the 13th-century Nepali artist and architect.', 'तेह्रौं शताब्दीका नेपाली कलाकार र वास्तुविद् अरनिकोलाई सम्मान गर्ने दिन।'),
+    [
+      'Araniko of Patan went to the court of Kublai Khan and designed the White Stupa in Beijing. He is remembered as a symbol of Nepali craftsmanship and of friendship between Nepal and China.',
+    ],
+    [
+      'पाटनका अरनिको कुब्लाई खानको दरबार पुगे र बेइजिङको सेतो स्तूपको डिजाइन गरे। उनलाई नेपाली कला कौशल र नेपाल चीन मित्रताको प्रतीकका रूपमा सम्झिइन्छ।',
+    ],
+  ),
+  'National Children\'s Day': x(
+    t('A day for children and their rights in Nepal.', 'नेपालमा बालबालिका र तिनका अधिकारका लागि मनाइने दिन।'),
+    [
+      'Schools and organisations hold programmes, competitions and awareness events about children’s rights, education and safety.',
+    ],
+    [
+      'विद्यालय र संस्थाहरूले बालअधिकार, शिक्षा र सुरक्षाबारे कार्यक्रम, प्रतियोगिता र सचेतना कार्यक्रम गर्छन्।',
+    ],
+  ),
+  'National Poshak Day': x(
+    t('A day to wear Nepal’s traditional national dress.', 'नेपालको परम्परागत राष्ट्रिय पोशाक लगाउने दिन।'),
+    [
+      'People wear daura suruwal with a topi, and gunyu cholo or sari, to offices and events, celebrating Nepali dress and the people who make it.',
+    ],
+    [
+      'मानिसहरू कार्यालय र कार्यक्रममा टोपीसहित दौरा सुरुवाल, र गुन्यू चोलो वा सारी लगाउँछन्, र नेपाली पोशाक र त्यसका निर्मातालाई सम्मान गर्छन्।',
+    ],
+  ),
+  'Topi Day': x(
+    t('A day to wear the Nepali topi.', 'नेपाली टोपी लगाउने दिन।'),
+    [
+      'People wear the dhaka or bhadgaunle topi as a sign of Nepali identity, and many share photos of it with friends abroad.',
+    ],
+    [
+      'नेपाली पहिचानको चिनोका रूपमा मानिसहरू ढाका वा भादगाउँले टोपी लगाउँछन्, र धेरैले विदेशमा रहेका साथीहरूसँग फोटो साटासाट गर्छन्।',
+    ],
+  ),
+  'International Migrants Day': x(
+    t('The UN day for the rights of migrants, on December 18.', 'डिसेम्बर १८ मा पर्ने आप्रवासीका अधिकारसम्बन्धी संयुक्त राष्ट्रसंघीय दिवस।'),
+    [
+      'Millions of Nepalis work abroad, and the day draws attention to their safety, rights and contribution. Programmes are held in Nepal and in destination countries.',
+    ],
+    [
+      'लाखौं नेपाली विदेशमा काम गर्छन्, र यो दिनले उनीहरूको सुरक्षा, अधिकार र योगदानमा ध्यान खिच्छ। नेपाल र गन्तव्य देशमा कार्यक्रम गरिन्छ।',
+    ],
+  ),
+  'Gorakhkali Puja': x(
+    t('Worship of Gorakhkali, the goddess of Gorkha.', 'गोरखाकी देवी गोरखकालीको पूजा।'),
+    [
+      'Gorakhkali is a form of Kali, honoured at her temple in Gorkha as the guardian goddess of the old Gorkha kingdom. Devotees gather there for worship and offerings.',
+    ],
+    [
+      'गोरखकाली कालीको एक रूप हुन्, जसलाई पुरानो गोरखा राज्यकी रक्षक देवीका रूपमा गोरखाको मन्दिरमा पुजिन्छ। भक्तहरू त्यहाँ पूजा र भेटीका लागि भेला हुन्छन्।',
+    ],
+    [f('where', 'Gorkha', 'गोरखा')],
+  ),
+  'National Bhakka Day': x(
+    t('A day celebrating bhakka, the steamed rice cake of the Terai winter.', 'तराईको जाडोमा खाइने भाप दिएर पकाइने चामलको परिकार, भक्काको दिवस।'),
+    [
+      'Bhakka is made from fresh rice flour steamed over a pot, and is eaten hot on cold mornings, mostly by Tharu and other Terai communities. The day promotes it as part of Nepal’s food heritage.',
+    ],
+    [
+      'भक्का नयाँ चामलको पिठोलाई भाँडोमाथि भापमा पकाएर बनाइन्छ, र विशेषगरी थारू र तराईका अन्य समुदायले जाडोको बिहान तातो तातो खान्छन्। यो दिवसले यसलाई नेपाली खाना सम्पदाको अंशका रूपमा प्रवर्द्धन गर्छ।',
+    ],
+    [f('food', 'Bhakka', 'भक्का')],
+  ),
+  'Nepal Astrology Council Establishment Day': x(
+    t('The founding day of the Nepal Jyotish Parishad, a council of astrologers.', 'ज्योतिषीहरूको संस्था, नेपाल ज्योतिष परिषद्को स्थापना दिवस।'),
+    [
+      'The council brings together astrologers and panchang makers in Nepal. It marks its founding day with gatherings and programmes on jyotish.',
+    ],
+    [
+      'यो परिषद्ले नेपालका ज्योतिषी र पञ्चाङ्ग निर्माताहरूलाई एकै ठाउँमा ल्याउँछ। स्थापना दिवसमा भेला र ज्योतिषसम्बन्धी कार्यक्रम गरिन्छ।',
+    ],
+  ),
+  'World Meditation Day': x(
+    t('The UN day for meditation, on December 21.', 'डिसेम्बर २१ मा पर्ने संयुक्त राष्ट्रसंघीय विश्व ध्यान दिवस।'),
+    [
+      'The United Nations declared the day in 2024, with Nepal among the countries that proposed it. Centres hold group meditation sessions open to all.',
+    ],
+    [
+      'संयुक्त राष्ट्रसंघले सन् २०२४ मा यो दिवस घोषणा गरेको हो, र प्रस्ताव गर्ने देशहरूमा नेपाल पनि थियो। ध्यान केन्द्रहरूले सबैका लागि खुला सामूहिक ध्यान गराउँछन्।',
+    ],
+  ),
 }
 
 /** Keyed by festivalKey(en) of every festival in src/lib/festivals.ts. */
@@ -1033,8 +1535,15 @@ export const TERMS: Record<string, Explainer> = {
   ),
 }
 
+/** "Yogini Ekadashi Vrata (Smarta)" explains as Yogini Ekadashi, with a line on its tradition first. */
 export function festivalExplainer(en: string): Explainer | undefined {
-  return FESTIVALS[festivalKey(en)]
+  const own = FESTIVALS[festivalKey(en)]
+  if (own !== undefined) return own
+  const m = /^(.*) \((Smarta|Vaishnava|Hills|Terai)\)$/.exec(en)
+  const base = m === null ? undefined : FESTIVALS[festivalKey(m[1]!)]
+  if (base === undefined) return undefined
+  const note = TRADITION[m![2]!]
+  return note === undefined ? base : { ...base, body: { en: [note.en, ...base.body.en], ne: [note.ne, ...base.body.ne] } }
 }
 
 export function pick(text: { en: string; ne: string }, lang: Lang): string {
