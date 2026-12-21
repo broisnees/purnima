@@ -46,11 +46,12 @@ Point the app at a server in **Settings → Calendars → Server**, or set `DEFA
 
 ## Publish to the stores
 
-fastlane builds, signs and uploads (`brew install fastlane`). Each command picks the next build number from the store itself.
+Run `bundle install` with Ruby 3.3 and Bundler. The release scripts use the locked Fastlane version.
 
 ```sh
 bun run release:ios       # signed archive, uploaded to TestFlight
 bun run release:android   # signed .aab, uploaded to Play internal testing as a draft
+bundle exec fastlane android artifacts  # APK and AAB for the initial upload
 bun run release:apk       # signed .apk in build/release/ to install directly
 ```
 
@@ -60,7 +61,19 @@ One-time setup:
 2. **Google**: create the app in Play Console with package `app.purnima.calendar`, turn on Play App Signing, and upload the first `.aab` by hand (`bun run release:android` fails until the app has one). Make a service account with release permissions and save its JSON key in `~/.config/purnima/`.
 3. Copy `fastlane/.env.example` to `fastlane/.env` and fill it in.
 
-The Android upload key is `~/.config/purnima/purnima-upload.jks`, and `android/keystore.properties` (gitignored, copy in the same folder) points Gradle at it. Back both up somewhere safe: Play only accepts updates signed with that key, and replacing a lost one takes a support request. Without `keystore.properties`, release builds fall back to the debug key, which Play rejects; the fastlane lanes refuse to run in that case.
+Keep the original upload key at `~/.config/purnima/purnima-upload.jks`. Restore the ignored `android/keystore.properties` from its backup in that folder. It needs `storeFile` (absolute path), `storePassword`, `keyAlias` and `keyPassword`. Releases require signing credentials. Back up both files securely.
+
+### Android automation
+
+From the repository root on the signing computer, run `java scripts/AndroidSecrets.java` with JDK 17 and GitHub CLI signed in. This validates the local key and overwrites the Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` in `panelab/purnima`. If present, `~/.config/purnima/play-service-account.json` is uploaded as `PLAY_JSON_BASE64`. Restrict release tags and configure reviewers for the GitHub production environment.
+
+Pull requests and pushes to main run type checks, JVM tests and an emulator test. Android release runs the same checks before building. Choose a destination in GitHub Actions.
+
+- **github** increments the latest stable Git tag's patch and publishes a release with the APK. Pushing a tag such as `v1.2.3` publishes that version directly. Both binaries are available as workflow artifacts.
+- **internal** uploads the signed bundle to Google Play internal testing. Use the local draft lane for an app awaiting its initial review.
+- **production** runs from main. Enter the version code of a tested internal release to promote it without rebuilding.
+
+CI uses the release workflow run number plus one as the version code. Play uploads also check the four standard tracks and increment the highest code if necessary. For local builds, set `VERSION_CODE` and `VERSION_NAME` to override the defaults of code 1 and name 1.0.(code minus one). The Play lane treats the requested code as a minimum.
 
 `ios/NitroUI/PrivacyInfo.xcprivacy` is the App Store privacy manifest. Release builds drop the Info.plist keys that only the NitroUI dev server needs (local network, Bonjour).
 

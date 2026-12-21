@@ -6,10 +6,21 @@ plugins {
   id("com.margelo.nitroui")
 }
 
-// The Play upload key lives outside the repo; android/keystore.properties (gitignored) points at it.
-// Without it, release builds fall back to the debug key: fine on a test phone, refused by Play.
-val uploadKey = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use(::load) } }
-if (uploadKey == null) logger.warn("android/keystore.properties is missing: release builds are signed with the debug key and Play will reject them.")
+// CI supplies the same properties as the local, ignored signing file.
+val uploadKey = System.getenv("ANDROID_UPLOAD_STORE")?.let { path ->
+  Properties().apply {
+    setProperty("storeFile", path)
+    for ((property, variable) in mapOf("storePassword" to "STORE_PASSWORD", "keyAlias" to "KEY_ALIAS", "keyPassword" to "KEY_PASSWORD")) {
+      setProperty(property, requireNotNull(System.getenv(variable)?.takeIf { it.isNotBlank() }) { "Missing $variable" })
+    }
+  }
+} ?: rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
+  Properties().apply { f.inputStream().use(::load) }
+}
+val checkSigning = tasks.register("checkReleaseSigning") {
+  doLast { check(uploadKey != null) { "Restore android/keystore.properties before building a release" } }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkSigning) }
 
 android {
   namespace = "app.purnima.calendar"
@@ -21,7 +32,8 @@ android {
     targetSdk = 36
     // fastlane passes -PversionCode with the next number Play expects.
     versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
-    versionName = "1.0.0"
+    versionName = providers.gradleProperty("versionName").getOrElse("1.0.0")
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
   signingConfigs {
     getByName("debug") {
@@ -47,13 +59,16 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-      signingConfig = signingConfigs.getByName(if (uploadKey != null) "upload" else "debug")
+      signingConfig = signingConfigs.findByName("upload")
     }
   }
 }
 
 dependencies {
   val runtime = project(":runtime")
+  testImplementation("junit:junit:4.13.2")
+  androidTestImplementation("androidx.test:runner:1.6.2")
+  androidTestImplementation("androidx.test.ext:junit:1.2.1")
   implementation(runtime)
   implementation("androidx.core:core-splashscreen:1.2.0")
 }

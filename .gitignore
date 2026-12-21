@@ -27,3 +27,6 @@ fastlane/report.xml
 fastlane/README.md
 build/release/
 fastlane/.env
+
+.bundle/
+vendor/bundle/

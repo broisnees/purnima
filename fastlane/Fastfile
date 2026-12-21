@@ -53,51 +53,62 @@ end
 platform :android do
   # Checks the upload key, points Gradle at the Android SDK (nitro-ui does this for its own builds) and prepares .nitro/.
   def prepare_android!
-    unless File.exist?(File.join(ROOT, 'android/keystore.properties'))
-      UI.user_error!('android/keystore.properties is missing, so the build would be signed with the debug key. Restore it from ~/.config/purnima/keystore.properties.')
+    unless ENV['ANDROID_UPLOAD_STORE'] || File.exist?(File.join(ROOT, 'android/keystore.properties'))
+      UI.user_error!('android/keystore.properties is missing, release signing is disabled. Restore it from ~/.config/purnima/keystore.properties.')
     end
-    sdk = File.expand_path('~/Library/Android/sdk')
+    sdk = File.expand_path(RUBY_PLATFORM.include?('linux') ? '~/Android/Sdk' : '~/Library/Android/sdk')
     ENV['ANDROID_HOME'] ||= sdk if File.directory?(sdk)
     UI.user_error!('Set ANDROID_HOME to the Android SDK') if ENV['ANDROID_HOME'].to_s.empty?
     sh('bun', 'run', 'nitro-ui', 'prepare', chdir: ROOT)
   end
 
-  desc 'Build a signed .aab and upload it to the Play internal testing track (draft by default)'
-  lane :beta do |options|
+  private_lane :signed_build do |options|
     prepare_android!
-    json_key = env!('PLAY_JSON_KEY_PATH')
-
-    # Play needs a version code higher than any it has seen on any track.
-    codes = %w[internal alpha beta production].flat_map do |track|
-      google_play_track_version_codes(track: track, json_key: json_key, package_name: BUNDLE_ID)
-    rescue StandardError
-      []
+    code = Integer(options[:code] || ENV.fetch('VERSION_CODE', '1'))
+    name = ENV.fetch('VERSION_NAME', "1.0.#{code - 1}")
+    UI.user_error!('Invalid Android version') unless (1..2100000000).cover?(code) && name.match?(/\A\d+\.\d+\.\d+\z/)
+    FileUtils.mkdir_p(OUT)
+    options[:formats].each do |format|
+      apk = format == 'apk'
+      gradle(project_dir: File.join(ROOT, 'android'), task: apk ? 'assemble' : 'bundle',
+             build_type: 'Release', properties: { 'versionCode' => code, 'versionName' => name })
+      path = apk ? SharedValues::GRADLE_APK_OUTPUT_PATH : SharedValues::GRADLE_AAB_OUTPUT_PATH
+      FileUtils.cp(lane_context[path], File.join(OUT, "Purnima.#{format}"))
     end
-    code = (codes.map(&:to_i).max || 0) + 1
-    UI.message("Version code #{code}")
-
-    gradle(project_dir: File.join(ROOT, 'android'), task: 'bundle', build_type: 'Release', properties: { 'versionCode' => code })
-    upload_to_play_store(
-      json_key: json_key,
-      package_name: BUNDLE_ID,
-      track: 'internal',
-      aab: lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH],
-      # Play only accepts drafts until the app has passed its first review. Pass status:completed after that.
-      release_status: options[:status] || 'draft',
-      skip_upload_metadata: true,
-      skip_upload_images: true,
-      skip_upload_screenshots: true,
-    )
-    UI.success("Uploaded version code #{code} to internal testing.")
   end
 
-  desc 'Build a signed .apk to install directly, without the Play Store'
+  desc 'Build a signed APK for direct installation'
   lane :apk do
-    prepare_android!
-    gradle(project_dir: File.join(ROOT, 'android'), task: 'assemble', build_type: 'Release')
-    FileUtils.mkdir_p(OUT)
-    apk = File.join(OUT, 'Purnima.apk')
-    FileUtils.cp(lane_context[SharedValues::GRADLE_APK_OUTPUT_PATH], apk)
-    UI.success("Signed APK: #{apk}")
+    signed_build(formats: %w[apk])
+  end
+
+  desc 'Build signed APK and AAB without uploading'
+  lane :artifacts do
+    signed_build(formats: %w[apk aab])
+  end
+
+  desc 'Upload to internal testing, as a draft unless status:completed is specified'
+  lane :beta do |options|
+    json_key = env!('PLAY_JSON_KEY_PATH')
+    codes = %w[internal alpha beta production].flat_map do |track|
+      google_play_track_version_codes(track: track, json_key: json_key, package_name: BUNDLE_ID)
+    end
+    code = [(codes.max || 0) + 1, Integer(ENV.fetch('VERSION_CODE', '1'))].max
+    signed_build(formats: %w[apk aab], code: code)
+    upload_to_play_store(json_key: json_key, package_name: BUNDLE_ID, track: 'internal',
+                         aab: File.join(OUT, 'Purnima.aab'), release_status: options[:status] || 'draft',
+                         skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true)
+  end
+
+  desc 'Promote a specified internal testing version to production'
+  lane :production do |options|
+    code = Integer(options.fetch(:code))
+    key = env!('PLAY_JSON_KEY_PATH')
+    codes = google_play_track_version_codes(track: 'internal', json_key: key, package_name: BUNDLE_ID)
+    UI.user_error!('Version is not on internal testing') unless codes.include?(code)
+    upload_to_play_store(json_key: key, package_name: BUNDLE_ID, track: 'internal',
+                         version_code: code, track_promote_to: 'production', track_promote_release_status: 'completed',
+                         skip_upload_apk: true, skip_upload_aab: true, skip_upload_metadata: true,
+                         skip_upload_images: true, skip_upload_screenshots: true, skip_upload_changelogs: true)
   end
 end

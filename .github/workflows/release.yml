@@ -1,0 +1,99 @@
+name: Android release
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      destination:
+        type: choice
+        options: [github, internal, production]
+        required: true
+      code:
+        description: Tested internal version code (production only)
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: inputs.destination != 'production'
+    uses: ./.github/workflows/android.yml
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-36" "ndk;29.0.14206865" "cmake;3.22.1"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - run: bun install --frozen-lockfile
+      - name: Set Android version
+        run: ruby scripts/android-version.rb >> "$GITHUB_ENV"
+      - name: Build signed artifacts and optionally upload to internal testing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_BASE64: ${{ inputs.destination == 'internal' && secrets.PLAY_JSON_BASE64 || '' }}
+          DESTINATION: ${{ inputs.destination }}
+        run: |
+          umask 077
+          export ANDROID_UPLOAD_STORE="$RUNNER_TEMP/upload.jks"
+          echo "${KEYSTORE_BASE64:?Missing Android keystore}" | base64 -d > "$ANDROID_UPLOAD_STORE"
+          if [[ "$DESTINATION" == internal ]]; then
+            export PLAY_JSON_KEY_PATH="$RUNNER_TEMP/play.json"
+            echo "${PLAY_BASE64:?Missing Play credentials}" | base64 -d > "$PLAY_JSON_KEY_PATH"
+            bundle exec fastlane android beta status:completed
+          else
+            bundle exec fastlane android artifacts
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Purnima-${{ env.VERSION_NAME }}
+          path: build/release/Purnima.*
+          if-no-files-found: error
+      - name: Publish GitHub release
+        if: inputs.destination != 'internal'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$VERSION_NAME" build/release/Purnima.apk --target "$GITHUB_SHA" --generate-notes
+  promote:
+    if: inputs.destination == 'production' && github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Promote tested version to Google Play production
+        env:
+          PLAY_BASE64: ${{ secrets.PLAY_JSON_BASE64 }}
+          CODE: ${{ inputs.code }}
+        run: |
+          [[ "$CODE" =~ ^[1-9][0-9]*$ ]]
+          umask 077
+          export PLAY_JSON_KEY_PATH="$RUNNER_TEMP/play.json"
+          echo "${PLAY_BASE64:?Missing Play credentials}" | base64 -d > "$PLAY_JSON_KEY_PATH"
+          bundle exec fastlane android production "code:$CODE"
