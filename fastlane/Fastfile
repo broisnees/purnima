@@ -4,6 +4,8 @@
 #   bun run release:apk       build a signed .apk to install directly (no upload)
 # Credentials come from fastlane/.env; see fastlane/.env.example.
 
+require_relative 'play_notes'
+
 default_platform(:ios)
 
 ROOT = File.expand_path('..', __dir__)
@@ -94,10 +96,16 @@ platform :android do
       google_play_track_version_codes(track: track, json_key: json_key, package_name: BUNDLE_ID)
     end
     code = [(codes.max || 0) + 1, Integer(ENV.fetch('VERSION_CODE', '1'))].max
+    metadata = File.join(OUT, 'play-metadata')
+    notes = PlayNotes.write(code, metadata)
+    UI.message(notes)
     signed_build(formats: %w[apk aab], code: code)
     upload_to_play_store(json_key: json_key, package_name: BUNDLE_ID, track: 'internal',
                          aab: File.join(OUT, 'Purnima.aab'), release_status: options[:status] || 'draft',
+                         metadata_path: metadata, skip_upload_changelogs: false, skip_upload_apk: true,
                          skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true)
+    File.write(File.join(OUT, 'Purnima.notes.txt'), notes)
+    File.open(ENV['GITHUB_OUTPUT'], 'a') { |f| f.puts("code=#{code}") } if ENV['GITHUB_OUTPUT']
   end
 
   desc 'Promote a specified internal testing version to production'

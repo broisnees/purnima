@@ -49,6 +49,7 @@ jobs:
       - name: Set Android version
         run: ruby scripts/android-version.rb >> "$GITHUB_ENV"
       - name: Build signed artifacts and optionally upload to internal testing
+        id: build_release
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
@@ -67,6 +68,16 @@ jobs:
           else
             bundle exec fastlane android artifacts
           fi
+      - name: Record the uploaded Play build for future release notes
+        if: inputs.destination == 'internal'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.build_release.outputs.code }}
+        run: |
+          [[ "$CODE" =~ ^[1-9][0-9]*$ ]]
+          echo "Internal version code: $CODE" >> "$GITHUB_STEP_SUMMARY"
+          cat build/release/Purnima.notes.txt >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/play-build-$CODE" -f sha="$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: Purnima-${{ env.VERSION_NAME }}

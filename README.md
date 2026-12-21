@@ -71,6 +71,7 @@ Pull requests and pushes to main run type checks, JVM tests and an emulator test
 
 - **github** increments the latest stable Git tag's patch and publishes a release with the APK. Pushing a tag such as `v1.2.3` publishes that version directly. Both binaries are available as workflow artifacts.
 - **internal** uploads the signed bundle to Google Play internal testing. Use the local draft lane for an app awaiting its initial review.
+  Fastlane generates en-GB notes from feature files changed since the last reachable play-build tag (initial baseline v1.0.0). The workflow records the version code and notes in the run summary, saves the notes with the binaries and tags the uploaded commit. Production promotion keeps the tested notes. For the first manual upload use [the initial notes](fastlane/first-release-en-GB.txt).
 - **production** runs from main. Enter the version code of a tested internal release to promote it without rebuilding.
 
 CI uses the release workflow run number plus one as the version code. Play uploads also check the four standard tracks and increment the highest code if necessary. For local builds, set `VERSION_CODE` and `VERSION_NAME` to override the defaults of code 1 and name 1.0.(code minus one). The Play lane treats the requested code as a minimum.
