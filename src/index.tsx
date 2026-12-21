@@ -9,6 +9,8 @@ import { primeOccasionSync, startOccasions } from './state/occasion'
 import { refreshDayBadge, startDayBadge } from './state/dayBadge'
 import { applyTheme, applyTypography, getSettings } from './state/settings'
 import { startWeather } from './state/weather'
+import { startAppUpdates } from './state/appUpdate'
+import { presentUpdateReadySheet } from './ui/PermissionSheet'
 import { applyPalette } from './ui/theme'
 
 setFestivalStore(cacheStore)
@@ -35,4 +37,5 @@ setTimeout(() => {
 
 startSync(onForeground)
 startWeather(onForeground, settings.lang)
+startAppUpdates(onForeground, () => getSettings().lang, presentUpdateReadySheet)
 

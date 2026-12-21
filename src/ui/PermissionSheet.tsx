@@ -93,6 +93,20 @@ export function presentLocationSheet(lang: Lang) {
 }
 
 /** A location was allowed but the phone gave none in time. */
+/** A store update finished downloading: restart into it now or keep using this version. */
+export function presentUpdateReadySheet(lang: Lang, restart: () => void) {
+  presentSheet(
+    <PermissionSheet
+      icon="cloud-download"
+      title={tr('updReadyTitle', lang)}
+      body={tr('updReadyBody', lang)}
+      action={tr('updRestart', lang)}
+      onAction={restart}
+      lang={lang}
+    />,
+  )
+}
+
 export function presentNoFixSheet(lang: Lang) {
   presentSheet(<PermissionSheet lang={lang} icon="world" tone="warning" title={tr('locNoFixTitle', lang)} body={tr('locNoFixBody', lang)}
     action={tr('permTryAgain', lang)} onAction={() => void askLocation(lang)} />)

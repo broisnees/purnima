@@ -7,6 +7,7 @@
       "dependencies": {
         "app-alarms": "workspace:*",
         "app-appicons": "workspace:*",
+        "app-appupdate": "workspace:*",
         "app-haptics": "workspace:*",
         "app-location": "workspace:*",
         "app-moonglobe": "workspace:*",
@@ -35,6 +36,13 @@
     },
     "Modules/AppIcons": {
       "name": "app-appicons",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "Modules/AppUpdate": {
+      "name": "app-appupdate",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -238,6 +246,8 @@
     "app-alarms": ["app-alarms@workspace:Modules/Alarms"],
 
     "app-appicons": ["app-appicons@workspace:Modules/AppIcons"],
+
+    "app-appupdate": ["app-appupdate@workspace:Modules/AppUpdate"],
 
     "app-haptics": ["app-haptics@workspace:Modules/Haptics"],
 

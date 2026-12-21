@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "appupdate"
+  ],
+  "apple": {
+    "moduleName": "AppUpdate"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "appupdate"
+    ],
+    "cxxLibName": "AppUpdate"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

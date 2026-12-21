@@ -14,7 +14,8 @@
     "app-appicons": "workspace:*",
     "app-moonglobe": "workspace:*",
     "app-systembars": "workspace:*",
-    "app-location": "workspace:*"
+    "app-location": "workspace:*",
+    "app-appupdate": "workspace:*"
   },
   "workspaces": [
     "Modules/*"

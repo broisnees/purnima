@@ -12,7 +12,7 @@ import { allNotes } from '../state/notes'
 import {
   allReminders, requestBatteryExemption, requestNotifications, sendTestReminder, useAlarmHealth,
 } from '../state/reminders'
-import { presentExactAlarmSheet, presentNotificationSheet } from '../ui/PermissionSheet'
+import { presentExactAlarmSheet, presentNotificationSheet, presentUpdateReadySheet } from '../ui/PermissionSheet'
 import { allRoutines } from '../state/routines'
 import {
   DEFAULT_CELLS, DEFAULT_TIMELINE, getSettings, updateCells, updateSettings, updateTimeline, useSettings, type CellPrefs, type LabelStyle, type Settings,
@@ -34,8 +34,9 @@ import { SheetHost } from '../ui/Sheet'
 import { PALETTES, RADIUS, useTheme, type PaletteId } from '../ui/theme'
 import type { RootNav, RootRoutes, SettingsPageId } from './routes'
 import { setWeatherEnabled, useWeather } from '../state/weather'
+import { appVersion, checkForUpdateNow } from '../state/appUpdate'
+import { Platform } from 'nitro-ui-core'
 
-const VERSION = '0.1.0'
 
 /** A value at the end of a row, before its chevron. */
 function Value({ text, color }: { text: string; color?: string }) {
@@ -93,8 +94,14 @@ export function SettingsScreen() {
             {row('storage', 'database', tr('storage', lang), <Value text={tr('onThisPhone', lang)} />)}
           </Section>
           <Section title={tr('about', lang)}>
-            {row('about', 'info-circle', tr('version', lang), <Value text={VERSION} />)}
+            {row('about', 'info-circle', tr('version', lang), <Value text={appVersion()} />)}
             <Separator inset={66} />
+            {Platform.OS === 'android' && (
+              <>
+                {row(() => checkForUpdateNow(() => lang, presentUpdateReadySheet), 'cloud-download', tr('updCheck', lang))}
+                <Separator inset={66} />
+              </>
+            )}
             {row('licenses', 'book', tr('licenses', lang))}
           </Section>
         </ScrollViewContent>
@@ -209,7 +216,7 @@ function PageBody({ page, lang }: { page: SettingsPageId; lang: Lang }) {
       return (
         <Section title={tr('about', lang)}>
           <View layout={{ padding: 16, gap: 6 }}>
-            <T weight="semibold" color={t.foreground}>{`Purnima ${VERSION}`}</T>
+            <T weight="semibold" color={t.foreground}>{`Purnima ${appVersion()}`}</T>
             <T size="sm" color={t.secondary}>{tr('festivalsNote', lang)}</T>
             <T size="sm" color={t.secondary}>{tr('privacyNote', lang)}</T>
           </View>
@@ -589,6 +596,7 @@ function StoragePage({ lang }: { lang: Lang }) {
 const LICENSES: readonly { name: string; by: string; license: string }[] = [
   { name: 'NitroUI', by: 'nitro-ui-renderer, nitro-ui-navigation, nitro-mmkv', license: 'MIT' },
   { name: 'React', by: 'Meta Platforms, Inc.', license: 'MIT' },
+  { name: 'Play In-App Updates (Android)', by: 'Google LLC', license: 'Play Core Software Development Kit Terms of Service' },
   { name: 'Tabler Icons', by: 'Paweł Kuna', license: 'MIT' },
   { name: 'Hugeicons (free)', by: 'Hugeicons', license: 'MIT' },
   { name: 'DM Sans', by: 'The DM Sans Project Authors', license: 'SIL Open Font License 1.1' },
