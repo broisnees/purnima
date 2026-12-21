@@ -2,15 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AnimationCurve, GestureRecognizerState, PanGestureRecognizer, ScrollView, ScrollViewContent, View, type ViewRef,
 } from 'nitro-ui-renderer'
-import { localSunriseMs, localSunsetMs, KARANA_EN, KARANA_NE, NAKSHATRA_EN, NAKSHATRA_NE, YOGA_EN, YOGA_NE, limbs, panchang, sunsetMs, tithiEndMs, tithiName } from '../lib/astro'
-import { dateToDay, dayToAd, dayToBs, dayToMs, weekday } from '../lib/bs'
-import { eventsOn, tithiOverride } from '../lib/remote'
+import { localSunriseMs, localSunsetMs, KARANA_EN, KARANA_NE, NAKSHATRA_EN, NAKSHATRA_NE, YOGA_EN, YOGA_NE, limbs, tithiName } from '../lib/astro'
+import { dayToAd, dayToBs, dayToMs, weekday } from '../lib/bs'
+import { patroDate } from '../lib/tithiRepeat'
+import { eventsOn } from '../lib/remote'
 import { formatTime, weekdayName } from '../lib/format'
-import { AD_MONTHS, BS_MONTHS, LUNAR_MONTHS, WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
+import { AD_MONTHS, BS_MONTHS, WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
 import { completeWithUndo, remindersBetween, type Reminder } from '../state/reminders'
 import { Chip, Header, IconButton, Page, Section, Separator, TodayPill } from '../ui/components'
 import { ViewButton } from '../ui/ViewSwitch'
-import { tithiChangeLine, usePassed } from '../lib/tithiNow'
+import { TithiSchedule } from '../ui/TithiSchedule'
 import { WeatherChip } from '../ui/WeatherCard'
 import { useSettings } from '../state/settings'
 import { isWeekend, useWeek, weekOf } from '../state/week'
@@ -58,19 +59,7 @@ export function TodayView({
   const isToday = day === today
   const syncVersion = useSyncVersion()
 
-  const info = useMemo(() => {
-    const p = panchang(day)
-    const end = tithiEndMs(p.sunriseMs)
-    return {
-      p,
-      end,
-      endDay: dateToDay(new Date(end)),
-      month: p.shukla ? p.month.amanta : p.month.purnimanta,
-      sunset: sunsetMs(day),
-      festivals: eventsOn(day),
-      published: tithiOverride(day),
-    }
-  }, [day, syncVersion])
+  const festivals = useMemo(() => eventsOn(day), [day, syncVersion])
   const routines = useRoutinesOn(day)
   const reminders = useMemo<Reminder[]>(() => {
     void remindersVersion
@@ -87,13 +76,8 @@ export function TodayView({
   const other = primary === 'bs'
     ? `${AD_MONTHS[lang][ad.m - 1]} ${digits(ad.d, lang)}, ${digits(ad.y, lang)}`
     : bs === null ? '' : `${BS_MONTHS[lang][bs.m - 1]} ${digits(bs.d, lang)}, ${digits(bs.y, lang)}`
-  const paksha = `${tr(info.p.shukla ? 'shukla' : 'krishna', lang)} ${tr('paksha', lang)}`
-  const lunarName = LUNAR_MONTHS[lang][info.month - 1]!
-  const lunar = info.p.month.adhik ? tr('adhikMonth', lang, lunarName) : lunarName
-  const endsLabel = info.endDay === day ? formatTime(info.end, lang) : `${tr('tomorrow', lang)} ${formatTime(info.end, lang)}`
-  const passed = usePassed(info.end)
-  const changeLine = tithiChangeLine(info.p.tithi, passed ? formatTime(info.end, lang) : endsLabel, passed, isToday, lang)
-  const holiday = info.festivals.some((f) => f.holiday)
+  const { lunar, paksha, full, tithi } = patroDate(day, lang)
+  const holiday = festivals.some((f) => f.holiday)
   const w = useWeek()
   const dayOff = isWeekend(w, day)
   const accent = holiday || dayOff ? t.holiday : t.primary
@@ -101,7 +85,7 @@ export function TodayView({
   // drift across the card. A festival plays it once by itself per app session, unless turned off.
   const { celebrate, showRoutines } = useSettings()
   const occasion = useMemo(() => occasionOn(day), [day])
-  const mood = useMemo(() => moodFor(day, info.festivals), [day, info.festivals])
+  const mood = useMemo(() => moodFor(day, festivals), [day, festivals])
   const [play, setPlay] = useState(0)
   useEffect(() => {
     // An occasion with a full-screen effect plays from Home; the card's own drift is for the rest.
@@ -201,7 +185,7 @@ export function TodayView({
                 </T>
                 <T size="headline" weight="semibold" color={t.foreground} textAlign="center">{monthYear}</T>
                 <T size="sm" color={t.secondary} textAlign="center" layout={{ marginTop: 2 }}>{other}</T>
-                {info.festivals.map((f) => <EventPill key={f.id ?? f.en} f={f} lang={lang} />)}
+                {festivals.map((f) => <EventPill key={f.id ?? f.en} f={f} lang={lang} />)}
               </View>
               {occasion?.effect !== undefined ? (
                 <Pressable onPress={() => { if (celebrate) playEffect(occasion, lang) }} haptic="light" pressScale={0.85}
@@ -230,13 +214,14 @@ export function TodayView({
           />
 
           <View layout={{ flexDirection: 'row', gap: 12 }}>
-            <Tile onPress={() => explain({ kind: 'tithi', tithi: info.published ?? info.p.tithi }, lang)} icon="moon" label={`${tr('tithiLabel', lang)} · ${lunar}`} value={tithiName(info.published ?? info.p.tithi, lang === 'ne')} sub={paksha} sub2={info.published !== undefined ? undefined : changeLine} />
+            <Tile onPress={() => explain({ kind: 'tithi', tithi: tithi }, lang)} icon="moon" label={`${tr('tithiLabel', lang)} · ${lunar}`} value={tithiName(tithi, lang === 'ne')} sub={`${paksha} ${tr('paksha', lang)}`} />
             <Tile icon="sun" label={tr('sunLabel', lang)} value={formatTime(localSunriseMs(day), lang)} sub={`${tr('setsAt', lang)} ${formatTime(localSunsetMs(day), lang)}`} />
           </View>
 
           
 
-          <PanchangCard day={day} lang={lang} line={`${lunar} ${paksha.replace(` ${tr('paksha', lang)}`, '')} ${tithiName(info.published ?? info.p.tithi, lang === 'ne')}`} />
+          <TithiSchedule day={day} primary={primary} lang={lang} />
+          <PanchangCard day={day} lang={lang} line={full} />
 
           {showRoutines && <RoutineSection routines={routines} day={day} lang={lang} onOpen={onRoutine} />}
 

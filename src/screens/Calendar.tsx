@@ -4,12 +4,13 @@ import {
   type ViewRef,
 } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
-import { localSunriseMs, localSunsetMs, KARANA_EN, KARANA_NE, limbs, NAKSHATRA_EN, NAKSHATRA_NE, panchang, sunsetMs, tithiEndMs, tithiName, YOGA_EN, YOGA_NE } from '../lib/astro'
-import { dateToDay, dayToAd, dayToBs, dayToMs, todayDay } from '../lib/bs'
+import { localSunriseMs, localSunsetMs, KARANA_EN, KARANA_NE, limbs, NAKSHATRA_EN, NAKSHATRA_NE, YOGA_EN, YOGA_NE } from '../lib/astro'
+import { dayToAd, dayToBs, dayToMs, todayDay } from '../lib/bs'
 import type { Festival } from '../lib/festivals'
-import { eventsOn, tithiOverride } from '../lib/remote'
+import { patroDate } from '../lib/tithiRepeat'
+import { eventsOn } from '../lib/remote'
 import { adLabel, bsLabel, formatTime, weekdayName } from '../lib/format'
-import { AD_MONTHS, AD_MONTHS_SHORT, BS_MONTHS, LUNAR_MONTHS, WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
+import { AD_MONTHS, AD_MONTHS_SHORT, BS_MONTHS, WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
 import { addMonths, inRange, monthModel, monthOf, type MonthRef } from '../lib/month'
 import { agenda } from '../state/agenda'
 import { hasJump, takeJump, useJumpVersion } from '../state/jump'
@@ -37,7 +38,7 @@ import { TodayView } from './TodayView'
 import { LunarView } from './LunarView'
 import { createNote } from '../state/notes'
 import { openDayActions } from '../ui/DayActions'
-import { tithiChangeLine, usePassed } from '../lib/tithiNow'
+import { TithiSchedule } from '../ui/TithiSchedule'
 import { openDateConverter } from '../ui/DateConverter'
 import { ViewButton } from '../ui/ViewSwitch'
 import { MonthDays, monthHighlights } from '../ui/MonthGlance'
@@ -293,7 +294,10 @@ function MonthScreen() {
 
   const months = primary === 'bs' ? BS_MONTHS[lang] : AD_MONTHS[lang]
   const title = `${months[ref.m - 1]} ${digits(ref.y, lang)}`
-  const subtitle = otherRangeLabel(model.first, model.last, primary, lang)
+  const yearBs = dayToBs(model.last)?.y
+  const status = yearBs === undefined || yearBs > 2083 ? (lang === 'ne' ? 'अनुमानित' : 'Projected')
+    : yearBs < 2067 ? (lang === 'ne' ? 'गणना' : 'Calculated') : ''
+  const subtitle = [status, otherRangeLabel(model.first, model.last, primary, lang)].filter(Boolean).join(' · ')
   const isCurrent = today >= model.first && today <= model.last
   const jumpToday = () => {
     if (calView === 'timeline' || calView === 'lunar') {
@@ -532,13 +536,6 @@ function DayDetail({
     v.opacity = 0.4
     v.animateSpring(SPRING.settle[0], SPRING.settle[1], () => { v.setTranslation(0, 0, 0); v.opacity = 1 }).startAnimation()
   }, [day])
-  const info = useMemo(() => {
-    const p = panchang(day)
-    const end = tithiEndMs(p.sunriseMs)
-    const endDay = dateToDay(new Date(end))
-    const month = p.shukla ? p.month.amanta : p.month.purnimanta
-    return { p, end, endDay, month, sunset: sunsetMs(day) }
-  }, [day])
   const reminders = useMemo<Reminder[]>(() => {
     void dataVersion
     return remindersBetween(dayToMs(day), dayToMs(day + 1))
@@ -546,16 +543,10 @@ function DayDetail({
   const festivals = useMemo(() => eventsOn(day), [day, dataVersion])
   const { showRoutines } = useSettings()
   const routines = useMemo(() => (showRoutines ? routinesOn(day) : NO_ROUTINES), [day, dataVersion, showRoutines])
-  const published = tithiOverride(day)
 
   const primaryDate = primary === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true)
   const otherDate = primary === 'bs' ? adLabel(day, lang, true) : bsLabel(day, lang, true)
-  const paksha = `${tr(info.p.shukla ? 'shukla' : 'krishna', lang)} ${tr('paksha', lang)}`
-  const lunarName = LUNAR_MONTHS[lang][info.month - 1]!
-  const lunar = info.p.month.adhik ? tr('adhikMonth', lang, lunarName) : lunarName
-  const endsLabel = info.endDay === day ? formatTime(info.end, lang) : `${tr('tomorrow', lang)} ${formatTime(info.end, lang)}`
-  const passed = usePassed(info.end)
-  const changeLine = tithiChangeLine(info.p.tithi, passed ? formatTime(info.end, lang) : endsLabel, passed, day === today, lang)
+  const { full } = patroDate(day, lang)
   // Yoga · karana · nakshatra at sunrise, the way a printed patro lists them.
   const limbLine = useMemo(() => {
     const l = limbs(day)
@@ -586,8 +577,7 @@ function DayDetail({
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Icon name="moon" size={18} color={t.iconMuted} />
           <View layout={{ flex: 1 }}>
-            <T weight="medium" color={t.foreground}>{`${tithiName(published ?? info.p.tithi, lang === 'ne')} · ${paksha}`}</T>
-            <T size="sm" color={t.secondary}>{published !== undefined ? lunar : `${lunar} · ${changeLine}`}</T>
+            <T weight="medium" color={t.foreground}>{full}</T>
           </View>
         </View>
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -601,6 +591,7 @@ function DayDetail({
           </T>
         </View>
         {festivals.map((f) => <EventLine key={f.id ?? f.en} f={f} lang={lang} />)}
+        <TithiSchedule day={day} primary={primary} lang={lang} />
       </View>
       {reminders.length > 0 && (
         <Section>

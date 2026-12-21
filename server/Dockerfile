@@ -6,6 +6,7 @@ COPY shared ./shared
 COPY src/lib ./src/lib
 COPY server/package.json ./server/
 COPY server/src ./server/src
+COPY server/core ./server/core
 WORKDIR /app/server
 RUN mkdir /data && chown bun:bun /data
 ENV THITHI_DB=/data/thithi.db PORT=8787

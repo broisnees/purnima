@@ -9,7 +9,8 @@
  * and bumps a version so the month cache and screens rebuild once.
  */
 
-import type { WireEvent } from '../../shared/api'
+import core from '../../server/core/core.json'
+import { CORE_EDITION, type WireEvent } from '../../shared/api'
 import { adMonthLength, adToDay, bsMonthLength, bsToDay, dayToAd, dayToBs } from './bs'
 import { BoundedCache } from './cache'
 import { festivalKey, festivalsForYear, type Festival } from './festivals'
@@ -19,6 +20,13 @@ export interface SourceEvents {
   /** Fallback colour for events without their own. */
   readonly color?: string
   readonly events: readonly WireEvent[]
+}
+
+// The checked-in calendar is also the offline baseline. Resolve dates after applying
+// synced BS month lengths. Use the same stable IDs as server/src/core.ts.
+function bundledDay(date: string): number {
+  const [year, month, day] = date.slice(3).split('-').map(Number)
+  return date.startsWith('bs:') ? bsToDay(year!, month!, day!) : adToDay(year!, month!, day!)
 }
 
 let sources: readonly SourceEvents[] = []
@@ -33,17 +41,32 @@ export function remoteVersion(): number {
   return version
 }
 
-export function setRemote(next: readonly SourceEvents[], tithiRows: ReadonlyMap<number, number>) {
-  sources = next
+export function setRemote(next: readonly SourceEvents[], tithiRows: ReadonlyMap<number, number>, edition = 0) {
+  const offline = edition < CORE_EDITION
+  const events = new Map<string, WireEvent>()
+  for (const row of offline ? core.events : []) {
+    const start = bundledDay(row.start)
+    const id = 'core.' + row.id
+    events.set(id, {
+      ...row, id, start, end: start, holiday: row.holiday ?? false,
+      repeat: row.repeat === 'yearly-bs' ? 'yearly-bs' : 'none',
+    })
+  }
+  for (const source of next) {
+    if (source.source === 'core') for (const event of source.events) events.set(event.id, event)
+  }
+  sources = [{ source: 'core', events: [...events.values()] }, ...next.filter(s => s.source !== 'core')]
   hidden = new Set()
-  for (const s of next) {
+  for (const s of sources) {
     if (s.source !== 'core') continue
     for (const e of s.events) {
       const y = dayToBs(e.start)?.y
       if (e.hides !== undefined && y !== undefined) hidden.add(`${y}:${e.hides}`)
     }
   }
-  tithis = new Map(tithiRows)
+  tithis = new Map()
+  if (offline) for (const [date, t] of Object.entries(core.tithis)) tithis.set(bundledDay(date), t)
+  for (const [day, value] of tithiRows) tithis.set(day, value)
   cache.clear()
   byDayCache.clear()
   version++
@@ -125,3 +148,5 @@ const EMPTY_FESTIVALS: readonly Festival[] = []
 export function eventsOn(day: number): readonly Festival[] {
   return dayIndexForYear(dayToAd(day).y).get(day) ?? EMPTY_FESTIVALS
 }
+
+setRemote([], new Map())

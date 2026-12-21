@@ -7,14 +7,14 @@
  * and calling panchang() only once per paksha header plus once for the focus day.
  */
 
-import { localSunriseMs, localSunsetMs, lunarMonthOfLunation, panchang, sunPlaceKey, tithiEndMs, tithiName, type Panchang } from './astro'
-import { dateToDay, dayToAd, dayToBs, weekday } from './bs'
+import { localSunriseMs, localSunsetMs, lunarMonthOfLunation, panchang, sunPlaceKey, tithiName, type Panchang } from './astro'
+import { dayToAd, dayToBs, weekday } from './bs'
 import { BoundedCache } from './cache'
 import type { Festival } from './festivals'
-import { adLabel, bsLabel, formatTime } from './format'
+import { adLabel, bsLabel } from './format'
 import { LUNAR_MONTHS, WEEKDAYS_SHORT, digits, relativeDays, tr, type Lang } from './i18n'
 import type { MonthModel } from './month'
-import { eventsForYear, tithiOverride } from './remote'
+import { tithiOverride } from './remote'
 import type { AgendaItem } from '../state/agenda'
 
 export type TithiBadge = 'purnima' | 'aunsi' | 'ekadashi' | 'normal'
@@ -71,7 +71,6 @@ export interface LunarFocus {
   readonly adhik: boolean
   readonly sunriseMs: number
   readonly sunsetMs: number
-  readonly transition: string
   readonly isToday: boolean
 }
 
@@ -86,7 +85,7 @@ export interface LunarMonthModel {
 const COPY = {
   allDays: { en: 'All days', ne: 'सबै दिन' },
   keyDays: { en: 'Key days', ne: 'विशेष दिन' },
-  lunarMonth: { en: 'Lunar month (amanta)', ne: 'अमान्त चन्द्रमास' },
+  lunarMonth: { en: 'Lunar month', ne: 'चन्द्रमास' },
   waxing: { en: 'Waxing', ne: 'बढ्दो चन्द्रमा' },
   waning: { en: 'Waning', ne: 'घट्दो चन्द्रमा' },
   vriddhi: { en: 'Repeated tithi', ne: 'वृद्धि तिथि' },
@@ -150,22 +149,6 @@ function countdown(days: number, lang: Lang): string {
   return relativeDays(days, lang)
 }
 
-/** A published correction can invalidate the computed boundary, so omit the time in that case. */
-function transitionLabel(tithi: number, day: number, end: number | undefined, primary: 'bs' | 'ad', lang: Lang): string {
-  const next = tithiName((tithi + 1) % 30, lang === 'ne')
-  if (end === undefined) return lang === 'ne' ? `अर्को तिथि · ${next}` : `Next tithi · ${next}`
-  const endDay = dateToDay(new Date(end))
-  const date = endDay === day ? '' : `${shortPrimaryDate(endDay, primary, lang)} · `
-  const time = formatTime(end, lang)
-  // Past the change the next tithi has begun: "since" on today, "from" on an earlier day.
-  if (Date.now() >= end) {
-    const today = dateToDay(new Date()) === day
-    if (lang === 'ne') return `${date}${time} देखि ${next}${today ? ' लागिसक्यो' : ''}`
-    return `${date}${next} ${today ? 'since' : 'from'} ${time}`
-  }
-  return lang === 'ne' ? `${date}${time} देखि ${next}` : `${date}${next} starts at ${time}`
-}
-
 /** A published correction across Aunsi also moves the amanta month boundary. */
 function monthAtSunrise(p: Panchang, tithi: number) {
   if (p.tithi === 29 && tithi === 0) return lunarMonthOfLunation(p.lunation + 1)
@@ -189,17 +172,6 @@ export function buildLunarMonth(
   const cached = lunarMonthModelCache.get(cacheKey)
   if (cached !== undefined) return cached
   const { first, last } = model
-
-  // Group every festival and followed-org event for this month in one pass over at most two cached years.
-  const byDay = new Map<number, Festival[]>()
-  for (let y = dayToAd(first).y; y <= dayToAd(last).y; y++) {
-    for (const f of eventsForYear(y)) {
-      if (f.day < first || f.day > last) continue
-      const list = byDay.get(f.day)
-      if (list === undefined) byDay.set(f.day, [f])
-      else list.push(f)
-    }
-  }
 
   // Previous day's tithi lets us spot repeated (vriddhi) or skipped (kshaya) tithis on day 1 too.
   let prevTithi: number | undefined
@@ -242,8 +214,7 @@ export function buildLunarMonth(
     const skippedTithi = delta === 2 ? (prevTithi + 1) % 30 : undefined
     prevTithi = tithi
 
-    const events = byDay.get(day) ?? []
-    const festivals = events.length < 2 ? events : events.filter(f => f.holiday).concat(events.filter(f => !f.holiday))
+    const festivals = c.events
     const agenda = agendaDays.get(day) ?? []
     const wd = weekday(day)
     const isWknd = (weekend & (1 << wd)) !== 0
@@ -291,7 +262,7 @@ export function buildLunarMonth(
       groups.push({
         key: `${day}:${shukla ? 's' : 'k'}`,
         shukla,
-        lunarMonth: month.amanta,
+        lunarMonth: shukla ? month.amanta : month.purnimanta,
         adhik: month.adhik,
         firstDay: day,
         lastDay: day,
@@ -314,7 +285,6 @@ export function buildLunarMonth(
   const focusTithi = published ?? fp.tithi
   const focusShukla = focusTithi < 15
   const focusMonth = monthAtSunrise(fp, focusTithi)
-  const end = focusTithi === fp.tithi ? tithiEndMs(fp.sunriseMs) : undefined
 
   const focus: LunarFocus = {
     day: focusDay,
@@ -322,11 +292,10 @@ export function buildLunarMonth(
     shukla: focusShukla,
     step: (focusTithi % 15) + 1,
     badge: tithiBadgeKind(focusTithi),
-    lunarMonth: focusMonth.amanta,
+    lunarMonth: focusShukla ? focusMonth.amanta : focusMonth.purnimanta,
     adhik: focusMonth.adhik,
     sunriseMs: localSunriseMs(focusDay),
     sunsetMs: localSunsetMs(focusDay),
-    transition: transitionLabel(focusTithi, focusDay, end, primary, lang),
     isToday: focusDay === today,
   }
 

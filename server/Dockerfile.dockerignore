@@ -4,3 +4,4 @@
 !src/lib
 !server/package.json
 !server/src
+!server/core

@@ -1,7 +1,558 @@
 {
   "$comment": "The core calendar every app follows. Change it with a reviewed commit, then restart the server. Dates are \"bs:YYYY-MM-DD\" or \"ad:YYYY-MM-DD\". bsYears corrects or extends month lengths, tithis corrects a computed tithi (0 to 29), events are national days. An event with \"hides\" replaces a computed festival (see GET /v1/festival-keys). Check with: bun run core:check",
   "bsYears": {},
-  "tithis": {},
+  "tithis": {
+    "bs:2067-01-11": 10,
+    "bs:2067-01-27": 26,
+    "bs:2067-02-02": 1,
+    "bs:2067-02-16": 17,
+    "bs:2067-03-03": 4,
+    "bs:2067-03-19": 21,
+    "bs:2067-03-20": 22,
+    "bs:2067-03-21": 23,
+    "bs:2067-03-26": 28,
+    "bs:2067-04-02": 6,
+    "bs:2067-04-03": 7,
+    "bs:2067-04-04": 8,
+    "bs:2067-04-09": 14,
+    "bs:2067-04-26": 0,
+    "bs:2067-05-12": 18,
+    "bs:2067-05-13": 19,
+    "bs:2067-05-14": 20,
+    "bs:2067-05-17": 23,
+    "bs:2067-05-18": 24,
+    "bs:2067-05-19": 25,
+    "bs:2067-05-20": 26,
+    "bs:2067-05-26": 2,
+    "bs:2067-05-27": 3,
+    "bs:2067-05-28": 4,
+    "bs:2067-05-29": 5,
+    "bs:2067-05-30": 6,
+    "bs:2067-05-31": 7,
+    "bs:2067-06-03": 10,
+    "bs:2067-06-20": 28,
+    "bs:2067-07-12": 21,
+    "bs:2067-07-13": 22,
+    "bs:2067-07-23": 2,
+    "bs:2067-07-24": 3,
+    "bs:2067-07-25": 4,
+    "bs:2067-09-10": 18,
+    "bs:2067-09-30": 9,
+    "bs:2067-10-01": 10,
+    "bs:2067-10-02": 11,
+    "bs:2067-10-03": 12,
+    "bs:2067-10-04": 13,
+    "bs:2067-10-13": 22,
+    "bs:2067-10-14": 23,
+    "bs:2067-10-15": 24,
+    "bs:2067-11-09": 17,
+    "bs:2067-11-23": 2,
+    "bs:2067-12-04": 13,
+    "bs:2067-12-12": 21,
+    "bs:2067-12-27": 6,
+    "bs:2067-12-28": 7,
+    "bs:2068-01-06": 15,
+    "bs:2068-01-30": 10,
+    "bs:2068-01-31": 11,
+    "bs:2068-04-22": 7,
+    "bs:2068-05-01": 19,
+    "bs:2068-05-13": 0,
+    "bs:2068-06-03": 22,
+    "bs:2068-06-04": 23,
+    "bs:2068-06-05": 24,
+    "bs:2068-06-06": 25,
+    "bs:2068-06-13": 2,
+    "bs:2068-06-14": 3,
+    "bs:2068-07-28": 18,
+    "bs:2068-07-29": 19,
+    "bs:2068-07-30": 20,
+    "bs:2068-08-01": 21,
+    "bs:2068-08-02": 22,
+    "bs:2068-08-03": 23,
+    "bs:2068-08-11": 1,
+    "bs:2068-08-12": 2,
+    "bs:2068-08-17": 7,
+    "bs:2068-08-18": 8,
+    "bs:2068-09-07": 27,
+    "bs:2068-11-28": 17,
+    "bs:2068-11-29": 18,
+    "bs:2068-12-15": 5,
+    "bs:2068-12-23": 13,
+    "bs:2069-01-01": 21,
+    "bs:2069-01-02": 22,
+    "bs:2069-01-03": 23,
+    "bs:2069-01-04": 24,
+    "bs:2069-01-05": 25,
+    "bs:2069-02-08": 0,
+    "bs:2069-02-18": 10,
+    "bs:2069-02-19": 11,
+    "bs:2069-02-27": 19,
+    "bs:2069-02-28": 20,
+    "bs:2069-02-29": 21,
+    "bs:2069-02-30": 22,
+    "bs:2069-03-18": 13,
+    "bs:2069-04-10": 6,
+    "bs:2069-05-24": 23,
+    "bs:2069-06-01": 0,
+    "bs:2069-07-03": 3,
+    "bs:2069-07-04": 4,
+    "bs:2069-07-16": 17,
+    "bs:2069-08-19": 20,
+    "bs:2069-08-20": 21,
+    "bs:2069-08-21": 22,
+    "bs:2069-08-22": 23,
+    "bs:2069-08-23": 24,
+    "bs:2069-09-01": 2,
+    "bs:2069-09-26": 28,
+    "bs:2069-10-12": 13,
+    "bs:2069-10-21": 22,
+    "bs:2069-12-19": 19,
+    "bs:2070-01-06": 8,
+    "bs:2070-01-07": 9,
+    "bs:2070-01-11": 13,
+    "bs:2070-01-20": 22,
+    "bs:2070-01-21": 23,
+    "bs:2070-01-27": 0,
+    "bs:2070-02-13": 16,
+    "bs:2070-02-30": 4,
+    "bs:2070-02-31": 5,
+    "bs:2070-03-04": 9,
+    "bs:2070-03-05": 10,
+    "bs:2070-03-06": 11,
+    "bs:2070-03-13": 18,
+    "bs:2070-03-14": 19,
+    "bs:2070-04-06": 13,
+    "bs:2070-04-25": 2,
+    "bs:2070-04-26": 3,
+    "bs:2070-04-27": 4,
+    "bs:2070-04-28": 5,
+    "bs:2070-04-29": 6,
+    "bs:2070-05-06": 15,
+    "bs:2070-05-29": 9,
+    "bs:2070-06-16": 27,
+    "bs:2070-06-17": 28,
+    "bs:2070-07-04": 17,
+    "bs:2070-07-22": 4,
+    "bs:2070-07-23": 5,
+    "bs:2070-08-08": 20,
+    "bs:2070-08-09": 21,
+    "bs:2070-09-10": 22,
+    "bs:2070-09-11": 23,
+    "bs:2070-09-12": 24,
+    "bs:2070-09-13": 25,
+    "bs:2070-09-20": 2,
+    "bs:2070-09-21": 3,
+    "bs:2070-10-16": 29,
+    "bs:2070-11-13": 24,
+    "bs:2070-11-14": 25,
+    "bs:2070-11-15": 26,
+    "bs:2070-11-16": 27,
+    "bs:2070-11-20": 2,
+    "bs:2070-11-21": 3,
+    "bs:2070-11-22": 4,
+    "bs:2070-11-23": 5,
+    "bs:2070-11-24": 6,
+    "bs:2070-12-26": 9,
+    "bs:2071-02-08": 23,
+    "bs:2071-02-19": 4,
+    "bs:2071-03-01": 16,
+    "bs:2071-03-02": 17,
+    "bs:2071-03-03": 18,
+    "bs:2071-03-04": 19,
+    "bs:2071-03-05": 20,
+    "bs:2071-03-06": 21,
+    "bs:2071-03-07": 22,
+    "bs:2071-03-08": 23,
+    "bs:2071-03-22": 8,
+    "bs:2071-03-23": 9,
+    "bs:2071-03-24": 10,
+    "bs:2071-03-32": 18,
+    "bs:2071-04-14": 3,
+    "bs:2071-04-15": 4,
+    "bs:2071-04-16": 5,
+    "bs:2071-04-17": 6,
+    "bs:2071-04-18": 7,
+    "bs:2071-04-19": 8,
+    "bs:2071-04-20": 9,
+    "bs:2071-04-21": 10,
+    "bs:2071-04-22": 11,
+    "bs:2071-04-23": 12,
+    "bs:2071-04-24": 13,
+    "bs:2071-06-18": 10,
+    "bs:2071-08-29": 23,
+    "bs:2071-09-01": 24,
+    "bs:2071-10-10": 3,
+    "bs:2071-10-11": 4,
+    "bs:2071-10-22": 16,
+    "bs:2071-11-25": 18,
+    "bs:2071-11-26": 19,
+    "bs:2071-12-01": 24,
+    "bs:2071-12-02": 25,
+    "bs:2071-12-09": 2,
+    "bs:2071-12-10": 3,
+    "bs:2071-12-11": 4,
+    "bs:2071-12-15": 8,
+    "bs:2071-12-16": 9,
+    "bs:2072-01-04": 28,
+    "bs:2072-01-28": 22,
+    "bs:2072-03-10": 8,
+    "bs:2072-04-19": 18,
+    "bs:2072-05-02": 4,
+    "bs:2072-05-03": 5,
+    "bs:2072-05-11": 13,
+    "bs:2072-05-18": 20,
+    "bs:2072-05-19": 21,
+    "bs:2072-05-20": 22,
+    "bs:2072-05-21": 23,
+    "bs:2072-05-22": 24,
+    "bs:2072-05-23": 25,
+    "bs:2072-06-12": 15,
+    "bs:2072-07-06": 10,
+    "bs:2072-07-07": 11,
+    "bs:2072-07-15": 19,
+    "bs:2072-07-16": 20,
+    "bs:2072-07-17": 21,
+    "bs:2072-08-09": 14,
+    "bs:2072-09-04": 8,
+    "bs:2072-09-22": 26,
+    "bs:2072-09-23": 27,
+    "bs:2072-11-02": 5,
+    "bs:2072-11-15": 19,
+    "bs:2072-12-17": 21,
+    "bs:2072-12-18": 22,
+    "bs:2072-12-19": 23,
+    "bs:2072-12-20": 24,
+    "bs:2072-12-21": 25,
+    "bs:2072-12-22": 26,
+    "bs:2072-12-29": 3,
+    "bs:2072-12-30": 4,
+    "bs:2073-02-11": 17,
+    "bs:2073-02-14": 20,
+    "bs:2073-02-15": 21,
+    "bs:2073-02-16": 22,
+    "bs:2073-02-17": 23,
+    "bs:2073-02-25": 1,
+    "bs:2073-03-16": 25,
+    "bs:2073-04-24": 5,
+    "bs:2073-05-07": 19,
+    "bs:2073-05-25": 8,
+    "bs:2073-05-26": 9,
+    "bs:2073-05-27": 10,
+    "bs:2073-05-28": 11,
+    "bs:2073-05-29": 12,
+    "bs:2073-06-07": 21,
+    "bs:2073-06-08": 22,
+    "bs:2073-06-16": 1,
+    "bs:2073-07-18": 3,
+    "bs:2073-07-19": 4,
+    "bs:2073-07-25": 10,
+    "bs:2073-07-26": 11,
+    "bs:2073-07-27": 12,
+    "bs:2073-08-03": 18,
+    "bs:2073-08-04": 19,
+    "bs:2073-08-05": 20,
+    "bs:2073-08-06": 21,
+    "bs:2073-08-07": 22,
+    "bs:2073-08-08": 23,
+    "bs:2073-08-09": 24,
+    "bs:2073-09-23": 9,
+    "bs:2073-09-24": 10,
+    "bs:2073-11-22": 6,
+    "bs:2074-04-15": 5,
+    "bs:2075-02-06": 4,
+    "bs:2075-02-21": 20,
+    "bs:2075-03-07": 7,
+    "bs:2075-03-08": 8,
+    "bs:2075-03-09": 9,
+    "bs:2075-03-10": 10,
+    "bs:2075-03-11": 11,
+    "bs:2075-04-14": 17,
+    "bs:2075-04-21": 24,
+    "bs:2075-04-22": 25,
+    "bs:2075-04-23": 26,
+    "bs:2075-04-30": 3,
+    "bs:2075-04-31": 4,
+    "bs:2075-05-04": 8,
+    "bs:2075-05-05": 9,
+    "bs:2075-05-23": 28,
+    "bs:2075-06-07": 13,
+    "bs:2075-06-15": 21,
+    "bs:2075-06-26": 2,
+    "bs:2075-06-27": 3,
+    "bs:2075-07-29": 7,
+    "bs:2075-08-10": 17,
+    "bs:2075-09-02": 9,
+    "bs:2075-09-03": 10,
+    "bs:2075-09-04": 11,
+    "bs:2075-09-13": 20,
+    "bs:2075-09-14": 21,
+    "bs:2075-09-15": 22,
+    "bs:2075-09-22": 0,
+    "bs:2075-10-24": 2,
+    "bs:2075-11-04": 11,
+    "bs:2075-11-05": 12,
+    "bs:2075-11-12": 19,
+    "bs:2075-11-13": 20,
+    "bs:2075-11-14": 21,
+    "bs:2075-11-15": 22,
+    "bs:2076-01-02": 10,
+    "bs:2076-03-12": 24,
+    "bs:2076-03-13": 25,
+    "bs:2076-03-14": 26,
+    "bs:2076-03-15": 27,
+    "bs:2076-03-16": 28,
+    "bs:2076-03-25": 7,
+    "bs:2076-04-03": 17,
+    "bs:2076-04-17": 0,
+    "bs:2076-05-04": 20,
+    "bs:2076-05-05": 21,
+    "bs:2076-05-06": 22,
+    "bs:2076-05-07": 23,
+    "bs:2076-05-08": 24,
+    "bs:2076-05-09": 25,
+    "bs:2076-05-16": 2,
+    "bs:2076-05-17": 3,
+    "bs:2076-06-10": 28,
+    "bs:2076-06-30": 18,
+    "bs:2076-07-01": 19,
+    "bs:2076-07-02": 20,
+    "bs:2076-07-03": 21,
+    "bs:2076-07-04": 22,
+    "bs:2076-07-13": 1,
+    "bs:2076-07-19": 7,
+    "bs:2076-08-07": 26,
+    "bs:2076-08-21": 10,
+    "bs:2076-08-30": 18,
+    "bs:2076-10-04": 22,
+    "bs:2076-10-14": 3,
+    "bs:2076-10-28": 16,
+    "bs:2076-10-29": 17,
+    "bs:2076-11-16": 4,
+    "bs:2076-11-17": 5,
+    "bs:2076-11-24": 12,
+    "bs:2076-11-25": 13,
+    "bs:2076-12-02": 20,
+    "bs:2076-12-03": 21,
+    "bs:2076-12-04": 22,
+    "bs:2076-12-05": 23,
+    "bs:2076-12-06": 24,
+    "bs:2076-12-27": 15,
+    "bs:2077-06-04": 3,
+    "bs:2078-01-31": 2,
+    "bs:2078-02-08": 10,
+    "bs:2078-02-09": 11,
+    "bs:2078-02-16": 18,
+    "bs:2078-02-17": 19,
+    "bs:2078-02-18": 20,
+    "bs:2078-02-19": 21,
+    "bs:2078-02-20": 22,
+    "bs:2078-02-21": 23,
+    "bs:2078-02-22": 24,
+    "bs:2078-03-25": 29,
+    "bs:2078-04-01": 6,
+    "bs:2078-04-15": 20,
+    "bs:2078-05-01": 9,
+    "bs:2078-05-17": 25,
+    "bs:2078-05-18": 26,
+    "bs:2078-06-03": 13,
+    "bs:2078-06-06": 16,
+    "bs:2078-06-24": 3,
+    "bs:2078-06-25": 4,
+    "bs:2078-07-09": 20,
+    "bs:2078-07-18": 29,
+    "bs:2078-07-26": 7,
+    "bs:2078-07-27": 8,
+    "bs:2078-07-28": 9,
+    "bs:2078-08-20": 1,
+    "bs:2078-08-21": 2,
+    "bs:2078-09-17": 28,
+    "bs:2078-10-05": 16,
+    "bs:2078-10-10": 21,
+    "bs:2078-10-11": 22,
+    "bs:2078-10-20": 1,
+    "bs:2078-10-21": 2,
+    "bs:2078-10-22": 3,
+    "bs:2078-10-23": 4,
+    "bs:2078-10-24": 5,
+    "bs:2078-10-25": 6,
+    "bs:2078-12-09": 19,
+    "bs:2079-01-11": 22,
+    "bs:2079-01-12": 23,
+    "bs:2079-01-20": 2,
+    "bs:2079-02-01": 14,
+    "bs:2079-02-04": 16,
+    "bs:2079-02-22": 5,
+    "bs:2079-02-23": 6,
+    "bs:2079-02-24": 7,
+    "bs:2079-02-25": 8,
+    "bs:2079-02-26": 9,
+    "bs:2079-02-27": 10,
+    "bs:2079-02-28": 11,
+    "bs:2079-03-04": 18,
+    "bs:2079-03-05": 19,
+    "bs:2079-03-14": 29,
+    "bs:2079-03-28": 13,
+    "bs:2079-04-17": 4,
+    "bs:2079-04-18": 5,
+    "bs:2079-04-19": 6,
+    "bs:2079-05-19": 8,
+    "bs:2079-05-20": 9,
+    "bs:2079-05-21": 10,
+    "bs:2079-07-13": 4,
+    "bs:2079-08-01": 23,
+    "bs:2079-08-02": 24,
+    "bs:2079-08-06": 28,
+    "bs:2079-08-07": 29,
+    "bs:2079-08-16": 8,
+    "bs:2079-08-17": 9,
+    "bs:2079-08-18": 10,
+    "bs:2079-08-19": 11,
+    "bs:2079-09-11": 2,
+    "bs:2079-09-12": 3,
+    "bs:2079-09-24": 16,
+    "bs:2079-10-27": 19,
+    "bs:2079-10-28": 20,
+    "bs:2079-10-29": 21,
+    "bs:2079-11-01": 22,
+    "bs:2079-11-02": 23,
+    "bs:2079-11-03": 24,
+    "bs:2079-11-10": 1,
+    "bs:2079-11-11": 2,
+    "bs:2079-11-17": 8,
+    "bs:2079-12-05": 27,
+    "bs:2079-12-29": 21,
+    "bs:2080-01-31": 23,
+    "bs:2080-02-12": 6,
+    "bs:2080-02-23": 16,
+    "bs:2080-03-22": 18,
+    "bs:2080-03-23": 19,
+    "bs:2080-04-05": 3,
+    "bs:2080-04-15": 13,
+    "bs:2080-06-06": 8,
+    "bs:2080-06-07": 9,
+    "bs:2080-06-08": 10,
+    "bs:2080-06-17": 19,
+    "bs:2080-06-18": 20,
+    "bs:2080-07-09": 12,
+    "bs:2080-07-10": 13,
+    "bs:2080-08-03": 6,
+    "bs:2080-08-23": 26,
+    "bs:2080-08-24": 27,
+    "bs:2080-08-25": 28,
+    "bs:2080-09-07": 11,
+    "bs:2080-09-12": 16,
+    "bs:2080-10-01": 3,
+    "bs:2080-10-02": 4,
+    "bs:2080-10-16": 19,
+    "bs:2080-10-26": 29,
+    "bs:2080-11-18": 20,
+    "bs:2080-11-19": 21,
+    "bs:2080-11-20": 22,
+    "bs:2080-11-21": 23,
+    "bs:2080-11-22": 24,
+    "bs:2080-11-23": 25,
+    "bs:2080-11-30": 2,
+    "bs:2080-12-01": 3,
+    "bs:2080-12-24": 27,
+    "bs:2080-12-25": 28,
+    "bs:2081-01-12": 15,
+    "bs:2081-01-18": 21,
+    "bs:2081-01-19": 22,
+    "bs:2081-01-28": 1,
+    "bs:2081-02-01": 5,
+    "bs:2081-02-02": 6,
+    "bs:2081-02-20": 25,
+    "bs:2081-03-04": 11,
+    "bs:2081-03-21": 29,
+    "bs:2081-03-24": 2,
+    "bs:2081-04-10": 18,
+    "bs:2081-04-11": 19,
+    "bs:2081-04-27": 6,
+    "bs:2081-04-28": 7,
+    "bs:2081-04-29": 8,
+    "bs:2081-05-01": 12,
+    "bs:2081-05-02": 13,
+    "bs:2081-05-10": 21,
+    "bs:2081-05-11": 22,
+    "bs:2081-06-03": 15,
+    "bs:2081-06-20": 3,
+    "bs:2081-06-26": 9,
+    "bs:2081-06-27": 10,
+    "bs:2081-06-28": 11,
+    "bs:2081-07-05": 18,
+    "bs:2081-07-06": 19,
+    "bs:2081-07-07": 20,
+    "bs:2081-07-08": 21,
+    "bs:2081-07-09": 22,
+    "bs:2081-07-10": 23,
+    "bs:2081-07-11": 24,
+    "bs:2081-07-30": 14,
+    "bs:2081-08-13": 27,
+    "bs:2081-08-24": 8,
+    "bs:2081-10-22": 5,
+    "bs:2081-11-07": 21,
+    "bs:2081-12-20": 3,
+    "bs:2081-12-31": 15,
+    "bs:2082-02-03": 19,
+    "bs:2082-02-04": 20,
+    "bs:2082-02-05": 21,
+    "bs:2082-02-06": 22,
+    "bs:2082-02-24": 10,
+    "bs:2082-03-07": 25,
+    "bs:2082-04-29": 19,
+    "bs:2082-05-29": 21,
+    "bs:2082-05-30": 22,
+    "bs:2082-06-09": 3,
+    "bs:2082-07-10": 5,
+    "bs:2082-07-11": 6,
+    "bs:2082-07-12": 7,
+    "bs:2082-07-13": 8,
+    "bs:2082-07-14": 9,
+    "bs:2082-07-15": 10,
+    "bs:2082-07-16": 11,
+    "bs:2082-07-23": 18,
+    "bs:2082-07-24": 19,
+    "bs:2082-07-25": 20,
+    "bs:2082-09-05": 0,
+    "bs:2082-09-14": 9,
+    "bs:2082-09-15": 10,
+    "bs:2082-09-24": 19,
+    "bs:2082-11-29": 24,
+    "bs:2083-01-08": 3,
+    "bs:2083-01-09": 4,
+    "bs:2083-01-22": 18,
+    "bs:2083-02-02": 29,
+    "bs:2083-02-10": 7,
+    "bs:2083-02-11": 8,
+    "bs:2083-03-02": 0,
+    "bs:2083-03-16": 15,
+    "bs:2083-03-26": 25,
+    "bs:2083-03-27": 26,
+    "bs:2083-04-02": 3,
+    "bs:2083-04-03": 4,
+    "bs:2083-04-04": 5,
+    "bs:2083-04-05": 6,
+    "bs:2083-05-17": 20,
+    "bs:2083-06-31": 6,
+    "bs:2083-07-01": 7,
+    "bs:2083-07-11": 16,
+    "bs:2083-08-03": 9,
+    "bs:2083-08-04": 10,
+    "bs:2083-08-05": 11,
+    "bs:2083-08-13": 19,
+    "bs:2083-08-14": 20,
+    "bs:2083-09-26": 2,
+    "bs:2083-10-04": 10,
+    "bs:2083-10-05": 11,
+    "bs:2083-10-12": 18,
+    "bs:2083-10-13": 19,
+    "bs:2083-10-14": 20,
+    "bs:2083-10-15": 21,
+    "bs:2083-10-16": 22,
+    "bs:2083-10-17": 23,
+    "bs:2083-12-03": 9,
+    "bs:2083-12-23": 29
+  },
   "events": [
     {
       "id": "national-childrens-day",
@@ -10,6 +561,2779 @@
       "start": "bs:2083-05-29",
       "icon": "heart",
       "repeat": "yearly-bs"
+    },
+    {
+      "id": "poush-2083-01-dhanu-sankranti",
+      "title": "Dhanu Sankranti",
+      "titleNe": "धनु सङ्क्रान्ति",
+      "start": "bs:2083-09-01"
+    },
+    {
+      "id": "poush-2083-02-gorakhkali-puja",
+      "title": "Gorakhkali Puja",
+      "titleNe": "गोरखकाली पूजा",
+      "start": "bs:2083-09-02"
+    },
+    {
+      "id": "poush-2083-03-international-migrants-day",
+      "title": "International Migrants Day",
+      "titleNe": "अन्तर्राष्ट्रिय आप्रवासी दिवस",
+      "start": "bs:2083-09-03"
+    },
+    {
+      "id": "poush-2083-05-mokshada-ekadashi-vrata",
+      "title": "Mokshada Ekadashi Vrata",
+      "titleNe": "मोक्षदा एकादशी व्रत",
+      "start": "bs:2083-09-05"
+    },
+    {
+      "id": "poush-2083-05-gita-jayanti",
+      "title": "Gita Jayanti",
+      "titleNe": "गीता जयन्ती",
+      "start": "bs:2083-09-05"
+    },
+    {
+      "id": "poush-2083-06-som-pradosh-vrata",
+      "title": "Som Pradosh Vrata",
+      "titleNe": "सोम प्रदोष व्रत",
+      "start": "bs:2083-09-06"
+    },
+    {
+      "id": "poush-2083-06-world-meditation-day",
+      "title": "World Meditation Day",
+      "titleNe": "विश्व ध्यान दिवस",
+      "start": "bs:2083-09-06"
+    },
+    {
+      "id": "poush-2083-08-dattatreya-jayanti",
+      "title": "Dattatreya Jayanti",
+      "titleNe": "दत्तात्रेय जयन्ती",
+      "start": "bs:2083-09-08"
+    },
+    {
+      "id": "poush-2083-09-udhauli-parva",
+      "title": "Udhauli Parva",
+      "titleNe": "उधौली पर्व",
+      "start": "bs:2083-09-09",
+      "hides": "udhauli-parva",
+      "holiday": true
+    },
+    {
+      "id": "poush-2083-09-yomari-punhi",
+      "title": "Yomari Punhi",
+      "titleNe": "योमरी पुन्ही",
+      "start": "bs:2083-09-09",
+      "hides": "yomari-punhi"
+    },
+    {
+      "id": "poush-2083-09-jyapu-diwas",
+      "title": "Jyapu Diwas",
+      "titleNe": "ज्यापु दिवस",
+      "start": "bs:2083-09-09",
+      "hides": "jyapu-diwas"
+    },
+    {
+      "id": "poush-2083-09-dhanya-poornima",
+      "title": "Dhanya Poornima",
+      "titleNe": "धान्य पूर्णिमा",
+      "start": "bs:2083-09-09",
+      "hides": "dhanya-poornima"
+    },
+    {
+      "id": "poush-2083-15-kavi-shiromani-lekhnath-jayanti",
+      "title": "Kavi Shiromani Lekhnath Jayanti",
+      "titleNe": "कवि शिरोमणि लेखनाथ जयन्ती",
+      "start": "bs:2083-09-15"
+    },
+    {
+      "id": "poush-2083-16-gorakhkali-puja",
+      "title": "Gorakhkali Puja",
+      "titleNe": "गोरखकाली पूजा",
+      "start": "bs:2083-09-16"
+    },
+    {
+      "id": "poush-2083-17-national-poshak-day",
+      "title": "National Poshak Day",
+      "titleNe": "राष्ट्रिय पोशाक दिवस",
+      "start": "bs:2083-09-17"
+    },
+    {
+      "id": "poush-2083-17-topi-day",
+      "title": "Topi Day",
+      "titleNe": "टोपी दिवस",
+      "start": "bs:2083-09-17"
+    },
+    {
+      "id": "poush-2083-19-safala-ekadashi-vrata",
+      "title": "Safala Ekadashi Vrata",
+      "titleNe": "सफला एकादशी व्रत",
+      "start": "bs:2083-09-19"
+    },
+    {
+      "id": "poush-2083-21-guru-gobind-singh-jayanti",
+      "title": "Guru Gobind Singh Jayanti",
+      "titleNe": "गुरु गोबिन्द सिंह जयन्ती",
+      "start": "bs:2083-09-21"
+    },
+    {
+      "id": "poush-2083-21-pradosh-vrata",
+      "title": "Pradosh Vrata",
+      "titleNe": "प्रदोष व्रत",
+      "start": "bs:2083-09-21"
+    },
+    {
+      "id": "poush-2083-23-araniko-memorial-day",
+      "title": "Araniko Memorial Day",
+      "titleNe": "अरनिको स्मृति दिवस",
+      "start": "bs:2083-09-23"
+    },
+    {
+      "id": "poush-2083-24-tol-lhosar",
+      "title": "Tol Lhosar",
+      "titleNe": "तोल ल्होसार",
+      "start": "bs:2083-09-24"
+    },
+    {
+      "id": "poush-2083-24-nepal-astrology-council-establishment-day",
+      "title": "Nepal Astrology Council Establishment Day",
+      "titleNe": "नेपाल ज्योतिष परिषद् स्थापना दिवस",
+      "start": "bs:2083-09-24"
+    },
+    {
+      "id": "poush-2083-27-rashtriya-ekata-diwas",
+      "title": "Rashtriya Ekata Diwas",
+      "titleNe": "राष्ट्रिय एकता दिवस",
+      "start": "bs:2083-09-27"
+    },
+    {
+      "id": "poush-2083-29-national-bhakka-day",
+      "title": "National Bhakka Day",
+      "titleNe": "राष्ट्रिय भक्का दिवस",
+      "start": "bs:2083-09-29"
+    },
+    {
+      "id": "patro-2067-02-13-buddha-jayanti",
+      "title": "Buddha Jayanti",
+      "titleNe": "बुद्ध जयन्ती",
+      "start": "bs:2067-02-13",
+      "holiday": true,
+      "hides": "buddha-jayanti"
+    },
+    {
+      "id": "patro-2067-02-13-ubhauli-parva",
+      "title": "Ubhauli Parva",
+      "titleNe": "उभौली पर्व",
+      "start": "bs:2067-02-13",
+      "hides": "ubhauli-parva"
+    },
+    {
+      "id": "patro-2067-02-13-chandi-purnima",
+      "title": "Chandi Purnima",
+      "titleNe": "चण्डी पूर्णिमा",
+      "start": "bs:2067-02-13",
+      "hides": "chandi-purnima"
+    },
+    {
+      "id": "patro-2067-07-19-kukur-tihar",
+      "title": "Kukur Tihar",
+      "titleNe": "कुकुर तिहार",
+      "start": "bs:2067-07-19",
+      "holiday": true,
+      "hides": "kukur-tihar"
+    },
+    {
+      "id": "patro-2067-07-26-chhath-parva",
+      "title": "Chhath Parva",
+      "titleNe": "छठ पर्व",
+      "start": "bs:2067-07-26",
+      "holiday": true,
+      "hides": "chhath-parva"
+    },
+    {
+      "id": "patro-2068-07-08-kag-tihar",
+      "title": "Kag Tihar",
+      "titleNe": "काग तिहार",
+      "start": "bs:2068-07-08",
+      "hides": "kag-tihar"
+    },
+    {
+      "id": "patro-2068-07-15-chhath-parva",
+      "title": "Chhath Parva",
+      "titleNe": "छठ पर्व",
+      "start": "bs:2068-07-15",
+      "holiday": true,
+      "hides": "chhath-parva"
+    },
+    {
+      "id": "patro-2069-07-27-kag-tihar",
+      "title": "Kag Tihar",
+      "titleNe": "काग तिहार",
+      "start": "bs:2069-07-27",
+      "hides": "kag-tihar"
+    },
+    {
+      "id": "patro-2069-07-28-kukur-tihar",
+      "title": "Kukur Tihar",
+      "titleNe": "कुकुर तिहार",
+      "start": "bs:2069-07-28",
+      "holiday": true,
+      "hides": "kukur-tihar"
+    },
+    {
+      "id": "patro-2070-06-19-ghatasthapana",
+      "title": "Ghatasthapana",
+      "titleNe": "घटस्थापना",
+      "start": "bs:2070-06-19",
+      "holiday": true,
+      "hides": "ghatasthapana"
+    },
+    {
+      "id": "patro-2070-11-15-maha-shivaratri",
+      "title": "Maha Shivaratri",
+      "titleNe": "महाशिवरात्रि",
+      "start": "bs:2070-11-15",
+      "holiday": true,
+      "hides": "maha-shivaratri"
+    },
+    {
+      "id": "patro-2071-06-21-kojagrat-purnima",
+      "title": "Kojagrat Purnima",
+      "titleNe": "कोजाग्रत पूर्णिमा",
+      "start": "bs:2071-06-21",
+      "holiday": true,
+      "hides": "kojagrat-purnima"
+    },
+    {
+      "id": "patro-2072-07-09-kojagrat-purnima",
+      "title": "Kojagrat Purnima",
+      "titleNe": "कोजाग्रत पूर्णिमा",
+      "start": "bs:2072-07-09",
+      "holiday": true,
+      "hides": "kojagrat-purnima"
+    },
+    {
+      "id": "patro-2073-06-15-ghatasthapana",
+      "title": "Ghatasthapana",
+      "titleNe": "घटस्थापना",
+      "start": "bs:2073-06-15",
+      "holiday": true,
+      "hides": "ghatasthapana"
+    },
+    {
+      "id": "patro-2073-07-21-chhath-parva",
+      "title": "Chhath Parva",
+      "titleNe": "छठ पर्व",
+      "start": "bs:2073-07-21",
+      "holiday": true,
+      "hides": "chhath-parva"
+    },
+    {
+      "id": "patro-2073-11-13-maha-shivaratri",
+      "title": "Maha Shivaratri",
+      "titleNe": "महाशिवरात्रि",
+      "start": "bs:2073-11-13",
+      "holiday": true,
+      "hides": "maha-shivaratri"
+    },
+    {
+      "id": "patro-2074-07-09-chhath-parva",
+      "title": "Chhath Parva",
+      "titleNe": "छठ पर्व",
+      "start": "bs:2074-07-09",
+      "holiday": true,
+      "hides": "chhath-parva"
+    },
+    {
+      "id": "patro-2075-05-17-krishna-janmashtami",
+      "title": "Krishna Janmashtami",
+      "titleNe": "कृष्ण जन्माष्टमी",
+      "start": "bs:2075-05-17",
+      "holiday": true,
+      "hides": "krishna-janmashtami"
+    },
+    {
+      "id": "patro-2076-05-06-krishna-janmashtami",
+      "title": "Krishna Janmashtami",
+      "titleNe": "कृष्ण जन्माष्टमी",
+      "start": "bs:2076-05-06",
+      "holiday": true,
+      "hides": "krishna-janmashtami"
+    },
+    {
+      "id": "patro-2076-05-27-indra-jatra",
+      "title": "Indra Jatra",
+      "titleNe": "इन्द्रजात्रा",
+      "start": "bs:2076-05-27",
+      "hides": "indra-jatra"
+    },
+    {
+      "id": "patro-2076-07-09-kag-tihar",
+      "title": "Kag Tihar",
+      "titleNe": "काग तिहार",
+      "start": "bs:2076-07-09",
+      "hides": "kag-tihar"
+    },
+    {
+      "id": "patro-2076-07-10-kukur-tihar",
+      "title": "Kukur Tihar",
+      "titleNe": "कुकुर तिहार",
+      "start": "bs:2076-07-10",
+      "holiday": true,
+      "hides": "kukur-tihar"
+    },
+    {
+      "id": "patro-2076-07-11-mha-puja",
+      "title": "Mha Puja",
+      "titleNe": "म्ह पूजा",
+      "start": "bs:2076-07-11",
+      "hides": "mha-puja"
+    },
+    {
+      "id": "patro-2076-07-12-bhai-tika",
+      "title": "Bhai Tika",
+      "titleNe": "भाइटीका",
+      "start": "bs:2076-07-12",
+      "holiday": true,
+      "hides": "bhai-tika"
+    },
+    {
+      "id": "patro-2077-04-27-krishna-janmashtami",
+      "title": "Krishna Janmashtami",
+      "titleNe": "कृष्ण जन्माष्टमी",
+      "start": "bs:2077-04-27",
+      "holiday": true,
+      "hides": "krishna-janmashtami"
+    },
+    {
+      "id": "patro-2077-07-14-kojagrat-purnima",
+      "title": "Kojagrat Purnima",
+      "titleNe": "कोजाग्रत पूर्णिमा",
+      "start": "bs:2077-07-14",
+      "holiday": true,
+      "hides": "kojagrat-purnima"
+    },
+    {
+      "id": "patro-2077-07-28-kag-tihar",
+      "title": "Kag Tihar",
+      "titleNe": "काग तिहार",
+      "start": "bs:2077-07-28",
+      "hides": "kag-tihar"
+    },
+    {
+      "id": "patro-2077-07-29-kukur-tihar",
+      "title": "Kukur Tihar",
+      "titleNe": "कुकुर तिहार",
+      "start": "bs:2077-07-29",
+      "holiday": true,
+      "hides": "kukur-tihar"
+    },
+    {
+      "id": "patro-2077-07-30-mha-puja",
+      "title": "Mha Puja",
+      "titleNe": "म्ह पूजा",
+      "start": "bs:2077-07-30",
+      "hides": "mha-puja"
+    },
+    {
+      "id": "patro-2077-08-01-bhai-tika",
+      "title": "Bhai Tika",
+      "titleNe": "भाइटीका",
+      "start": "bs:2077-08-01",
+      "holiday": true,
+      "hides": "bhai-tika"
+    },
+    {
+      "id": "patro-2077-12-29-ghode-jatra",
+      "title": "Ghode Jatra",
+      "titleNe": "घोडेजात्रा",
+      "start": "bs:2077-12-29",
+      "hides": "ghode-jatra"
+    },
+    {
+      "id": "patro-2078-06-03-indra-jatra",
+      "title": "Indra Jatra",
+      "titleNe": "इन्द्रजात्रा",
+      "start": "bs:2078-06-03",
+      "hides": "indra-jatra"
+    },
+    {
+      "id": "patro-2078-07-17-kag-tihar",
+      "title": "Kag Tihar",
+      "titleNe": "काग तिहार",
+      "start": "bs:2078-07-17",
+      "hides": "kag-tihar"
+    },
+    {
+      "id": "patro-2078-07-24-chhath-parva",
+      "title": "Chhath Parva",
+      "titleNe": "छठ पर्व",
+      "start": "bs:2078-07-24",
+      "holiday": true,
+      "hides": "chhath-parva"
+    },
+    {
+      "id": "patro-2078-10-23-basanta-panchami",
+      "title": "Basanta Panchami",
+      "titleNe": "वसन्त पञ्चमी (सरस्वती पूजा)",
+      "start": "bs:2078-10-23",
+      "hides": "basanta-panchami"
+    },
+    {
+      "id": "patro-2079-04-27-gai-jatra",
+      "title": "Gai Jatra",
+      "titleNe": "गाईजात्रा",
+      "start": "bs:2079-04-27",
+      "hides": "gai-jatra"
+    },
+    {
+      "id": "patro-2079-07-07-laxmi-puja",
+      "title": "Laxmi Puja",
+      "titleNe": "लक्ष्मी पूजा",
+      "start": "bs:2079-07-07",
+      "holiday": true,
+      "hides": "laxmi-puja"
+    },
+    {
+      "id": "patro-2079-11-06-maha-shivaratri",
+      "title": "Maha Shivaratri",
+      "titleNe": "महाशिवरात्रि",
+      "start": "bs:2079-11-06",
+      "holiday": true,
+      "hides": "maha-shivaratri"
+    },
+    {
+      "id": "patro-2080-05-20-krishna-janmashtami",
+      "title": "Krishna Janmashtami",
+      "titleNe": "कृष्ण जन्माष्टमी",
+      "start": "bs:2080-05-20",
+      "holiday": true,
+      "hides": "krishna-janmashtami"
+    },
+    {
+      "id": "patro-2080-06-02-rishi-panchami",
+      "title": "Rishi Panchami",
+      "titleNe": "ऋषि पञ्चमी",
+      "start": "bs:2080-06-02",
+      "hides": "rishi-panchami"
+    },
+    {
+      "id": "patro-2080-07-25-kag-tihar",
+      "title": "Kag Tihar",
+      "titleNe": "काग तिहार",
+      "start": "bs:2080-07-25",
+      "hides": "kag-tihar"
+    },
+    {
+      "id": "patro-2080-07-26-kukur-tihar",
+      "title": "Kukur Tihar",
+      "titleNe": "कुकुर तिहार",
+      "start": "bs:2080-07-26",
+      "holiday": true,
+      "hides": "kukur-tihar"
+    },
+    {
+      "id": "patro-2080-08-03-chhath-parva",
+      "title": "Chhath Parva",
+      "titleNe": "छठ पर्व",
+      "start": "bs:2080-08-03",
+      "holiday": true,
+      "hides": "chhath-parva"
+    },
+    {
+      "id": "patro-2080-11-25-maha-shivaratri",
+      "title": "Maha Shivaratri",
+      "titleNe": "महाशिवरात्रि",
+      "start": "bs:2080-11-25",
+      "holiday": true,
+      "hides": "maha-shivaratri"
+    },
+    {
+      "id": "patro-2081-06-25-maha-navami",
+      "title": "Maha Navami",
+      "titleNe": "महानवमी",
+      "start": "bs:2081-06-25",
+      "holiday": true,
+      "hides": "maha-navami"
+    },
+    {
+      "id": "patro-2081-06-26-vijaya-dashami",
+      "title": "Vijaya Dashami",
+      "titleNe": "विजया दशमी",
+      "start": "bs:2081-06-26",
+      "holiday": true,
+      "hides": "vijaya-dashami"
+    },
+    {
+      "id": "patro-2081-06-27-dashain-ekadashi",
+      "title": "Dashain Ekadashi",
+      "titleNe": "पापाङ्कुशा एकादशी",
+      "start": "bs:2081-06-27",
+      "holiday": true,
+      "hides": "dashain-ekadashi"
+    },
+    {
+      "id": "patro-2081-06-30-kojagrat-purnima",
+      "title": "Kojagrat Purnima",
+      "titleNe": "कोजाग्रत पूर्णिमा",
+      "start": "bs:2081-06-30",
+      "holiday": true,
+      "hides": "kojagrat-purnima"
+    },
+    {
+      "id": "patro-2081-07-15-laxmi-puja",
+      "title": "Laxmi Puja",
+      "titleNe": "लक्ष्मी पूजा",
+      "start": "bs:2081-07-15",
+      "holiday": true,
+      "hides": "laxmi-puja"
+    },
+    {
+      "id": "patro-2082-07-03-laxmi-puja",
+      "title": "Laxmi Puja",
+      "titleNe": "लक्ष्मी पूजा",
+      "start": "bs:2082-07-03",
+      "holiday": true,
+      "hides": "laxmi-puja"
+    },
+    {
+      "id": "patro-2082-08-18-udhauli-parva",
+      "title": "Udhauli Parva",
+      "titleNe": "उधौली पर्व",
+      "start": "bs:2082-08-18",
+      "holiday": true,
+      "hides": "udhauli-parva"
+    },
+    {
+      "id": "patro-2082-08-18-yomari-punhi",
+      "title": "Yomari Punhi",
+      "titleNe": "योमरी पुन्ही",
+      "start": "bs:2082-08-18",
+      "hides": "yomari-punhi"
+    },
+    {
+      "id": "patro-2082-08-18-jyapu-diwas",
+      "title": "Jyapu Diwas",
+      "titleNe": "ज्यापु दिवस",
+      "start": "bs:2082-08-18",
+      "hides": "jyapu-diwas"
+    },
+    {
+      "id": "patro-2082-08-18-dhanya-poornima",
+      "title": "Dhanya Poornima",
+      "titleNe": "धान्य पूर्णिमा",
+      "start": "bs:2082-08-18",
+      "hides": "dhanya-poornima"
+    },
+    {
+      "id": "patro-2082-11-18-holi-hills",
+      "title": "Holi (Hills)",
+      "titleNe": "होली (पहाड)",
+      "start": "bs:2082-11-18",
+      "holiday": true,
+      "hides": "holi-hills"
+    },
+    {
+      "id": "patro-2082-11-19-holi-terai",
+      "title": "Holi (Terai)",
+      "titleNe": "होली (तराई)",
+      "start": "bs:2082-11-19",
+      "holiday": true,
+      "hides": "holi-terai"
+    },
+    {
+      "id": "patro-2082-12-04-ghode-jatra",
+      "title": "Ghode Jatra",
+      "titleNe": "घोडेजात्रा",
+      "start": "bs:2082-12-04",
+      "hides": "ghode-jatra"
+    },
+    {
+      "id": "patro-2083-05-30-rishi-panchami",
+      "title": "Rishi Panchami",
+      "titleNe": "ऋषि पञ्चमी",
+      "start": "bs:2083-05-30",
+      "hides": "rishi-panchami"
+    },
+    {
+      "id": "patro-2083-06-31-fulpati",
+      "title": "Fulpati",
+      "titleNe": "फूलपाती",
+      "start": "bs:2083-06-31",
+      "holiday": true,
+      "hides": "fulpati"
+    },
+    {
+      "id": "patro-2083-07-01-maha-ashtami",
+      "title": "Maha Ashtami",
+      "titleNe": "महाअष्टमी",
+      "start": "bs:2083-07-01",
+      "holiday": true,
+      "hides": "maha-ashtami"
+    },
+    {
+      "id": "patro-2083-07-21-kag-tihar",
+      "title": "Kag Tihar",
+      "titleNe": "काग तिहार",
+      "start": "bs:2083-07-21",
+      "hides": "kag-tihar"
+    },
+    {
+      "id": "patro-2083-07-22-kukur-tihar",
+      "title": "Kukur Tihar",
+      "titleNe": "कुकुर तिहार",
+      "start": "bs:2083-07-22",
+      "holiday": true,
+      "hides": "kukur-tihar"
+    },
+    {
+      "id": "patro-2083-12-07-holi-hills",
+      "title": "Holi (Hills)",
+      "titleNe": "होली (पहाड)",
+      "start": "bs:2083-12-07",
+      "holiday": true,
+      "hides": "holi-hills"
+    },
+    {
+      "id": "patro-2083-12-08-holi-terai",
+      "title": "Holi (Terai)",
+      "titleNe": "होली (तराई)",
+      "start": "bs:2083-12-08",
+      "holiday": true,
+      "hides": "holi-terai"
+    },
+    {
+      "id": "patro-2083-12-23-ghode-jatra",
+      "title": "Ghode Jatra",
+      "titleNe": "घोडेजात्रा",
+      "start": "bs:2083-12-23",
+      "hides": "ghode-jatra"
+    },
+    {
+      "id": "patro-2075-01-01-biska-jatra",
+      "title": "Biska Jatra",
+      "titleNe": "बिस्का जात्रा",
+      "start": "bs:2075-01-01"
+    },
+    {
+      "id": "patro-2075-01-30-bhoto-jatra",
+      "title": "Bhoto Jatra",
+      "titleNe": "भोटो जात्रा",
+      "start": "bs:2075-01-30"
+    },
+    {
+      "id": "patro-2075-04-31-nag-panchami",
+      "title": "Nag Panchami",
+      "titleNe": "नाग पञ्चमी",
+      "start": "bs:2075-04-31"
+    },
+    {
+      "id": "patro-2075-05-18-gaura-parva",
+      "title": "Gaura Parva",
+      "titleNe": "गौरा पर्व",
+      "start": "bs:2075-05-18"
+    },
+    {
+      "id": "patro-2075-06-16-jitiya",
+      "title": "Jitiya Parva",
+      "titleNe": "जितिया पर्व",
+      "start": "bs:2075-06-16"
+    },
+    {
+      "id": "patro-2075-07-22-nepal-sambat",
+      "title": "Nepal Sambat New Year",
+      "titleNe": "नेपाल संवत् नयाँ वर्ष",
+      "start": "bs:2075-07-22"
+    },
+    {
+      "id": "patro-2075-08-07-guru-nanak",
+      "title": "Guru Nanak Jayanti",
+      "titleNe": "गुरु नानक जयन्ती",
+      "start": "bs:2075-08-07"
+    },
+    {
+      "id": "patro-2075-10-22-sonam-lhosar",
+      "title": "Sonam Lhosar",
+      "titleNe": "सोनाम ल्होसार",
+      "start": "bs:2075-10-22"
+    },
+    {
+      "id": "patro-2075-10-22-gyalpo-lhosar",
+      "title": "Gyalpo Lhosar",
+      "titleNe": "ग्याल्पो ल्होसार",
+      "start": "bs:2075-10-22"
+    },
+    {
+      "id": "patro-2076-01-01-biska-jatra",
+      "title": "Biska Jatra",
+      "titleNe": "बिस्का जात्रा",
+      "start": "bs:2076-01-01"
+    },
+    {
+      "id": "patro-2076-01-21-matatirtha",
+      "title": "Mata Tirtha Aunsi",
+      "titleNe": "मातातीर्थ औंसी",
+      "start": "bs:2076-01-21"
+    },
+    {
+      "id": "patro-2076-02-26-bhoto-jatra",
+      "title": "Bhoto Jatra",
+      "titleNe": "भोटो जात्रा",
+      "start": "bs:2076-02-26"
+    },
+    {
+      "id": "patro-2076-04-20-nag-panchami",
+      "title": "Nag Panchami",
+      "titleNe": "नाग पञ्चमी",
+      "start": "bs:2076-04-20"
+    },
+    {
+      "id": "patro-2076-05-06-gaura-parva",
+      "title": "Gaura Parva",
+      "titleNe": "गौरा पर्व",
+      "start": "bs:2076-05-06"
+    },
+    {
+      "id": "patro-2076-06-05-jitiya",
+      "title": "Jitiya Parva",
+      "titleNe": "जितिया पर्व",
+      "start": "bs:2076-06-05"
+    },
+    {
+      "id": "patro-2076-07-08-dhanteras",
+      "title": "Dhanteras",
+      "titleNe": "धनतेरस",
+      "start": "bs:2076-07-08"
+    },
+    {
+      "id": "patro-2076-07-12-nepal-sambat",
+      "title": "Nepal Sambat New Year",
+      "titleNe": "नेपाल संवत् नयाँ वर्ष",
+      "start": "bs:2076-07-12"
+    },
+    {
+      "id": "patro-2076-07-26-guru-nanak",
+      "title": "Guru Nanak Jayanti",
+      "titleNe": "गुरु नानक जयन्ती",
+      "start": "bs:2076-07-26"
+    },
+    {
+      "id": "patro-2076-08-22-gita-jayanti",
+      "title": "Gita Jayanti",
+      "titleNe": "गीता जयन्ती",
+      "start": "bs:2076-08-22"
+    },
+    {
+      "id": "patro-2076-10-11-sonam-lhosar",
+      "title": "Sonam Lhosar",
+      "titleNe": "सोनाम ल्होसार",
+      "start": "bs:2076-10-11"
+    },
+    {
+      "id": "patro-2076-11-12-gyalpo-lhosar",
+      "title": "Gyalpo Lhosar",
+      "titleNe": "ग्याल्पो ल्होसार",
+      "start": "bs:2076-11-12"
+    },
+    {
+      "id": "patro-2077-01-01-biska-jatra",
+      "title": "Biska Jatra",
+      "titleNe": "बिस्का जात्रा",
+      "start": "bs:2077-01-01"
+    },
+    {
+      "id": "patro-2077-01-11-matatirtha",
+      "title": "Mata Tirtha Aunsi",
+      "titleNe": "मातातीर्थ औंसी",
+      "start": "bs:2077-01-11"
+    },
+    {
+      "id": "patro-2077-04-10-nag-panchami",
+      "title": "Nag Panchami",
+      "titleNe": "नाग पञ्चमी",
+      "start": "bs:2077-04-10"
+    },
+    {
+      "id": "patro-2077-05-10-gaura-parva",
+      "title": "Gaura Parva",
+      "titleNe": "गौरा पर्व",
+      "start": "bs:2077-05-10"
+    },
+    {
+      "id": "patro-2077-05-25-jitiya",
+      "title": "Jitiya Parva",
+      "titleNe": "जितिया पर्व",
+      "start": "bs:2077-05-25"
+    },
+    {
+      "id": "patro-2077-07-28-dhanteras",
+      "title": "Dhanteras",
+      "titleNe": "धनतेरस",
+      "start": "bs:2077-07-28"
+    },
+    {
+      "id": "patro-2077-07-29-narak-chaturdashi",
+      "title": "Narak Chaturdashi",
+      "titleNe": "नरक चतुर्दशी",
+      "start": "bs:2077-07-29"
+    },
+    {
+      "id": "patro-2077-07-30-goru-puja",
+      "title": "Goru Puja",
+      "titleNe": "गोरु पूजा",
+      "start": "bs:2077-07-30"
+    },
+    {
+      "id": "patro-2077-08-01-nepal-sambat",
+      "title": "Nepal Sambat New Year",
+      "titleNe": "नेपाल संवत् नयाँ वर्ष",
+      "start": "bs:2077-08-01"
+    },
+    {
+      "id": "patro-2077-08-15-guru-nanak",
+      "title": "Guru Nanak Jayanti",
+      "titleNe": "गुरु नानक जयन्ती",
+      "start": "bs:2077-08-15"
+    },
+    {
+      "id": "patro-2077-09-10-gita-jayanti",
+      "title": "Gita Jayanti",
+      "titleNe": "गीता जयन्ती",
+      "start": "bs:2077-09-10"
+    },
+    {
+      "id": "patro-2077-10-30-sonam-lhosar",
+      "title": "Sonam Lhosar",
+      "titleNe": "सोनाम ल्होसार",
+      "start": "bs:2077-10-30"
+    },
+    {
+      "id": "patro-2077-10-30-gyalpo-lhosar",
+      "title": "Gyalpo Lhosar",
+      "titleNe": "ग्याल्पो ल्होसार",
+      "start": "bs:2077-10-30"
+    },
+    {
+      "id": "patro-2078-01-01-biska-jatra",
+      "title": "Biska Jatra",
+      "titleNe": "बिस्का जात्रा",
+      "start": "bs:2078-01-01"
+    },
+    {
+      "id": "patro-2078-01-28-matatirtha",
+      "title": "Mata Tirtha Aunsi",
+      "titleNe": "मातातीर्थ औंसी",
+      "start": "bs:2078-01-28"
+    },
+    {
+      "id": "patro-2078-04-29-nag-panchami",
+      "title": "Nag Panchami",
+      "titleNe": "नाग पञ्चमी",
+      "start": "bs:2078-04-29"
+    },
+    {
+      "id": "patro-2078-05-14-gaura-parva",
+      "title": "Gaura Parva",
+      "titleNe": "गौरा पर्व",
+      "start": "bs:2078-05-14"
+    },
+    {
+      "id": "patro-2078-06-13-jitiya",
+      "title": "Jitiya Parva",
+      "titleNe": "जितिया पर्व",
+      "start": "bs:2078-06-13"
+    },
+    {
+      "id": "patro-2078-07-16-dhanteras",
+      "title": "Dhanteras",
+      "titleNe": "धनतेरस",
+      "start": "bs:2078-07-16"
+    },
+    {
+      "id": "patro-2078-07-17-narak-chaturdashi",
+      "title": "Narak Chaturdashi",
+      "titleNe": "नरक चतुर्दशी",
+      "start": "bs:2078-07-17"
+    },
+    {
+      "id": "patro-2078-07-19-goru-puja",
+      "title": "Goru Puja",
+      "titleNe": "गोरु पूजा",
+      "start": "bs:2078-07-19"
+    },
+    {
+      "id": "patro-2078-07-19-nepal-sambat",
+      "title": "Nepal Sambat New Year",
+      "titleNe": "नेपाल संवत् नयाँ वर्ष",
+      "start": "bs:2078-07-19"
+    },
+    {
+      "id": "patro-2078-07-21-tihar-holiday",
+      "title": "Tihar holiday",
+      "titleNe": "तिहार बिदा",
+      "start": "bs:2078-07-21",
+      "holiday": true
+    },
+    {
+      "id": "patro-2078-08-03-guru-nanak",
+      "title": "Guru Nanak Jayanti",
+      "titleNe": "गुरु नानक जयन्ती",
+      "start": "bs:2078-08-03"
+    },
+    {
+      "id": "patro-2078-08-28-gita-jayanti",
+      "title": "Gita Jayanti",
+      "titleNe": "गीता जयन्ती",
+      "start": "bs:2078-08-28"
+    },
+    {
+      "id": "patro-2078-10-19-sonam-lhosar",
+      "title": "Sonam Lhosar",
+      "titleNe": "सोनाम ल्होसार",
+      "start": "bs:2078-10-19"
+    },
+    {
+      "id": "patro-2078-11-19-gyalpo-lhosar",
+      "title": "Gyalpo Lhosar",
+      "titleNe": "ग्याल्पो ल्होसार",
+      "start": "bs:2078-11-19"
+    },
+    {
+      "id": "patro-2079-01-01-biska-jatra",
+      "title": "Biska Jatra",
+      "titleNe": "बिस्का जात्रा",
+      "start": "bs:2079-01-01"
+    },
+    {
+      "id": "patro-2079-02-21-bhoto-jatra",
+      "title": "Bhoto Jatra",
+      "titleNe": "भोटो जात्रा",
+      "start": "bs:2079-02-21"
+    },
+    {
+      "id": "patro-2079-04-17-nag-panchami",
+      "title": "Nag Panchami",
+      "titleNe": "नाग पञ्चमी",
+      "start": "bs:2079-04-17"
+    },
+    {
+      "id": "patro-2079-05-18-gaura-parva",
+      "title": "Gaura Parva",
+      "titleNe": "गौरा पर्व",
+      "start": "bs:2079-05-18"
+    },
+    {
+      "id": "patro-2079-06-02-jitiya",
+      "title": "Jitiya Parva",
+      "titleNe": "जितिया पर्व",
+      "start": "bs:2079-06-02"
+    },
+    {
+      "id": "patro-2079-06-21-dashain-holiday",
+      "title": "Dashain holiday",
+      "titleNe": "दशैं बिदा",
+      "start": "bs:2079-06-21",
+      "holiday": true
+    },
+    {
+      "id": "patro-2079-07-05-dhanteras",
+      "title": "Dhanteras",
+      "titleNe": "धनतेरस",
+      "start": "bs:2079-07-05"
+    },
+    {
+      "id": "patro-2079-07-07-narak-chaturdashi",
+      "title": "Narak Chaturdashi",
+      "titleNe": "नरक चतुर्दशी",
+      "start": "bs:2079-07-07"
+    },
+    {
+      "id": "patro-2079-07-08-goru-puja",
+      "title": "Goru Puja",
+      "titleNe": "गोरु पूजा",
+      "start": "bs:2079-07-08"
+    },
+    {
+      "id": "patro-2079-07-09-nepal-sambat",
+      "title": "Nepal Sambat New Year",
+      "titleNe": "नेपाल संवत् नयाँ वर्ष",
+      "start": "bs:2079-07-09"
+    },
+    {
+      "id": "patro-2079-07-11-tihar-holiday",
+      "title": "Tihar holiday",
+      "titleNe": "तिहार बिदा",
+      "start": "bs:2079-07-11",
+      "holiday": true
+    },
+    {
+      "id": "patro-2079-07-22-guru-nanak",
+      "title": "Guru Nanak Jayanti",
+      "titleNe": "गुरु नानक जयन्ती",
+      "start": "bs:2079-07-22"
+    },
+    {
+      "id": "patro-2079-08-18-gita-jayanti",
+      "title": "Gita Jayanti",
+      "titleNe": "गीता जयन्ती",
+      "start": "bs:2079-08-18"
+    },
+    {
+      "id": "patro-2079-10-08-sonam-lhosar",
+      "title": "Sonam Lhosar",
+      "titleNe": "सोनाम ल्होसार",
+      "start": "bs:2079-10-08"
+    },
+    {
+      "id": "patro-2079-11-09-gyalpo-lhosar",
+      "title": "Gyalpo Lhosar",
+      "titleNe": "ग्याल्पो ल्होसार",
+      "start": "bs:2079-11-09"
+    },
+    {
+      "id": "patro-2080-01-01-biska-jatra",
+      "title": "Biska Jatra",
+      "titleNe": "बिस्का जात्रा",
+      "start": "bs:2080-01-01"
+    },
+    {
+      "id": "patro-2080-01-07-matatirtha",
+      "title": "Mata Tirtha Aunsi",
+      "titleNe": "मातातीर्थ औंसी",
+      "start": "bs:2080-01-07"
+    },
+    {
+      "id": "patro-2080-02-11-bhoto-jatra",
+      "title": "Bhoto Jatra",
+      "titleNe": "भोटो जात्रा",
+      "start": "bs:2080-02-11"
+    },
+    {
+      "id": "patro-2080-05-04-nag-panchami",
+      "title": "Nag Panchami",
+      "titleNe": "नाग पञ्चमी",
+      "start": "bs:2080-05-04"
+    },
+    {
+      "id": "patro-2080-05-07-gaura-parva",
+      "title": "Gaura Parva",
+      "titleNe": "गौरा पर्व",
+      "start": "bs:2080-05-07"
+    },
+    {
+      "id": "patro-2080-06-20-jitiya",
+      "title": "Jitiya Parva",
+      "titleNe": "जितिया पर्व",
+      "start": "bs:2080-06-20"
+    },
+    {
+      "id": "patro-2080-07-09-dashain-holiday",
+      "title": "Dashain holiday",
+      "titleNe": "दशैं बिदा",
+      "start": "bs:2080-07-09",
+      "holiday": true
+    },
+    {
+      "id": "patro-2080-07-24-dhanteras",
+      "title": "Dhanteras",
+      "titleNe": "धनतेरस",
+      "start": "bs:2080-07-24"
+    },
+    {
+      "id": "patro-2080-07-26-narak-chaturdashi",
+      "title": "Narak Chaturdashi",
+      "titleNe": "नरक चतुर्दशी",
+      "start": "bs:2080-07-26"
+    },
+    {
+      "id": "patro-2080-07-28-nepal-sambat",
+      "title": "Nepal Sambat New Year",
+      "titleNe": "नेपाल संवत् नयाँ वर्ष",
+      "start": "bs:2080-07-28"
+    },
+    {
+      "id": "patro-2080-07-30-tihar-holiday",
+      "title": "Tihar holiday",
+      "titleNe": "तिहार बिदा",
+      "start": "bs:2080-07-30",
+      "holiday": true
+    },
+    {
+      "id": "patro-2080-08-11-guru-nanak",
+      "title": "Guru Nanak Jayanti",
+      "titleNe": "गुरु नानक जयन्ती",
+      "start": "bs:2080-08-11"
+    },
+    {
+      "id": "patro-2080-09-07-gita-jayanti",
+      "title": "Gita Jayanti",
+      "titleNe": "गीता जयन्ती",
+      "start": "bs:2080-09-07"
+    },
+    {
+      "id": "patro-2080-10-27-sonam-lhosar",
+      "title": "Sonam Lhosar",
+      "titleNe": "सोनाम ल्होसार",
+      "start": "bs:2080-10-27"
+    },
+    {
+      "id": "patro-2080-11-28-gyalpo-lhosar",
+      "title": "Gyalpo Lhosar",
+      "titleNe": "ग्याल्पो ल्होसार",
+      "start": "bs:2080-11-28"
+    },
+    {
+      "id": "patro-2081-01-01-biska-jatra",
+      "title": "Biska Jatra",
+      "titleNe": "बिस्का जात्रा",
+      "start": "bs:2081-01-01"
+    },
+    {
+      "id": "patro-2081-01-26-matatirtha",
+      "title": "Mata Tirtha Aunsi",
+      "titleNe": "मातातीर्थ औंसी",
+      "start": "bs:2081-01-26"
+    },
+    {
+      "id": "patro-2081-04-20-bhoto-jatra",
+      "title": "Bhoto Jatra",
+      "titleNe": "भोटो जात्रा",
+      "start": "bs:2081-04-20"
+    },
+    {
+      "id": "patro-2081-04-25-nag-panchami",
+      "title": "Nag Panchami",
+      "titleNe": "नाग पञ्चमी",
+      "start": "bs:2081-04-25"
+    },
+    {
+      "id": "patro-2081-05-10-gaura-parva",
+      "title": "Gaura Parva",
+      "titleNe": "गौरा पर्व",
+      "start": "bs:2081-05-10"
+    },
+    {
+      "id": "patro-2081-06-09-jitiya",
+      "title": "Jitiya Parva",
+      "titleNe": "जितिया पर्व",
+      "start": "bs:2081-06-09"
+    },
+    {
+      "id": "patro-2081-06-28-dashain-holiday",
+      "title": "Dashain holiday",
+      "titleNe": "दशैं बिदा",
+      "start": "bs:2081-06-28",
+      "holiday": true
+    },
+    {
+      "id": "patro-2081-07-13-dhanteras",
+      "title": "Dhanteras",
+      "titleNe": "धनतेरस",
+      "start": "bs:2081-07-13"
+    },
+    {
+      "id": "patro-2081-07-15-narak-chaturdashi",
+      "title": "Narak Chaturdashi",
+      "titleNe": "नरक चतुर्दशी",
+      "start": "bs:2081-07-15"
+    },
+    {
+      "id": "patro-2081-07-16-tihar-holiday",
+      "title": "Tihar holiday",
+      "titleNe": "तिहार बिदा",
+      "start": "bs:2081-07-16",
+      "holiday": true
+    },
+    {
+      "id": "patro-2081-07-17-goru-puja",
+      "title": "Goru Puja",
+      "titleNe": "गोरु पूजा",
+      "start": "bs:2081-07-17"
+    },
+    {
+      "id": "patro-2081-07-17-nepal-sambat",
+      "title": "Nepal Sambat New Year",
+      "titleNe": "नेपाल संवत् नयाँ वर्ष",
+      "start": "bs:2081-07-17"
+    },
+    {
+      "id": "patro-2081-07-19-tihar-holiday",
+      "title": "Tihar holiday",
+      "titleNe": "तिहार बिदा",
+      "start": "bs:2081-07-19",
+      "holiday": true
+    },
+    {
+      "id": "patro-2081-07-30-guru-nanak",
+      "title": "Guru Nanak Jayanti",
+      "titleNe": "गुरु नानक जयन्ती",
+      "start": "bs:2081-07-30"
+    },
+    {
+      "id": "patro-2081-08-21-vivah-panchami",
+      "title": "Vivah Panchami",
+      "titleNe": "विवाह पञ्चमी",
+      "start": "bs:2081-08-21"
+    },
+    {
+      "id": "patro-2081-08-26-gita-jayanti",
+      "title": "Gita Jayanti",
+      "titleNe": "गीता जयन्ती",
+      "start": "bs:2081-08-26"
+    },
+    {
+      "id": "patro-2081-10-17-sonam-lhosar",
+      "title": "Sonam Lhosar",
+      "titleNe": "सोनाम ल्होसार",
+      "start": "bs:2081-10-17"
+    },
+    {
+      "id": "patro-2081-11-16-gyalpo-lhosar",
+      "title": "Gyalpo Lhosar",
+      "titleNe": "ग्याल्पो ल्होसार",
+      "start": "bs:2081-11-16"
+    },
+    {
+      "id": "patro-2082-01-01-biska-jatra",
+      "title": "Biska Jatra",
+      "titleNe": "बिस्का जात्रा",
+      "start": "bs:2082-01-01"
+    },
+    {
+      "id": "patro-2082-02-18-bhoto-jatra",
+      "title": "Bhoto Jatra",
+      "titleNe": "भोटो जात्रा",
+      "start": "bs:2082-02-18"
+    },
+    {
+      "id": "patro-2082-04-13-nag-panchami",
+      "title": "Nag Panchami",
+      "titleNe": "नाग पञ्चमी",
+      "start": "bs:2082-04-13"
+    },
+    {
+      "id": "patro-2082-05-15-gaura-parva",
+      "title": "Gaura Parva",
+      "titleNe": "गौरा पर्व",
+      "start": "bs:2082-05-15"
+    },
+    {
+      "id": "patro-2082-05-30-jitiya",
+      "title": "Jitiya Parva",
+      "titleNe": "जितिया पर्व",
+      "start": "bs:2082-05-30"
+    },
+    {
+      "id": "patro-2082-06-18-dashain-holiday",
+      "title": "Dashain holiday",
+      "titleNe": "दशैं बिदा",
+      "start": "bs:2082-06-18",
+      "holiday": true
+    },
+    {
+      "id": "patro-2082-07-01-dhanteras",
+      "title": "Dhanteras",
+      "titleNe": "धनतेरस",
+      "start": "bs:2082-07-01"
+    },
+    {
+      "id": "patro-2082-07-03-narak-chaturdashi",
+      "title": "Narak Chaturdashi",
+      "titleNe": "नरक चतुर्दशी",
+      "start": "bs:2082-07-03"
+    },
+    {
+      "id": "patro-2082-07-04-tihar-holiday",
+      "title": "Tihar holiday",
+      "titleNe": "तिहार बिदा",
+      "start": "bs:2082-07-04",
+      "holiday": true
+    },
+    {
+      "id": "patro-2082-07-05-goru-puja",
+      "title": "Goru Puja",
+      "titleNe": "गोरु पूजा",
+      "start": "bs:2082-07-05"
+    },
+    {
+      "id": "patro-2082-07-05-nepal-sambat",
+      "title": "Nepal Sambat New Year",
+      "titleNe": "नेपाल संवत् नयाँ वर्ष",
+      "start": "bs:2082-07-05"
+    },
+    {
+      "id": "patro-2082-07-07-tihar-holiday",
+      "title": "Tihar holiday",
+      "titleNe": "तिहार बिदा",
+      "start": "bs:2082-07-07",
+      "holiday": true
+    },
+    {
+      "id": "patro-2082-07-19-guru-nanak",
+      "title": "Guru Nanak Jayanti",
+      "titleNe": "गुरु नानक जयन्ती",
+      "start": "bs:2082-07-19"
+    },
+    {
+      "id": "patro-2082-08-09-vivah-panchami",
+      "title": "Vivah Panchami",
+      "titleNe": "विवाह पञ्चमी",
+      "start": "bs:2082-08-09"
+    },
+    {
+      "id": "patro-2082-08-15-gita-jayanti",
+      "title": "Gita Jayanti",
+      "titleNe": "गीता जयन्ती",
+      "start": "bs:2082-08-15"
+    },
+    {
+      "id": "patro-2082-10-05-sonam-lhosar",
+      "title": "Sonam Lhosar",
+      "titleNe": "सोनाम ल्होसार",
+      "start": "bs:2082-10-05"
+    },
+    {
+      "id": "patro-2082-11-06-gyalpo-lhosar",
+      "title": "Gyalpo Lhosar",
+      "titleNe": "ग्याल्पो ल्होसार",
+      "start": "bs:2082-11-06"
+    },
+    {
+      "id": "patro-2083-01-01-biska-jatra",
+      "title": "Biska Jatra",
+      "titleNe": "बिस्का जात्रा",
+      "start": "bs:2083-01-01"
+    },
+    {
+      "id": "patro-2083-01-04-matatirtha",
+      "title": "Mata Tirtha Aunsi",
+      "titleNe": "मातातीर्थ औंसी",
+      "start": "bs:2083-01-04"
+    },
+    {
+      "id": "patro-2083-03-06-bhoto-jatra",
+      "title": "Bhoto Jatra",
+      "titleNe": "भोटो जात्रा",
+      "start": "bs:2083-03-06"
+    },
+    {
+      "id": "patro-2083-05-01-nag-panchami",
+      "title": "Nag Panchami",
+      "titleNe": "नाग पञ्चमी",
+      "start": "bs:2083-05-01"
+    },
+    {
+      "id": "patro-2083-05-19-gaura-parva",
+      "title": "Gaura Parva",
+      "titleNe": "गौरा पर्व",
+      "start": "bs:2083-05-19"
+    },
+    {
+      "id": "patro-2083-06-18-jitiya",
+      "title": "Jitiya Parva",
+      "titleNe": "जितिया पर्व",
+      "start": "bs:2083-06-18"
+    },
+    {
+      "id": "patro-2083-07-02-dashain-holiday",
+      "title": "Dashain holiday",
+      "titleNe": "दशैं बिदा",
+      "start": "bs:2083-07-02",
+      "holiday": true
+    },
+    {
+      "id": "patro-2083-07-06-dashain-holiday",
+      "title": "Dashain holiday",
+      "titleNe": "दशैं बिदा",
+      "start": "bs:2083-07-06",
+      "holiday": true
+    },
+    {
+      "id": "patro-2083-07-20-dhanteras",
+      "title": "Dhanteras",
+      "titleNe": "धनतेरस",
+      "start": "bs:2083-07-20"
+    },
+    {
+      "id": "patro-2083-07-22-narak-chaturdashi",
+      "title": "Narak Chaturdashi",
+      "titleNe": "नरक चतुर्दशी",
+      "start": "bs:2083-07-22"
+    },
+    {
+      "id": "patro-2083-07-23-tihar-holiday",
+      "title": "Tihar holiday",
+      "titleNe": "तिहार बिदा",
+      "start": "bs:2083-07-23",
+      "holiday": true
+    },
+    {
+      "id": "patro-2083-07-24-goru-puja",
+      "title": "Goru Puja",
+      "titleNe": "गोरु पूजा",
+      "start": "bs:2083-07-24"
+    },
+    {
+      "id": "patro-2083-07-24-nepal-sambat",
+      "title": "Nepal Sambat New Year",
+      "titleNe": "नेपाल संवत् नयाँ वर्ष",
+      "start": "bs:2083-07-24"
+    },
+    {
+      "id": "patro-2083-07-26-tihar-holiday",
+      "title": "Tihar holiday",
+      "titleNe": "तिहार बिदा",
+      "start": "bs:2083-07-26",
+      "holiday": true
+    },
+    {
+      "id": "patro-2083-08-08-guru-nanak",
+      "title": "Guru Nanak Jayanti",
+      "titleNe": "गुरु नानक जयन्ती",
+      "start": "bs:2083-08-08"
+    },
+    {
+      "id": "patro-2083-08-28-vivah-panchami",
+      "title": "Vivah Panchami",
+      "titleNe": "विवाह पञ्चमी",
+      "start": "bs:2083-08-28"
+    },
+    {
+      "id": "patro-2083-10-24-sonam-lhosar",
+      "title": "Sonam Lhosar",
+      "titleNe": "सोनाम ल्होसार",
+      "start": "bs:2083-10-24"
+    },
+    {
+      "id": "patro-2083-10-24-gyalpo-lhosar",
+      "title": "Gyalpo Lhosar",
+      "titleNe": "ग्याल्पो ल्होसार",
+      "start": "bs:2083-10-24"
+    },
+    {
+      "id": "vrata-2075-01-13",
+      "title": "Mohini Ekadashi Vrata",
+      "titleNe": "मोहिनी एकादशी व्रत",
+      "start": "bs:2075-01-13"
+    },
+    {
+      "id": "vrata-2075-01-28",
+      "title": "Apara Ekadashi Vrata",
+      "titleNe": "अपरा एकादशी व्रत",
+      "start": "bs:2075-01-28"
+    },
+    {
+      "id": "vrata-2075-02-11",
+      "title": "Padmini Ekadashi Vrata",
+      "titleNe": "पद्मिनी एकादशी व्रत",
+      "start": "bs:2075-02-11"
+    },
+    {
+      "id": "vrata-2075-02-27",
+      "title": "Parama Ekadashi Vrata",
+      "titleNe": "परमा एकादशी व्रत",
+      "start": "bs:2075-02-27"
+    },
+    {
+      "id": "vrata-2075-03-10",
+      "title": "Nirjala Ekadashi Vrata",
+      "titleNe": "निर्जला एकादशी व्रत",
+      "start": "bs:2075-03-10"
+    },
+    {
+      "id": "vrata-2075-03-25",
+      "title": "Yogini Ekadashi Vrata",
+      "titleNe": "योगिनी एकादशी व्रत",
+      "start": "bs:2075-03-25"
+    },
+    {
+      "id": "vrata-2075-04-06",
+      "title": "Harishayani Ekadashi Vrata",
+      "titleNe": "हरिशयनी एकादशी व्रत",
+      "start": "bs:2075-04-06"
+    },
+    {
+      "id": "vrata-2075-04-22",
+      "title": "Kamika Ekadashi Vrata",
+      "titleNe": "कामिका एकादशी व्रत",
+      "start": "bs:2075-04-22"
+    },
+    {
+      "id": "vrata-2075-05-06",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2075-05-06"
+    },
+    {
+      "id": "vrata-2075-05-21",
+      "title": "Aja Ekadashi Vrata",
+      "titleNe": "अजा एकादशी व्रत",
+      "start": "bs:2075-05-21"
+    },
+    {
+      "id": "vrata-2075-06-04",
+      "title": "Hariparivartini Ekadashi Vrata",
+      "titleNe": "हरिपरिवर्तिनी एकादशी व्रत",
+      "start": "bs:2075-06-04"
+    },
+    {
+      "id": "vrata-2075-06-19",
+      "title": "Indira Ekadashi Vrata",
+      "titleNe": "इन्दिरा एकादशी व्रत",
+      "start": "bs:2075-06-19"
+    },
+    {
+      "id": "vrata-2075-07-17",
+      "title": "Rama Ekadashi Vrata",
+      "titleNe": "रमा एकादशी व्रत",
+      "start": "bs:2075-07-17"
+    },
+    {
+      "id": "vrata-2075-08-03",
+      "title": "Haribodhini Ekadashi Vrata",
+      "titleNe": "हरिबोधिनी एकादशी व्रत",
+      "start": "bs:2075-08-03"
+    },
+    {
+      "id": "vrata-2075-08-17",
+      "title": "Utpattika Ekadashi Vrata",
+      "titleNe": "उत्पत्तिका एकादशी व्रत",
+      "start": "bs:2075-08-17"
+    },
+    {
+      "id": "vrata-2075-09-03",
+      "title": "Mokshada Ekadashi Vrata",
+      "titleNe": "मोक्षदा एकादशी व्रत",
+      "start": "bs:2075-09-03"
+    },
+    {
+      "id": "vrata-2075-09-17",
+      "title": "Safala Ekadashi Vrata",
+      "titleNe": "सफला एकादशी व्रत",
+      "start": "bs:2075-09-17"
+    },
+    {
+      "id": "vrata-2075-10-03",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2075-10-03"
+    },
+    {
+      "id": "vrata-2075-10-17",
+      "title": "Shattila Ekadashi Vrata",
+      "titleNe": "षट्तिला एकादशी व्रत",
+      "start": "bs:2075-10-17"
+    },
+    {
+      "id": "vrata-2075-11-04",
+      "title": "Bhima Ekadashi Vrata",
+      "titleNe": "भीमा एकादशी व्रत",
+      "start": "bs:2075-11-04"
+    },
+    {
+      "id": "vrata-2075-11-18",
+      "title": "Vijaya Ekadashi Vrata",
+      "titleNe": "विजया एकादशी व्रत",
+      "start": "bs:2075-11-18"
+    },
+    {
+      "id": "vrata-2075-12-03",
+      "title": "Amalaki Ekadashi Vrata",
+      "titleNe": "आमलकी एकादशी व्रत",
+      "start": "bs:2075-12-03"
+    },
+    {
+      "id": "vrata-2075-12-18",
+      "title": "Papamochani Ekadashi Vrata",
+      "titleNe": "पापमोचनी एकादशी व्रत",
+      "start": "bs:2075-12-18"
+    },
+    {
+      "id": "vrata-2076-01-02",
+      "title": "Kamada Ekadashi Vrata",
+      "titleNe": "कामदा एकादशी व्रत",
+      "start": "bs:2076-01-02"
+    },
+    {
+      "id": "vrata-2076-01-17",
+      "title": "Varuthini Ekadashi Vrata",
+      "titleNe": "वरुथिनी एकादशी व्रत",
+      "start": "bs:2076-01-17"
+    },
+    {
+      "id": "vrata-2076-02-01",
+      "title": "Mohini Ekadashi Vrata",
+      "titleNe": "मोहिनी एकादशी व्रत",
+      "start": "bs:2076-02-01"
+    },
+    {
+      "id": "vrata-2076-02-16",
+      "title": "Apara Ekadashi Vrata",
+      "titleNe": "अपरा एकादशी व्रत",
+      "start": "bs:2076-02-16"
+    },
+    {
+      "id": "vrata-2076-02-30",
+      "title": "Nirjala Ekadashi Vrata",
+      "titleNe": "निर्जला एकादशी व्रत",
+      "start": "bs:2076-02-30"
+    },
+    {
+      "id": "vrata-2076-03-13",
+      "title": "Yogini Ekadashi Vrata",
+      "titleNe": "योगिनी एकादशी व्रत",
+      "start": "bs:2076-03-13"
+    },
+    {
+      "id": "vrata-2076-03-27",
+      "title": "Harishayani Ekadashi Vrata",
+      "titleNe": "हरिशयनी एकादशी व्रत",
+      "start": "bs:2076-03-27"
+    },
+    {
+      "id": "vrata-2076-04-12",
+      "title": "Kamika Ekadashi Vrata",
+      "titleNe": "कामिका एकादशी व्रत",
+      "start": "bs:2076-04-12"
+    },
+    {
+      "id": "vrata-2076-04-26",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2076-04-26"
+    },
+    {
+      "id": "vrata-2076-05-09",
+      "title": "Aja Ekadashi Vrata",
+      "titleNe": "अजा एकादशी व्रत",
+      "start": "bs:2076-05-09"
+    },
+    {
+      "id": "vrata-2076-05-23",
+      "title": "Hariparivartini Ekadashi Vrata",
+      "titleNe": "हरिपरिवर्तिनी एकादशी व्रत",
+      "start": "bs:2076-05-23"
+    },
+    {
+      "id": "vrata-2076-05-24",
+      "title": "Vamana Ekadashi Vrata",
+      "titleNe": "वामन एकादशी व्रत",
+      "start": "bs:2076-05-24"
+    },
+    {
+      "id": "vrata-2076-06-08",
+      "title": "Indira Ekadashi Vrata",
+      "titleNe": "इन्दिरा एकादशी व्रत",
+      "start": "bs:2076-06-08"
+    },
+    {
+      "id": "vrata-2076-07-07",
+      "title": "Rama Ekadashi Vrata",
+      "titleNe": "रमा एकादशी व्रत",
+      "start": "bs:2076-07-07"
+    },
+    {
+      "id": "vrata-2076-07-22",
+      "title": "Haribodhini Ekadashi Vrata",
+      "titleNe": "हरिबोधिनी एकादशी व्रत",
+      "start": "bs:2076-07-22"
+    },
+    {
+      "id": "vrata-2076-08-06",
+      "title": "Utpattika Ekadashi Vrata",
+      "titleNe": "उत्पत्तिका एकादशी व्रत",
+      "start": "bs:2076-08-06"
+    },
+    {
+      "id": "vrata-2076-08-22",
+      "title": "Mokshada Ekadashi Vrata",
+      "titleNe": "मोक्षदा एकादशी व्रत",
+      "start": "bs:2076-08-22"
+    },
+    {
+      "id": "vrata-2076-09-06",
+      "title": "Safala Ekadashi Vrata",
+      "titleNe": "सफला एकादशी व्रत",
+      "start": "bs:2076-09-06"
+    },
+    {
+      "id": "vrata-2076-09-21",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2076-09-21"
+    },
+    {
+      "id": "vrata-2076-10-06",
+      "title": "Shattila Ekadashi Vrata",
+      "titleNe": "षट्तिला एकादशी व्रत",
+      "start": "bs:2076-10-06"
+    },
+    {
+      "id": "vrata-2076-10-22",
+      "title": "Bhima Ekadashi Vrata",
+      "titleNe": "भीमा एकादशी व्रत",
+      "start": "bs:2076-10-22"
+    },
+    {
+      "id": "vrata-2076-11-07",
+      "title": "Vijaya Ekadashi Vrata",
+      "titleNe": "विजया एकादशी व्रत",
+      "start": "bs:2076-11-07"
+    },
+    {
+      "id": "vrata-2076-11-23",
+      "title": "Amalaki Ekadashi Vrata",
+      "titleNe": "आमलकी एकादशी व्रत",
+      "start": "bs:2076-11-23"
+    },
+    {
+      "id": "vrata-2076-12-07",
+      "title": "Papamochani Ekadashi Vrata",
+      "titleNe": "पापमोचनी एकादशी व्रत",
+      "start": "bs:2076-12-07"
+    },
+    {
+      "id": "vrata-2076-12-22",
+      "title": "Kamada Ekadashi Vrata",
+      "titleNe": "कामदा एकादशी व्रत",
+      "start": "bs:2076-12-22"
+    },
+    {
+      "id": "vrata-2077-01-06",
+      "title": "Varuthini Ekadashi Vrata",
+      "titleNe": "वरुथिनी एकादशी व्रत",
+      "start": "bs:2077-01-06"
+    },
+    {
+      "id": "vrata-2077-01-21",
+      "title": "Mohini Ekadashi Vrata",
+      "titleNe": "मोहिनी एकादशी व्रत",
+      "start": "bs:2077-01-21"
+    },
+    {
+      "id": "vrata-2077-02-05",
+      "title": "Apara Ekadashi Vrata",
+      "titleNe": "अपरा एकादशी व्रत",
+      "start": "bs:2077-02-05"
+    },
+    {
+      "id": "vrata-2077-02-20",
+      "title": "Nirjala Ekadashi Vrata",
+      "titleNe": "निर्जला एकादशी व्रत",
+      "start": "bs:2077-02-20"
+    },
+    {
+      "id": "vrata-2077-03-03",
+      "title": "Yogini Ekadashi Vrata",
+      "titleNe": "योगिनी एकादशी व्रत",
+      "start": "bs:2077-03-03"
+    },
+    {
+      "id": "vrata-2077-03-17",
+      "title": "Harishayani Ekadashi Vrata",
+      "titleNe": "हरिशयनी एकादशी व्रत",
+      "start": "bs:2077-03-17"
+    },
+    {
+      "id": "vrata-2077-04-01",
+      "title": "Kamika Ekadashi Vrata",
+      "titleNe": "कामिका एकादशी व्रत",
+      "start": "bs:2077-04-01"
+    },
+    {
+      "id": "vrata-2077-04-15",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2077-04-15"
+    },
+    {
+      "id": "vrata-2077-04-31",
+      "title": "Aja Ekadashi Vrata",
+      "titleNe": "अजा एकादशी व्रत",
+      "start": "bs:2077-04-31"
+    },
+    {
+      "id": "vrata-2077-05-13",
+      "title": "Hariparivartini Ekadashi Vrata",
+      "titleNe": "हरिपरिवर्तिनी एकादशी व्रत",
+      "start": "bs:2077-05-13"
+    },
+    {
+      "id": "vrata-2077-05-28",
+      "title": "Indira Ekadashi Vrata",
+      "titleNe": "इन्दिरा एकादशी व्रत",
+      "start": "bs:2077-05-28"
+    },
+    {
+      "id": "vrata-2077-06-11",
+      "title": "Padmini Ekadashi Vrata",
+      "titleNe": "पद्मिनी एकादशी व्रत",
+      "start": "bs:2077-06-11"
+    },
+    {
+      "id": "vrata-2077-06-27",
+      "title": "Parama Ekadashi Vrata",
+      "titleNe": "परमा एकादशी व्रत",
+      "start": "bs:2077-06-27"
+    },
+    {
+      "id": "vrata-2077-07-26",
+      "title": "Rama Ekadashi Vrata",
+      "titleNe": "रमा एकादशी व्रत",
+      "start": "bs:2077-07-26"
+    },
+    {
+      "id": "vrata-2077-08-11",
+      "title": "Haribodhini Ekadashi Vrata",
+      "titleNe": "हरिबोधिनी एकादशी व्रत",
+      "start": "bs:2077-08-11"
+    },
+    {
+      "id": "vrata-2077-08-26",
+      "title": "Utpattika Ekadashi Vrata",
+      "titleNe": "उत्पत्तिका एकादशी व्रत",
+      "start": "bs:2077-08-26"
+    },
+    {
+      "id": "vrata-2077-09-10",
+      "title": "Mokshada Ekadashi Vrata",
+      "titleNe": "मोक्षदा एकादशी व्रत",
+      "start": "bs:2077-09-10"
+    },
+    {
+      "id": "vrata-2077-09-25",
+      "title": "Safala Ekadashi Vrata",
+      "titleNe": "सफला एकादशी व्रत",
+      "start": "bs:2077-09-25"
+    },
+    {
+      "id": "vrata-2077-10-11",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2077-10-11"
+    },
+    {
+      "id": "vrata-2077-10-26",
+      "title": "Shattila Ekadashi Vrata",
+      "titleNe": "षट्तिला एकादशी व्रत",
+      "start": "bs:2077-10-26"
+    },
+    {
+      "id": "vrata-2077-11-11",
+      "title": "Bhima Ekadashi Vrata",
+      "titleNe": "भीमा एकादशी व्रत",
+      "start": "bs:2077-11-11"
+    },
+    {
+      "id": "vrata-2077-11-25",
+      "title": "Vijaya Ekadashi Vrata",
+      "titleNe": "विजया एकादशी व्रत",
+      "start": "bs:2077-11-25"
+    },
+    {
+      "id": "vrata-2077-12-12",
+      "title": "Amalaki Ekadashi Vrata",
+      "titleNe": "आमलकी एकादशी व्रत",
+      "start": "bs:2077-12-12"
+    },
+    {
+      "id": "vrata-2077-12-26",
+      "title": "Papamochani Ekadashi Vrata",
+      "titleNe": "पापमोचनी एकादशी व्रत",
+      "start": "bs:2077-12-26"
+    },
+    {
+      "id": "vrata-2078-01-10",
+      "title": "Kamada Ekadashi Vrata",
+      "titleNe": "कामदा एकादशी व्रत",
+      "start": "bs:2078-01-10"
+    },
+    {
+      "id": "vrata-2078-01-24",
+      "title": "Varuthini Ekadashi Vrata",
+      "titleNe": "वरुथिनी एकादशी व्रत",
+      "start": "bs:2078-01-24"
+    },
+    {
+      "id": "vrata-2078-02-08",
+      "title": "Mohini Ekadashi Vrata",
+      "titleNe": "मोहिनी एकादशी व्रत",
+      "start": "bs:2078-02-08"
+    },
+    {
+      "id": "vrata-2078-02-09",
+      "title": "Mohini Ekadashi Vrata",
+      "titleNe": "मोहिनी एकादशी व्रत",
+      "start": "bs:2078-02-09"
+    },
+    {
+      "id": "vrata-2078-02-23",
+      "title": "Apara Ekadashi Vrata",
+      "titleNe": "अपरा एकादशी व्रत",
+      "start": "bs:2078-02-23"
+    },
+    {
+      "id": "vrata-2078-03-07",
+      "title": "Nirjala Ekadashi Vrata",
+      "titleNe": "निर्जला एकादशी व्रत",
+      "start": "bs:2078-03-07"
+    },
+    {
+      "id": "vrata-2078-03-21",
+      "title": "Yogini Ekadashi Vrata",
+      "titleNe": "योगिनी एकादशी व्रत",
+      "start": "bs:2078-03-21"
+    },
+    {
+      "id": "vrata-2078-04-05",
+      "title": "Harishayani Ekadashi Vrata",
+      "titleNe": "हरिशयनी एकादशी व्रत",
+      "start": "bs:2078-04-05"
+    },
+    {
+      "id": "vrata-2078-04-20",
+      "title": "Kamika Ekadashi Vrata",
+      "titleNe": "कामिका एकादशी व्रत",
+      "start": "bs:2078-04-20"
+    },
+    {
+      "id": "vrata-2078-05-02",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2078-05-02"
+    },
+    {
+      "id": "vrata-2078-05-17",
+      "title": "Aja Ekadashi Vrata",
+      "titleNe": "अजा एकादशी व्रत",
+      "start": "bs:2078-05-17"
+    },
+    {
+      "id": "vrata-2078-05-18",
+      "title": "Aja Ekadashi Vrata",
+      "titleNe": "अजा एकादशी व्रत",
+      "start": "bs:2078-05-18"
+    },
+    {
+      "id": "vrata-2078-06-01",
+      "title": "Hariparivartini Ekadashi Vrata",
+      "titleNe": "हरिपरिवर्तिनी एकादशी व्रत",
+      "start": "bs:2078-06-01"
+    },
+    {
+      "id": "vrata-2078-06-16",
+      "title": "Indira Ekadashi Vrata",
+      "titleNe": "इन्दिरा एकादशी व्रत",
+      "start": "bs:2078-06-16"
+    },
+    {
+      "id": "vrata-2078-07-15",
+      "title": "Rama Ekadashi Vrata",
+      "titleNe": "रमा एकादशी व्रत",
+      "start": "bs:2078-07-15"
+    },
+    {
+      "id": "vrata-2078-07-29",
+      "title": "Haribodhini Ekadashi Vrata",
+      "titleNe": "हरिबोधिनी एकादशी व्रत",
+      "start": "bs:2078-07-29"
+    },
+    {
+      "id": "vrata-2078-08-14",
+      "title": "Utpattika Ekadashi Vrata",
+      "titleNe": "उत्पत्तिका एकादशी व्रत",
+      "start": "bs:2078-08-14"
+    },
+    {
+      "id": "vrata-2078-08-28",
+      "title": "Mokshada Ekadashi Vrata",
+      "titleNe": "मोक्षदा एकादशी व्रत",
+      "start": "bs:2078-08-28"
+    },
+    {
+      "id": "vrata-2078-09-15",
+      "title": "Safala Ekadashi Vrata",
+      "titleNe": "सफला एकादशी व्रत",
+      "start": "bs:2078-09-15"
+    },
+    {
+      "id": "vrata-2078-09-29",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2078-09-29"
+    },
+    {
+      "id": "vrata-2078-10-14",
+      "title": "Shattila Ekadashi Vrata",
+      "titleNe": "षट्तिला एकादशी व्रत",
+      "start": "bs:2078-10-14"
+    },
+    {
+      "id": "vrata-2078-10-29",
+      "title": "Bhima Ekadashi Vrata",
+      "titleNe": "भीमा एकादशी व्रत",
+      "start": "bs:2078-10-29"
+    },
+    {
+      "id": "vrata-2078-11-15",
+      "title": "Vijaya Ekadashi Vrata",
+      "titleNe": "विजया एकादशी व्रत",
+      "start": "bs:2078-11-15"
+    },
+    {
+      "id": "vrata-2078-11-30",
+      "title": "Amalaki Ekadashi Vrata",
+      "titleNe": "आमलकी एकादशी व्रत",
+      "start": "bs:2078-11-30"
+    },
+    {
+      "id": "vrata-2078-12-14",
+      "title": "Papamochani Ekadashi Vrata",
+      "titleNe": "पापमोचनी एकादशी व्रत",
+      "start": "bs:2078-12-14"
+    },
+    {
+      "id": "vrata-2078-12-29",
+      "title": "Kamada Ekadashi Vrata",
+      "titleNe": "कामदा एकादशी व्रत",
+      "start": "bs:2078-12-29"
+    },
+    {
+      "id": "vrata-2079-01-13",
+      "title": "Varuthini Ekadashi Vrata",
+      "titleNe": "वरुथिनी एकादशी व्रत",
+      "start": "bs:2079-01-13"
+    },
+    {
+      "id": "vrata-2079-01-14",
+      "title": "Varuthini Ekadashi Vrata",
+      "titleNe": "वरुथिनी एकादशी व्रत",
+      "start": "bs:2079-01-14"
+    },
+    {
+      "id": "vrata-2079-01-29",
+      "title": "Mohini Ekadashi Vrata",
+      "titleNe": "मोहिनी एकादशी व्रत",
+      "start": "bs:2079-01-29"
+    },
+    {
+      "id": "vrata-2079-02-12",
+      "title": "Apara Ekadashi Vrata",
+      "titleNe": "अपरा एकादशी व्रत",
+      "start": "bs:2079-02-12"
+    },
+    {
+      "id": "vrata-2079-02-27",
+      "title": "Nirjala Ekadashi Vrata",
+      "titleNe": "निर्जला एकादशी व्रत",
+      "start": "bs:2079-02-27"
+    },
+    {
+      "id": "vrata-2079-03-10",
+      "title": "Yogini Ekadashi Vrata",
+      "titleNe": "योगिनी एकादशी व्रत",
+      "start": "bs:2079-03-10"
+    },
+    {
+      "id": "vrata-2079-03-26",
+      "title": "Harishayani Ekadashi Vrata",
+      "titleNe": "हरिशयनी एकादशी व्रत",
+      "start": "bs:2079-03-26"
+    },
+    {
+      "id": "vrata-2079-04-08",
+      "title": "Kamika Ekadashi Vrata",
+      "titleNe": "कामिका एकादशी व्रत",
+      "start": "bs:2079-04-08"
+    },
+    {
+      "id": "vrata-2079-04-23",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2079-04-23"
+    },
+    {
+      "id": "vrata-2079-05-07",
+      "title": "Aja Ekadashi Vrata",
+      "titleNe": "अजा एकादशी व्रत",
+      "start": "bs:2079-05-07"
+    },
+    {
+      "id": "vrata-2079-05-21",
+      "title": "Hariparivartini Ekadashi Vrata",
+      "titleNe": "हरिपरिवर्तिनी एकादशी व्रत",
+      "start": "bs:2079-05-21"
+    },
+    {
+      "id": "vrata-2079-06-05",
+      "title": "Indira Ekadashi Vrata",
+      "titleNe": "इन्दिरा एकादशी व्रत",
+      "start": "bs:2079-06-05"
+    },
+    {
+      "id": "vrata-2079-07-04",
+      "title": "Rama Ekadashi Vrata",
+      "titleNe": "रमा एकादशी व्रत",
+      "start": "bs:2079-07-04"
+    },
+    {
+      "id": "vrata-2079-07-18",
+      "title": "Haribodhini Ekadashi Vrata",
+      "titleNe": "हरिबोधिनी एकादशी व्रत",
+      "start": "bs:2079-07-18"
+    },
+    {
+      "id": "vrata-2079-08-04",
+      "title": "Utpattika Ekadashi Vrata",
+      "titleNe": "उत्पत्तिका एकादशी व्रत",
+      "start": "bs:2079-08-04"
+    },
+    {
+      "id": "vrata-2079-08-18",
+      "title": "Mokshada Ekadashi Vrata",
+      "titleNe": "मोक्षदा एकादशी व्रत",
+      "start": "bs:2079-08-18"
+    },
+    {
+      "id": "vrata-2079-09-04",
+      "title": "Safala Ekadashi Vrata",
+      "titleNe": "सफला एकादशी व्रत",
+      "start": "bs:2079-09-04"
+    },
+    {
+      "id": "vrata-2079-09-18",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2079-09-18"
+    },
+    {
+      "id": "vrata-2079-10-04",
+      "title": "Shattila Ekadashi Vrata",
+      "titleNe": "षट्तिला एकादशी व्रत",
+      "start": "bs:2079-10-04"
+    },
+    {
+      "id": "vrata-2079-10-18",
+      "title": "Bhima Ekadashi Vrata",
+      "titleNe": "भीमा एकादशी व्रत",
+      "start": "bs:2079-10-18"
+    },
+    {
+      "id": "vrata-2079-11-04",
+      "title": "Vijaya Ekadashi Vrata",
+      "titleNe": "विजया एकादशी व्रत",
+      "start": "bs:2079-11-04"
+    },
+    {
+      "id": "vrata-2079-11-19",
+      "title": "Amalaki Ekadashi Vrata",
+      "titleNe": "आमलकी एकादशी व्रत",
+      "start": "bs:2079-11-19"
+    },
+    {
+      "id": "vrata-2079-12-04",
+      "title": "Papamochani Ekadashi Vrata",
+      "titleNe": "पापमोचनी एकादशी व्रत",
+      "start": "bs:2079-12-04"
+    },
+    {
+      "id": "vrata-2079-12-18",
+      "title": "Kamada Ekadashi Vrata",
+      "titleNe": "कामदा एकादशी व्रत",
+      "start": "bs:2079-12-18"
+    },
+    {
+      "id": "vrata-2080-01-03",
+      "title": "Varuthini Ekadashi Vrata",
+      "titleNe": "वरुथिनी एकादशी व्रत",
+      "start": "bs:2080-01-03"
+    },
+    {
+      "id": "vrata-2080-01-18",
+      "title": "Mohini Ekadashi Vrata",
+      "titleNe": "मोहिनी एकादशी व्रत",
+      "start": "bs:2080-01-18"
+    },
+    {
+      "id": "vrata-2080-02-01",
+      "title": "Apara Ekadashi Vrata",
+      "titleNe": "अपरा एकादशी व्रत",
+      "start": "bs:2080-02-01"
+    },
+    {
+      "id": "vrata-2080-02-17",
+      "title": "Nirjala Ekadashi Vrata",
+      "titleNe": "निर्जला एकादशी व्रत",
+      "start": "bs:2080-02-17"
+    },
+    {
+      "id": "vrata-2080-02-31",
+      "title": "Yogini Ekadashi Vrata",
+      "titleNe": "योगिनी एकादशी व्रत",
+      "start": "bs:2080-02-31"
+    },
+    {
+      "id": "vrata-2080-03-14",
+      "title": "Harishayani Ekadashi Vrata",
+      "titleNe": "हरिशयनी एकादशी व्रत",
+      "start": "bs:2080-03-14"
+    },
+    {
+      "id": "vrata-2080-03-28",
+      "title": "Kamika Ekadashi Vrata",
+      "titleNe": "कामिका एकादशी व्रत",
+      "start": "bs:2080-03-28"
+    },
+    {
+      "id": "vrata-2080-04-13",
+      "title": "Padmini Ekadashi Vrata",
+      "titleNe": "पद्मिनी एकादशी व्रत",
+      "start": "bs:2080-04-13"
+    },
+    {
+      "id": "vrata-2080-04-27",
+      "title": "Parama Ekadashi Vrata",
+      "titleNe": "परमा एकादशी व्रत",
+      "start": "bs:2080-04-27"
+    },
+    {
+      "id": "vrata-2080-05-10",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2080-05-10"
+    },
+    {
+      "id": "vrata-2080-05-24",
+      "title": "Aja Ekadashi Vrata",
+      "titleNe": "अजा एकादशी व्रत",
+      "start": "bs:2080-05-24"
+    },
+    {
+      "id": "vrata-2080-06-08",
+      "title": "Hariparivartini Ekadashi Vrata",
+      "titleNe": "हरिपरिवर्तिनी एकादशी व्रत",
+      "start": "bs:2080-06-08"
+    },
+    {
+      "id": "vrata-2080-06-23",
+      "title": "Indira Ekadashi Vrata",
+      "titleNe": "इन्दिरा एकादशी व्रत",
+      "start": "bs:2080-06-23"
+    },
+    {
+      "id": "vrata-2080-07-23",
+      "title": "Rama Ekadashi Vrata",
+      "titleNe": "रमा एकादशी व्रत",
+      "start": "bs:2080-07-23"
+    },
+    {
+      "id": "vrata-2080-08-07",
+      "title": "Haribodhini Ekadashi Vrata",
+      "titleNe": "हरिबोधिनी एकादशी व्रत",
+      "start": "bs:2080-08-07"
+    },
+    {
+      "id": "vrata-2080-08-22",
+      "title": "Utpattika Ekadashi Vrata",
+      "titleNe": "उत्पत्तिका एकादशी व्रत",
+      "start": "bs:2080-08-22"
+    },
+    {
+      "id": "vrata-2080-09-07",
+      "title": "Mokshada Ekadashi Vrata",
+      "titleNe": "मोक्षदा एकादशी व्रत",
+      "start": "bs:2080-09-07"
+    },
+    {
+      "id": "vrata-2080-09-22",
+      "title": "Safala Ekadashi Vrata",
+      "titleNe": "सफला एकादशी व्रत",
+      "start": "bs:2080-09-22"
+    },
+    {
+      "id": "vrata-2080-10-07",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2080-10-07"
+    },
+    {
+      "id": "vrata-2080-10-23",
+      "title": "Shattila Ekadashi Vrata",
+      "titleNe": "षट्तिला एकादशी व्रत",
+      "start": "bs:2080-10-23"
+    },
+    {
+      "id": "vrata-2080-11-08",
+      "title": "Bhima Ekadashi Vrata",
+      "titleNe": "भीमा एकादशी व्रत",
+      "start": "bs:2080-11-08"
+    },
+    {
+      "id": "vrata-2080-11-23",
+      "title": "Vijaya Ekadashi Vrata",
+      "titleNe": "विजया एकादशी व्रत",
+      "start": "bs:2080-11-23"
+    },
+    {
+      "id": "vrata-2080-12-07",
+      "title": "Amalaki Ekadashi Vrata",
+      "titleNe": "आमलकी एकादशी व्रत",
+      "start": "bs:2080-12-07"
+    },
+    {
+      "id": "vrata-2080-12-23",
+      "title": "Papamochani Ekadashi Vrata",
+      "titleNe": "पापमोचनी एकादशी व्रत",
+      "start": "bs:2080-12-23"
+    },
+    {
+      "id": "vrata-2081-01-07",
+      "title": "Kamada Ekadashi Vrata",
+      "titleNe": "कामदा एकादशी व्रत",
+      "start": "bs:2081-01-07"
+    },
+    {
+      "id": "vrata-2081-01-22",
+      "title": "Varuthini Ekadashi Vrata",
+      "titleNe": "वरुथिनी एकादशी व्रत",
+      "start": "bs:2081-01-22"
+    },
+    {
+      "id": "vrata-2081-02-06",
+      "title": "Mohini Ekadashi Vrata",
+      "titleNe": "मोहिनी एकादशी व्रत",
+      "start": "bs:2081-02-06"
+    },
+    {
+      "id": "vrata-2081-02-20",
+      "title": "Apara Ekadashi Vrata (Smarta)",
+      "titleNe": "अपरा एकादशी व्रत (स्मार्त)",
+      "start": "bs:2081-02-20"
+    },
+    {
+      "id": "vrata-2081-02-21",
+      "title": "Apara Ekadashi Vrata (Vaishnava)",
+      "titleNe": "अपरा एकादशी व्रत (वैष्णव)",
+      "start": "bs:2081-02-21"
+    },
+    {
+      "id": "vrata-2081-03-03",
+      "title": "Nirjala Ekadashi Vrata (Smarta)",
+      "titleNe": "निर्जला एकादशी व्रत (स्मार्त)",
+      "start": "bs:2081-03-03"
+    },
+    {
+      "id": "vrata-2081-03-04",
+      "title": "Nirjala Ekadashi Vrata (Vaishnava)",
+      "titleNe": "निर्जला एकादशी व्रत (वैष्णव)",
+      "start": "bs:2081-03-04"
+    },
+    {
+      "id": "vrata-2081-03-18",
+      "title": "Yogini Ekadashi Vrata",
+      "titleNe": "योगिनी एकादशी व्रत",
+      "start": "bs:2081-03-18"
+    },
+    {
+      "id": "vrata-2081-04-02",
+      "title": "Harishayani Ekadashi Vrata",
+      "titleNe": "हरिशयनी एकादशी व्रत",
+      "start": "bs:2081-04-02"
+    },
+    {
+      "id": "vrata-2081-04-16",
+      "title": "Kamika Ekadashi Vrata",
+      "titleNe": "कामिका एकादशी व्रत",
+      "start": "bs:2081-04-16"
+    },
+    {
+      "id": "vrata-2081-04-32",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2081-04-32"
+    },
+    {
+      "id": "vrata-2081-05-13",
+      "title": "Aja Ekadashi Vrata (Smarta)",
+      "titleNe": "अजा एकादशी व्रत (स्मार्त)",
+      "start": "bs:2081-05-13"
+    },
+    {
+      "id": "vrata-2081-05-14",
+      "title": "Aja Ekadashi Vrata (Vaishnava)",
+      "titleNe": "अजा एकादशी व्रत (वैष्णव)",
+      "start": "bs:2081-05-14"
+    },
+    {
+      "id": "vrata-2081-05-29",
+      "title": "Hariparivartini Ekadashi Vrata",
+      "titleNe": "हरिपरिवर्तिनी एकादशी व्रत",
+      "start": "bs:2081-05-29"
+    },
+    {
+      "id": "vrata-2081-06-12",
+      "title": "Indira Ekadashi Vrata",
+      "titleNe": "इन्दिरा एकादशी व्रत",
+      "start": "bs:2081-06-12"
+    },
+    {
+      "id": "vrata-2081-07-12",
+      "title": "Rama Ekadashi Vrata",
+      "titleNe": "रमा एकादशी व्रत",
+      "start": "bs:2081-07-12"
+    },
+    {
+      "id": "vrata-2081-07-27",
+      "title": "Haribodhini Ekadashi Vrata",
+      "titleNe": "हरिबोधिनी एकादशी व्रत",
+      "start": "bs:2081-07-27"
+    },
+    {
+      "id": "vrata-2081-08-11",
+      "title": "Utpattika Ekadashi Vrata",
+      "titleNe": "उत्पत्तिका एकादशी व्रत",
+      "start": "bs:2081-08-11"
+    },
+    {
+      "id": "vrata-2081-08-26",
+      "title": "Mokshada Ekadashi Vrata",
+      "titleNe": "मोक्षदा एकादशी व्रत",
+      "start": "bs:2081-08-26"
+    },
+    {
+      "id": "vrata-2081-09-11",
+      "title": "Safala Ekadashi Vrata",
+      "titleNe": "सफला एकादशी व्रत",
+      "start": "bs:2081-09-11"
+    },
+    {
+      "id": "vrata-2081-09-26",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2081-09-26"
+    },
+    {
+      "id": "vrata-2081-10-12",
+      "title": "Shattila Ekadashi Vrata",
+      "titleNe": "षट्तिला एकादशी व्रत",
+      "start": "bs:2081-10-12"
+    },
+    {
+      "id": "vrata-2081-10-26",
+      "title": "Bhima Ekadashi Vrata",
+      "titleNe": "भीमा एकादशी व्रत",
+      "start": "bs:2081-10-26"
+    },
+    {
+      "id": "vrata-2081-11-12",
+      "title": "Vijaya Ekadashi Vrata",
+      "titleNe": "विजया एकादशी व्रत",
+      "start": "bs:2081-11-12"
+    },
+    {
+      "id": "vrata-2081-11-26",
+      "title": "Amalaki Ekadashi Vrata",
+      "titleNe": "आमलकी एकादशी व्रत",
+      "start": "bs:2081-11-26"
+    },
+    {
+      "id": "vrata-2081-12-12",
+      "title": "Papamochani Ekadashi Vrata",
+      "titleNe": "पापमोचनी एकादशी व्रत",
+      "start": "bs:2081-12-12"
+    },
+    {
+      "id": "vrata-2081-12-26",
+      "title": "Kamada Ekadashi Vrata",
+      "titleNe": "कामदा एकादशी व्रत",
+      "start": "bs:2081-12-26"
+    },
+    {
+      "id": "vrata-2082-01-11",
+      "title": "Varuthini Ekadashi Vrata",
+      "titleNe": "वरुथिनी एकादशी व्रत",
+      "start": "bs:2082-01-11"
+    },
+    {
+      "id": "vrata-2082-01-25",
+      "title": "Mohini Ekadashi Vrata",
+      "titleNe": "मोहिनी एकादशी व्रत",
+      "start": "bs:2082-01-25"
+    },
+    {
+      "id": "vrata-2082-02-09",
+      "title": "Apara Ekadashi Vrata",
+      "titleNe": "अपरा एकादशी व्रत",
+      "start": "bs:2082-02-09"
+    },
+    {
+      "id": "vrata-2082-02-24",
+      "title": "Nirjala Ekadashi Vrata",
+      "titleNe": "निर्जला एकादशी व्रत",
+      "start": "bs:2082-02-24"
+    },
+    {
+      "id": "vrata-2082-03-07",
+      "title": "Yogini Ekadashi Vrata (Smarta)",
+      "titleNe": "योगिनी एकादशी व्रत (स्मार्त)",
+      "start": "bs:2082-03-07"
+    },
+    {
+      "id": "vrata-2082-03-08",
+      "title": "Yogini Ekadashi Vrata (Vaishnava)",
+      "titleNe": "योगिनी एकादशी व्रत (वैष्णव)",
+      "start": "bs:2082-03-08"
+    },
+    {
+      "id": "vrata-2082-03-22",
+      "title": "Harishayani Ekadashi Vrata",
+      "titleNe": "हरिशयनी एकादशी व्रत",
+      "start": "bs:2082-03-22"
+    },
+    {
+      "id": "vrata-2082-04-05",
+      "title": "Kamika Ekadashi Vrata",
+      "titleNe": "कामिका एकादशी व्रत",
+      "start": "bs:2082-04-05"
+    },
+    {
+      "id": "vrata-2082-04-20",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2082-04-20"
+    },
+    {
+      "id": "vrata-2082-05-03",
+      "title": "Aja Ekadashi Vrata",
+      "titleNe": "अजा एकादशी व्रत",
+      "start": "bs:2082-05-03"
+    },
+    {
+      "id": "vrata-2082-05-18",
+      "title": "Hariparivartini Ekadashi Vrata",
+      "titleNe": "हरिपरिवर्तिनी एकादशी व्रत",
+      "start": "bs:2082-05-18"
+    },
+    {
+      "id": "vrata-2082-06-01",
+      "title": "Indira Ekadashi Vrata",
+      "titleNe": "इन्दिरा एकादशी व्रत",
+      "start": "bs:2082-06-01"
+    },
+    {
+      "id": "vrata-2082-06-31",
+      "title": "Rama Ekadashi Vrata",
+      "titleNe": "रमा एकादशी व्रत",
+      "start": "bs:2082-06-31"
+    },
+    {
+      "id": "vrata-2082-07-15",
+      "title": "Haribodhini Ekadashi Vrata",
+      "titleNe": "हरिबोधिनी एकादशी व्रत",
+      "start": "bs:2082-07-15"
+    },
+    {
+      "id": "vrata-2082-07-29",
+      "title": "Utpattika Ekadashi Vrata",
+      "titleNe": "उत्पत्तिका एकादशी व्रत",
+      "start": "bs:2082-07-29"
+    },
+    {
+      "id": "vrata-2082-08-15",
+      "title": "Mokshada Ekadashi Vrata",
+      "titleNe": "मोक्षदा एकादशी व्रत",
+      "start": "bs:2082-08-15"
+    },
+    {
+      "id": "vrata-2082-08-29",
+      "title": "Safala Ekadashi Vrata",
+      "titleNe": "सफला एकादशी व्रत",
+      "start": "bs:2082-08-29"
+    },
+    {
+      "id": "vrata-2082-09-15",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2082-09-15"
+    },
+    {
+      "id": "vrata-2082-09-30",
+      "title": "Shattila Ekadashi Vrata",
+      "titleNe": "षट्तिला एकादशी व्रत",
+      "start": "bs:2082-09-30"
+    },
+    {
+      "id": "vrata-2082-10-15",
+      "title": "Bhima Ekadashi Vrata",
+      "titleNe": "भीमा एकादशी व्रत",
+      "start": "bs:2082-10-15"
+    },
+    {
+      "id": "vrata-2082-11-01",
+      "title": "Vijaya Ekadashi Vrata",
+      "titleNe": "विजया एकादशी व्रत",
+      "start": "bs:2082-11-01"
+    },
+    {
+      "id": "vrata-2082-11-15",
+      "title": "Amalaki Ekadashi Vrata",
+      "titleNe": "आमलकी एकादशी व्रत",
+      "start": "bs:2082-11-15"
+    },
+    {
+      "id": "vrata-2082-12-01",
+      "title": "Papamochani Ekadashi Vrata",
+      "titleNe": "पापमोचनी एकादशी व्रत",
+      "start": "bs:2082-12-01"
+    },
+    {
+      "id": "vrata-2082-12-15",
+      "title": "Kamada Ekadashi Vrata",
+      "titleNe": "कामदा एकादशी व्रत",
+      "start": "bs:2082-12-15"
+    },
+    {
+      "id": "vrata-2082-12-30",
+      "title": "Varuthini Ekadashi Vrata",
+      "titleNe": "वरुथिनी एकादशी व्रत",
+      "start": "bs:2082-12-30"
+    },
+    {
+      "id": "vrata-2083-01-14",
+      "title": "Mohini Ekadashi Vrata",
+      "titleNe": "मोहिनी एकादशी व्रत",
+      "start": "bs:2083-01-14"
+    },
+    {
+      "id": "vrata-2083-01-30",
+      "title": "Apara Ekadashi Vrata",
+      "titleNe": "अपरा एकादशी व्रत",
+      "start": "bs:2083-01-30"
+    },
+    {
+      "id": "vrata-2083-02-13",
+      "title": "Padmini Ekadashi Vrata",
+      "titleNe": "पद्मिनी एकादशी व्रत",
+      "start": "bs:2083-02-13"
+    },
+    {
+      "id": "vrata-2083-02-28",
+      "title": "Parama Ekadashi Vrata",
+      "titleNe": "परमा एकादशी व्रत",
+      "start": "bs:2083-02-28"
+    },
+    {
+      "id": "vrata-2083-03-11",
+      "title": "Nirjala Ekadashi Vrata",
+      "titleNe": "निर्जला एकादशी व्रत",
+      "start": "bs:2083-03-11"
+    },
+    {
+      "id": "vrata-2083-03-26",
+      "title": "Yogini Ekadashi Vrata (Smarta)",
+      "titleNe": "योगिनी एकादशी व्रत (स्मार्त)",
+      "start": "bs:2083-03-26"
+    },
+    {
+      "id": "vrata-2083-03-27",
+      "title": "Yogini Ekadashi Vrata (Vaishnava)",
+      "titleNe": "योगिनी एकादशी व्रत (वैष्णव)",
+      "start": "bs:2083-03-27"
+    },
+    {
+      "id": "vrata-2083-04-09",
+      "title": "Harishayani Ekadashi Vrata",
+      "titleNe": "हरिशयनी एकादशी व्रत",
+      "start": "bs:2083-04-09"
+    },
+    {
+      "id": "vrata-2083-04-24",
+      "title": "Kamika Ekadashi Vrata",
+      "titleNe": "कामिका एकादशी व्रत",
+      "start": "bs:2083-04-24"
+    },
+    {
+      "id": "vrata-2083-05-07",
+      "title": "Putrada Ekadashi Vrata",
+      "titleNe": "पुत्रदा एकादशी व्रत",
+      "start": "bs:2083-05-07"
+    },
+    {
+      "id": "vrata-2083-05-22",
+      "title": "Aja Ekadashi Vrata",
+      "titleNe": "अजा एकादशी व्रत",
+      "start": "bs:2083-05-22"
+    },
+    {
+      "id": "vrata-2083-06-06",
+      "title": "Hariparivartini Ekadashi Vrata",
+      "titleNe": "हरिपरिवर्तिनी एकादशी व्रत",
+      "start": "bs:2083-06-06"
+    },
+    {
+      "id": "vrata-2083-06-20",
+      "title": "Indira Ekadashi Vrata",
+      "titleNe": "इन्दिरा एकादशी व्रत",
+      "start": "bs:2083-06-20"
+    },
+    {
+      "id": "vrata-2083-07-19",
+      "title": "Rama Ekadashi Vrata",
+      "titleNe": "रमा एकादशी व्रत",
+      "start": "bs:2083-07-19"
+    },
+    {
+      "id": "vrata-2083-08-04",
+      "title": "Haribodhini Ekadashi Vrata",
+      "titleNe": "हरिबोधिनी एकादशी व्रत",
+      "start": "bs:2083-08-04"
+    },
+    {
+      "id": "vrata-2083-08-18",
+      "title": "Utpattika Ekadashi Vrata",
+      "titleNe": "उत्पत्तिका एकादशी व्रत",
+      "start": "bs:2083-08-18"
+    },
+    {
+      "id": "vrata-2083-10-04",
+      "title": "Putrada Ekadashi Vrata (Smarta)",
+      "titleNe": "पुत्रदा एकादशी व्रत (स्मार्त)",
+      "start": "bs:2083-10-04"
+    },
+    {
+      "id": "vrata-2083-10-05",
+      "title": "Putrada Ekadashi Vrata (Vaishnava)",
+      "titleNe": "पुत्रदा एकादशी व्रत (वैष्णव)",
+      "start": "bs:2083-10-05"
+    },
+    {
+      "id": "vrata-2083-10-19",
+      "title": "Shattila Ekadashi Vrata",
+      "titleNe": "षट्तिला एकादशी व्रत",
+      "start": "bs:2083-10-19"
+    },
+    {
+      "id": "vrata-2083-11-05",
+      "title": "Bhima Ekadashi Vrata",
+      "titleNe": "भीमा एकादशी व्रत",
+      "start": "bs:2083-11-05"
+    },
+    {
+      "id": "vrata-2083-11-20",
+      "title": "Vijaya Ekadashi Vrata",
+      "titleNe": "विजया एकादशी व्रत",
+      "start": "bs:2083-11-20"
+    },
+    {
+      "id": "vrata-2083-12-04",
+      "title": "Amalaki Ekadashi Vrata",
+      "titleNe": "आमलकी एकादशी व्रत",
+      "start": "bs:2083-12-04"
+    },
+    {
+      "id": "vrata-2083-12-19",
+      "title": "Papamochani Ekadashi Vrata",
+      "titleNe": "पापमोचनी एकादशी व्रत",
+      "start": "bs:2083-12-19"
     }
   ]
 }

@@ -4,7 +4,8 @@
  */
 
 import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
-import { panchang, tithiName } from '../lib/astro'
+import { patroDate } from '../lib/tithiRepeat'
+import { tithiName } from '../lib/astro'
 import { adLabel, bsLabel, weekdayName } from '../lib/format'
 import { orgProfile } from '../state/sync'
 import { FESTIVALS, TERMS, TITHIS, festivalExplainer, type Explainer } from '../lib/explain'
@@ -57,8 +58,7 @@ function title(topic: Topic, lang: Lang): string {
 function basics(f: Festival): Explainer {
   const both = (fn: (l: Lang) => string) => ({ en: fn('en'), ne: fn('ne') })
   const date = both((l) => `${weekdayName(f.day, l)}, ${bsLabel(f.day, l, true)} · ${adLabel(f.day, l, true)}`)
-  const n = panchang(f.day).tithi
-  const tithi = both((l) => `${tr(n < 15 ? 'shukla' : 'krishna', l)} ${tithiName(n, l === 'ne')}`)
+  const tithi = both(l => patroDate(f.day, l).full)
   const org = f.source !== undefined && f.source !== 'core' ? orgProfile(f.source)?.name : undefined
   const kind = f.holiday ? { en: 'Public holiday', ne: 'सार्वजनिक बिदा' } : { en: 'Observance', ne: 'पर्व' }
   const facts = [

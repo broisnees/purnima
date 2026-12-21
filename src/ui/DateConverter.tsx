@@ -6,12 +6,10 @@
 
 import { useMemo, useState } from 'react'
 import { View } from 'nitro-ui-renderer'
-import { panchang } from '../lib/astro'
 import { adMonthLength, adToDay, bsMaxYear, bsMonthLength, bsToDay, dayToAd, dayToBs, todayDay, BS_MIN_YEAR } from '../lib/bs'
 import { adLabel, bsLabel, weekdayName } from '../lib/format'
 import { AD_MONTHS, AD_MONTHS_SHORT, BS_MONTHS, digits, relativeDays, tr, type Lang } from '../lib/i18n'
-import { tithiPhrase } from '../lib/tithiRepeat'
-import { tithiOverride } from '../lib/remote'
+import { patroDate } from '../lib/tithiRepeat'
 import { YearList } from '../screens/MonthPicker'
 import { Button, IconButton, Segmented } from './components'
 import { Icon } from './Icon'
@@ -53,13 +51,13 @@ function DateConverter({ lang, primary, onOpen }: { lang: Lang; primary: Mode; o
   const day = mode === 'bs' ? bsToDay(date.y, date.m, Math.min(date.d, days)) : adToDay(date.y, date.m, Math.min(date.d, days))
 
   const result = useMemo(() => {
-    const tithi = tithiOverride(day) ?? panchang(day).tithi
+    const { tithi, full } = patroDate(day, lang)
     return {
       main: mode === 'bs' ? adLabel(day, lang, true) : bsLabel(day, lang, true),
       from: mode === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true),
       weekday: weekdayName(day, lang),
       tithi,
-      tithiText: tithiPhrase(tithi, lang),
+      tithiText: full,
       rel: relativeDays(day - today, lang),
     }
   }, [day, mode, lang, today])
@@ -80,7 +78,7 @@ function DateConverter({ lang, primary, onOpen }: { lang: Lang; primary: Mode; o
         <View layout={{ flex: 1, gap: 2 }}>
           <T size="footnote" color={t.secondary} numberOfLines={1}>{`${result.from} ${tr(mode === 'bs' ? 'bsShort' : 'adShort', lang)} =`}</T>
           <T size={22} weight="bold" color={t.foreground} numberOfLines={1}>{`${result.main} ${tr(mode === 'bs' ? 'adShort' : 'bsShort', lang)}`}</T>
-          <T size="sm" color={t.secondary} numberOfLines={1}>{`${result.weekday} · ${result.tithiText}`}</T>
+          <T size="sm" color={t.secondary} numberOfLines={2}>{`${result.weekday} · ${result.tithiText}`}</T>
           <T size="sm" weight="semibold" color={t.primaryText} numberOfLines={1}>{result.rel}</T>
         </View>
         <MoonGlyph tithi={result.tithi} size={44} dark={t.dark} />

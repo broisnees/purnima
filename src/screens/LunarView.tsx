@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { List, ListDataSource, View, type ListItem, type ListRenderers } from 'nitro-ui-renderer'
-import { panchang, tithiEndMs, tithiName } from '../lib/astro'
-import { usePassed } from '../lib/tithiNow'
+import { patroDate } from '../lib/tithiRepeat'
+import { tithiName } from '../lib/astro'
+import { TithiSchedule } from '../ui/TithiSchedule'
 import { festivalIcon } from '../lib/festivalIcons'
 import { formatTime } from '../lib/format'
 import { AD_MONTHS, BS_MONTHS, WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
@@ -44,7 +45,8 @@ type Rows = {
     otherLine: string
     title: string
     paksha: string
-    transition: string
+    primary: 'bs' | 'ad'
+    observances: string
     riseLabel: string
     setLabel: string
     rise: string
@@ -147,9 +149,6 @@ export function LunarView({
 }: LunarViewProps) {
   const t = useTheme()
   const [filter, setFilter] = useState<FilterMode>('all')
-  // The hero's "starts at" turns into "since" when the next tithi begins; one timer, at that time.
-  const changed = usePassed(useMemo(() => tithiEndMs(panchang(selected).sunriseMs), [selected]))
-
   actions.pick = onPick
   actions.open = onOpen
   actions.setFilter = setFilter
@@ -159,8 +158,8 @@ export function LunarView({
   actions.festival = (f) => explain({ kind: 'festival', f }, lang)
 
   const lunar = useMemo(
-    () => buildLunarMonth(model, today, selected, lang, primary, weekend, agendaDays, `${dataKey}|${changed ? 1 : 0}`),
-    [model, today, selected, lang, primary, weekend, agendaDays, dataKey, changed],
+    () => buildLunarMonth(model, today, selected, lang, primary, weekend, agendaDays, dataKey),
+    [model, today, selected, lang, primary, weekend, agendaDays, dataKey],
   )
   const items = useMemo(() => {
     const dark = t.dark
@@ -177,7 +176,8 @@ export function LunarView({
     const monthLine = `${primary === 'bs' ? bsMonth : adMonth} ${calendar}`
     const otherLine = primary === 'bs' ? adLabel(f.day, lang, true) : bsLabel(f.day, lang, true)
     const weekday = weekdayName(f.day, lang)
-    const paksha = `${pakshaLabel(f.shukla, lang)} · ${digits(f.step, lang)}/${digits(15, lang)}`
+    const printed = patroDate(f.day, lang)
+    const paksha = `${printed.lunar} ${printed.paksha} · ${digits(f.step, lang)}/${digits(15, lang)}`
     const rise = formatTime(f.sunriseMs, lang)
     const set = formatTime(f.sunsetMs, lang)
     out.push({
@@ -186,9 +186,12 @@ export function LunarView({
       data: {
         day: f.day, tithi: f.tithi, step: f.step, label: dayLabel, num, weekday, monthLine, otherLine,
         title: tithiName(f.tithi, lang === 'ne'),
-        paksha, transition: f.transition, rise, set, dark, isToday: f.isToday, lang,
+        observances: model.cells.find(c => c.day === f.day)?.events
+          .filter(e => e.source === undefined || e.source === 'core')
+          .map(e => lang === 'ne' ? e.ne : e.en).join(' / ') ?? '',
+        paksha, primary, rise, set, dark, isToday: f.isToday, lang,
         riseLabel: tr('sunrise', lang), setLabel: tr('sunset', lang),
-        sig: `${base}|${f.day}|${dayLabel}|${f.tithi}|${f.transition}|${rise}|${set}`,
+        sig: `${base}|${f.day}|${dayLabel}|${f.tithi}|${rise}|${set}`,
       },
     })
 
@@ -321,7 +324,7 @@ export function LunarView({
   )
 }
 
-function HeroRow({ day, tithi, step, label, num, weekday, monthLine, otherLine, title, paksha, transition, riseLabel, setLabel, rise, set, dark, isToday, lang }: Rows['hero']) {
+function HeroRow({ day, tithi, step, label, num, weekday, monthLine, otherLine, title, paksha, primary, observances, riseLabel, setLabel, rise, set, dark, isToday, lang }: Rows['hero']) {
   const t = dark ? DARK : LIGHT
   return (
     <View layout={{ marginHorizontal: 16, marginTop: 10, padding: 6, gap: 6 }} style={{ cornerRadius: RADIUS.group + 6, background: t.groupedCard }}>
@@ -346,7 +349,7 @@ function HeroRow({ day, tithi, step, label, num, weekday, monthLine, otherLine, 
           {/* The words explain the tithi; the moon beside them (not inside) spins and opens the moon page. */}
           <View layout={{ flex: 1, gap: 4 }}>
             {/* Only the tithi name opens its explainer. */}
-            <Pressable onPress={() => actions.explain(tithi, transition, day)} haptic="selection" pressScale={0.96} layout={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
+            <Pressable onPress={() => actions.explain(tithi, paksha, day)} haptic="selection" pressScale={0.96} layout={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
               <T size={24} weight="bold" color={t.foreground} iosRenderer="label">{title}</T>
             </Pressable>
             <T size="sm" weight="medium" color={t.secondary} iosRenderer="label">{paksha}</T>
@@ -358,10 +361,8 @@ function HeroRow({ day, tithi, step, label, num, weekday, monthLine, otherLine, 
           </View>
           <MoonGlobe tithi={tithi} onTap={() => actions.moon(tithi)} layout={{ width: 96, height: 96 }} />
         </View>
-        <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 44 }} style={{ background: t.groupedCard, cornerRadius: 14 }}>
-          <Icon name="clock" size={16} color={t.iconMuted} />
-          <T size="sm" weight="medium" color={t.foreground} layout={{ flex: 1 }} iosRenderer="label">{transition}</T>
-        </View>
+        {observances !== '' && <T size="sm" weight="semibold" color={t.primaryText}>{observances}</T>}
+        <TithiSchedule day={day} primary={primary} lang={lang} />
         <View layout={{ flexDirection: 'row', gap: 12 }}>
           <SunTime label={riseLabel} time={rise} rise dark={dark} />
           <SunTime label={setLabel} time={set} rise={false} dark={dark} />

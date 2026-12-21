@@ -8,7 +8,8 @@ import { useEffect, useMemo, useState, useLayoutEffect } from 'react'
 import { MoonGlobe } from 'app-moonglobe'
 import { Image, List, ListDataSource, ScrollView, ScrollViewContent, View, useSafeAreaInsets, type ListItem, type ListRenderers } from 'nitro-ui-renderer'
 import { useNavigation, useRoute } from 'nitro-ui-navigation'
-import { panchang, tithiName } from '../lib/astro'
+import { tithiKey } from '../lib/tithiRepeat'
+import { tithiName } from '../lib/astro'
 import { dayToAd, dayToBs, todayDay } from '../lib/bs'
 import { adLabel, bsLabel, weekdayName } from '../lib/format'
 import { AD_MONTHS, BS_MONTHS, digits, relativeDays, tr, type Lang } from '../lib/i18n'
@@ -65,7 +66,7 @@ export function MoonScreen() {
   const route = useRoute() as { params?: RootRoutes['Moon'] }
   const { lang, primary } = useSettings()
   const today = useMemo(todayDay, [])
-  const [tithi, setTithi] = useState(() => route.params?.tithi ?? panchang(today).tithi)
+  const [tithi, setTithi] = useState(() => route.params?.tithi ?? tithiKey(today).tithi)
   const [past, setPast] = useState(false)
   const phases = useMemo(() => new ListDataSource<Phases>({ isContentEqualByType: { phase: (a, b) => a.data.on === b.data.on && a.data.lang === b.data.lang && a.data.dark === b.data.dark } }), [])
   useLayoutEffect(() => {

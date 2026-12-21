@@ -5,7 +5,7 @@ import { adMonthLength, adToDay, bsMonthLength, bsToDay, dayToAd, dayToBs, weekd
 import { BoundedCache } from './cache'
 import { cacheStore } from '../state/storage'
 import type { Festival } from './festivals'
-import { eventsForYear, remoteVersion, tithiOverride } from './remote'
+import { eventsOn, remoteVersion, tithiOverride } from './remote'
 
 export interface Cell {
   readonly day: number
@@ -20,11 +20,8 @@ export interface Cell {
   readonly tithi: number
   /** A weekly day off (Saturday in Nepal), drawn red. */
   readonly weekend: boolean
-  readonly festival: Festival | undefined
-  /** The day's best festival or holiday from the national calendar (computed or core). */
-  readonly national: Festival | undefined
-  /** The day's best event from a followed organisation. */
-  readonly org: Festival | undefined
+  /** All events, holidays first, including followed organisations. */
+  readonly events: readonly Festival[]
   /** Any event that day is a public holiday or day off. */
   readonly holiday: boolean
 }
@@ -65,7 +62,7 @@ const TITHI_PERSIST_MAX = 12
 
 /** Reads or computes the immutable sunrise tithis for [start, start + count), cached compactly in MMKV. */
 function sunriseTithis(start: number, count: number): Uint8Array {
-  const key = `mt:v1:${start}:${count}`
+  const key = `mt:v2:${start}:${count}`
   const store = cacheStore()
   const raw = store.getString(key)
   if (raw !== undefined && raw.length === count) {
@@ -94,13 +91,6 @@ function sunriseTithis(start: number, count: number): Uint8Array {
   return out
 }
 
-/** Which event names the cell: a holiday, then a one-day organisation event; a long break never hides a festival's name. */
-function rank(f: Festival): number {
-  return (f.holiday ? 2 : 0) + (f.source !== undefined && f.source !== 'core' && f.span !== true ? 1 : 0)
-}
-
-const isOrg = (f: Festival) => f.source !== undefined && f.source !== 'core'
-
 /** Builds (or returns the cached) grid for a month. About 1 ms cold, mostly the 42 tithis. */
 export function monthModel(ref: MonthRef, primary: 'bs' | 'ad', weekStart: number, weekend: number): MonthModel {
   const key = `${primary}:${ref.y}:${ref.m}:${weekStart}:${weekend}:${remoteVersion()}`
@@ -112,28 +102,8 @@ export function monthModel(ref: MonthRef, primary: 'bs' | 'ad', weekStart: numbe
   const lead = (weekday(first) - weekStart + 7) % 7
   const rows = Math.ceil((lead + len) / 7)
   const start = first - lead
-  const yearOf = (d: number) => dayToAd(d).y
-  const fest = new Map<number, Festival>()
-  const national = new Map<number, Festival>()
-  const org = new Map<number, Festival>()
   const monthFestivals: Festival[] = []
   const listed = new Set<string>()
-  for (let y = yearOf(start); y <= yearOf(start + rows * 7 - 1); y++) {
-    for (const f of eventsForYear(y)) {
-      if (f.day < start || f.day >= start + rows * 7) continue
-      const prev = fest.get(f.day)
-      // A holiday wins the cell's label, then an organisation's event, then a computed observance.
-      if (prev === undefined || rank(f) > rank(prev)) fest.set(f.day, f)
-      const side = isOrg(f) ? org : national
-      const best = side.get(f.day)
-      if (best === undefined || rank(f) > rank(best)) side.set(f.day, f)
-      // A multi-day event (a school break) is listed once, on its first day in the month.
-      if (f.day >= first && f.day <= last && (f.id === undefined || !listed.has(f.id))) {
-        monthFestivals.push(f)
-        if (f.id !== undefined) listed.add(f.id)
-      }
-    }
-  }
   const count = rows * 7
   const tithis = sunriseTithis(start, count)
   const cells: Cell[] = []
@@ -143,6 +113,15 @@ export function monthModel(ref: MonthRef, primary: 'bs' | 'ad', weekStart: numbe
     const bs = dayToBs(day)
     const num = primary === 'bs' ? (bs?.d ?? 0) : ad.d
     const other = primary === 'bs' ? ad.d : (bs?.d ?? 0)
+    const events = eventsOn(day)
+    if (day >= first && day <= last) {
+      for (const f of events) {
+        // List multi-day events once in the month summary.
+        if (f.id !== undefined && listed.has(f.id)) continue
+        monthFestivals.push(f)
+        if (f.id !== undefined) listed.add(f.id)
+      }
+    }
     cells.push({
       day,
       inMonth: day >= first && day <= last,
@@ -152,10 +131,8 @@ export function monthModel(ref: MonthRef, primary: 'bs' | 'ad', weekStart: numbe
       otherMonth: primary === 'bs' ? ad.m : (bs?.m ?? 1),
       tithi: tithiOverride(day) ?? tithis[i]!,
       weekend: (weekend & (1 << weekday(day))) !== 0,
-      festival: fest.get(day),
-      national: national.get(day),
-      org: org.get(day),
-      holiday: fest.get(day)?.holiday === true,
+      events,
+      holiday: events.some(f => f.holiday),
     })
   }
   const model: MonthModel = { key, year: ref.y, month: ref.m, first, last, cells, festivals: monthFestivals }

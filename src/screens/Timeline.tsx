@@ -8,12 +8,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { List, ListDataSource, View, type ListItem, type ListRenderers } from 'nitro-ui-renderer'
 import { tithiName } from '../lib/astro'
-import { dayToAd, dayToBs } from '../lib/bs'
+import { dayToBs } from '../lib/bs'
 import type { Festival } from '../lib/festivals'
 import { adLabel, bsLabel, formatTime } from '../lib/format'
 import { WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
 import type { MonthModel } from '../lib/month'
-import { eventsForYear } from '../lib/remote'
+import { patroDate } from '../lib/tithiRepeat'
 import type { AgendaItem } from '../state/agenda'
 import { isDone } from '../state/routines'
 import { useSettings, type TimelinePrefs } from '../state/settings'
@@ -138,26 +138,12 @@ export function buildRows(input: BuildInput): ListItem<Rows>[] {
     right: p.side === 'right', compact: p.density === 'compact', tile: p.tile, large: p.large, dark,
     key: `${p.side}${p.density}${p.tile}${p.large}${dark}`,
   }
-  // Every event in range grouped by day, from at most two cached years.
-  const byDay = new Map<number, Festival[]>()
-  if (p.festivals || p.orgs) {
-    for (let y = dayToAd(from).y; y <= dayToAd(to).y; y++) {
-      for (const f of eventsForYear(y)) {
-        if (f.day < from || f.day > to) continue
-        const org = f.source !== undefined && f.source !== 'core'
-        if (org ? !p.orgs : !p.festivals) continue
-        const list = byDay.get(f.day)
-        if (list === undefined) byDay.set(f.day, [f])
-        else list.push(f)
-      }
-    }
-  }
   const out: ListItem<Rows>[] = []
   const base = `${model.key}|${dataKey}|${lang}|${look.key}|${p.other}${p.tithi}${p.paksha}`
   for (const c of model.cells) {
     if (!c.inMonth || c.day < from || c.day > to) continue
     const day = c.day
-    const fs = (byDay.get(day) ?? []).sort((a, b) => Number(b.holiday) - Number(a.holiday))
+    const fs = c.events.filter(f => f.source && f.source !== 'core' ? p.orgs : p.festivals)
     const events = fs.map<Line>((f) => {
       const org = sourceName(f)
       const sub = [f.holiday ? tr('holiday', lang) : '', org ?? '', f.note ?? ''].filter((x) => x !== '').join(' · ')
@@ -179,9 +165,10 @@ export function buildRows(input: BuildInput): ListItem<Rows>[] {
     const bs = dayToBs(day)
     const other = !p.other ? '' : primary === 'bs' ? adLabel(day, lang, true) : bs !== null ? bsLabel(day, lang, true) : ''
     const sub = [
+      p.tithi && p.paksha ? patroDate(day, lang).full
+        : p.tithi ? tithiName(c.tithi, lang === 'ne')
+        : p.paksha ? tr(c.tithi < 15 ? 'shukla' : 'krishna', lang) : '',
       other,
-      p.tithi ? tithiName(c.tithi, lang === 'ne') : '',
-      p.paksha ? tr(c.tithi < 15 ? 'shukla' : 'krishna', lang) : '',
     ].filter((x) => x !== '').join(' · ')
     out.push({
       type: sub === '' ? 'day1' : 'day',

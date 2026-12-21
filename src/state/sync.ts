@@ -32,6 +32,7 @@ interface Held {
   events: Record<string, WireEvent>
 }
 interface CoreHeld extends Held {
+  edition?: number
   bsYears: Record<string, number[]>
   tithis: Record<string, number>
 }
@@ -95,7 +96,7 @@ function apply() {
   }
   const tithis = new Map<number, number>()
   for (const [day, tithi] of Object.entries(core.tithis)) tithis.set(Number(day), tithi)
-  setRemote(sources, tithis)
+  setRemote(sources, tithis, core.edition)
 }
 apply()
 
@@ -212,6 +213,11 @@ async function run() {
   for (const d of res.body.sources) {
     if (d.full || d.events.length > 0 || d.deleted.length > 0 || (d.bsYears?.length ?? 0) > 0 || (d.tithis?.length ?? 0) > 0 || d.gone === true || d.org !== undefined) changed = true
     if (d.source === 'core') {
+      const edition = res.body.coreEdition ?? 0
+      if (core.edition !== edition) {
+        core.edition = edition
+        changed = true
+      }
       if (d.rev !== core.rev) moved = true
       merge(core, d)
       if (d.full) core.bsYears = {}

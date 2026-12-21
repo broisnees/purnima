@@ -9,9 +9,18 @@
 import {
   jdFromMs, lunarMonthOfLunation, lunationAt, newMoonJde, msFromJd, panchang, sunriseMs, sunsetMs,
 } from './astro'
-import { adToDay, bsTableVersion, bsToDay, dayToBs, dateToDay } from './bs'
+import { adToDay, bsTableVersion, bsToDay, dayToBs } from './bs'
 import { BoundedCache } from './cache'
-import { cacheStore } from '../state/storage'
+// The sync server shares these rules but has no native storage.
+interface FestivalStore {
+  getString(key: string): string | undefined
+  set(key: string, value: string): void
+  remove(key: string): void
+}
+let cacheStore: (() => FestivalStore) | undefined
+export function setFestivalStore(getStore: () => FestivalStore) {
+  cacheStore = getStore
+}
 
 export interface Festival {
   readonly day: number
@@ -55,7 +64,11 @@ interface LunarDef {
 const LUNAR: readonly LunarDef[] = [
   { month: 1, tithi: 8, rule: 'sunrise', en: 'Ram Navami', ne: 'रामनवमी', holiday: true },
   { month: 2, tithi: 14, rule: 'sunrise', en: 'Buddha Jayanti', ne: 'बुद्ध जयन्ती', holiday: true },
+  { month: 2, tithi: 14, rule: 'sunrise', en: 'Ubhauli Parva', ne: 'उभौली पर्व', holiday: false },
+  { month: 2, tithi: 14, rule: 'sunrise', en: 'Chandi Purnima', ne: 'चण्डी पूर्णिमा', holiday: false },
   { month: 5, tithi: 14, rule: 'sunrise', en: 'Janai Purnima', ne: 'जनै पूर्णिमा', holiday: true },
+  { month: 5, tithi: 14, rule: 'sunrise', en: 'Raksha Bandhan', ne: 'रक्षा बन्धन', holiday: false },
+  { month: 5, tithi: 14, rule: 'sunrise', en: 'Kwati Punhi', ne: 'क्वाँटी पुन्ही', holiday: false },
   { month: 5, tithi: 15, rule: 'sunrise', en: 'Gai Jatra', ne: 'गाईजात्रा', holiday: false },
   { month: 5, tithi: 22, rule: 'sunrise', en: 'Krishna Janmashtami', ne: 'कृष्ण जन्माष्टमी', holiday: true },
   { month: 5, tithi: 29, rule: 'sunrise', en: 'Kushe Aunsi (Father’s Day)', ne: 'कुशे औंसी (बुबाको मुख हेर्ने दिन)', holiday: false },
@@ -73,15 +86,29 @@ const LUNAR: readonly LunarDef[] = [
   { month: 7, tithi: 29, rule: 'pradosh', en: 'Kukur Tihar', ne: 'कुकुर तिहार', holiday: true, offset: -1 }, // the day before Laxmi Puja
   { month: 7, tithi: 29, rule: 'pradosh', en: 'Laxmi Puja', ne: 'लक्ष्मी पूजा', holiday: true },
   { month: 8, tithi: 0, rule: 'sunrise', en: 'Govardhan Puja', ne: 'गोवर्धन पूजा', holiday: true },
+  { month: 8, tithi: 0, rule: 'sunrise', en: 'Mha Puja', ne: 'म्ह पूजा', holiday: false },
   { month: 8, tithi: 1, rule: 'sunrise', en: 'Bhai Tika', ne: 'भाइटीका', holiday: true },
   { month: 8, tithi: 5, rule: 'sunset', en: 'Chhath Parva', ne: 'छठ पर्व', holiday: true },
-  { month: 9, tithi: 14, rule: 'sunset', en: 'Yomari Punhi', ne: 'योमरी पुन्ही', holiday: false },
+  { month: 9, tithi: 14, rule: 'sunrise', en: 'Udhauli Parva', ne: 'उधौली पर्व', holiday: true },
+  { month: 9, tithi: 14, rule: 'sunrise', en: 'Yomari Punhi', ne: 'योमरी पुन्ही', holiday: false },
+  { month: 9, tithi: 14, rule: 'sunrise', en: 'Jyapu Diwas', ne: 'ज्यापु दिवस', holiday: false },
+  { month: 9, tithi: 14, rule: 'sunrise', en: 'Dhanya Poornima', ne: 'धान्य पूर्णिमा', holiday: false },
   { month: 11, tithi: 4, rule: 'sunrise', en: 'Basanta Panchami', ne: 'वसन्त पञ्चमी (सरस्वती पूजा)', holiday: false },
   { month: 11, tithi: 28, rule: 'sunset', en: 'Maha Shivaratri', ne: 'महाशिवरात्रि', holiday: true },
   { month: 12, tithi: 14, rule: 'sunset', en: 'Holi (Hills)', ne: 'होली (पहाड)', holiday: true },
   { month: 12, tithi: 14, rule: 'sunset', en: 'Holi (Terai)', ne: 'होली (तराई)', holiday: true, offset: 1 },
   { month: 12, tithi: 29, rule: 'sunrise', en: 'Ghode Jatra', ne: 'घोडेजात्रा', holiday: false },
 ]
+
+// Avoid backdating modern civic days to years before their establishment.
+const FIRST_BS: Record<string, number> = {
+  'Loktantra Diwas': 2063, 'Ganatantra Diwas': 2065, 'Sambidhan Diwas': 2072,
+  'Prajatantra Diwas': 2007, 'Shahid Diwas': 1997, 'Ropain Diwas': 2061, 'Jyapu Diwas': 2061,
+}
+const FIRST_AD: Record<string, number> = {
+  'Earth Day': 1970, 'World Environment Day': 1973, 'International Yoga Day': 2015,
+  'International Mountain Day': 2003, 'International Everest Day': 2008,
+}
 
 const BS_FIXED: readonly { m: number; d: number; en: string; ne: string; holiday: boolean }[] = [
   { m: 1, d: 1, en: 'Nepali New Year', ne: 'नयाँ वर्ष', holiday: true },
@@ -128,18 +155,18 @@ function lunarDay(k: number, def: LunarDef): number {
 }
 
 function matchDay(k: number, def: LunarDef): number {
-  // The new moon's own day can already be Pratipada at sunrise.
-  const start = dateToDay(new Date(msFromJd(newMoonJde(k))))
-  let day = start + Math.max(0, def.tithi - 1)
-  // Walk back while we are already past the target, then forward to the first day at or past it.
-  while (day > start && tithiOn(day - 1, def.rule) >= def.tithi && tithiOn(day - 1, def.rule) !== 29) day--
-  for (let i = 0; i < 4; i++) {
-    const t = tithiOn(day, def.rule)
-    // Aunsi (29) of the previous lunation reads as 29 on the first day; treat it as -1.
-    const rel = t === 29 && day - start < 2 && def.tithi < 25 ? -1 : t
-    if (rel >= def.tithi) break
-    day++
+  // Work in Nepal civil days, independent of the device time zone. Unwrap the
+  // previous/next lunation so a skipped Aunsi cannot slip several days into Shukla.
+  const start = Math.floor(msFromJd(newMoonJde(k)) / 86400000 + 345 / 1440)
+  let day = start + def.tithi
+  const relative = (d: number) => {
+    const t = tithiOn(d, def.rule)
+    if (d <= start + 2 && t >= 27) return t - 30
+    if (d >= start + 26 && t <= 3) return t + 30
+    return t
   }
+  while (day > start && relative(day - 1) >= def.tithi) day--
+  while (day < start + 31 && relative(day) < def.tithi) day++
   return day
 }
 
@@ -152,9 +179,9 @@ export function clearFestivalCache() {
 }
 
 function readPersistedYear(year: number): readonly Festival[] | undefined {
-  const key = `fest:v1:${bsTableVersion()}:${year}`
+  const key = `fest:v4:${bsTableVersion()}:${year}`
   try {
-    const raw = cacheStore().getString(key)
+    const raw = cacheStore?.().getString(key)
     if (!raw) return undefined
     const parsed = JSON.parse(raw) as Festival[]
     if (!Array.isArray(parsed)) return undefined
@@ -165,8 +192,9 @@ function readPersistedYear(year: number): readonly Festival[] | undefined {
 }
 
 function persistYear(year: number, list: readonly Festival[]) {
+  if (!cacheStore) return
   const store = cacheStore()
-  const key = `fest:v1:${bsTableVersion()}:${year}`
+  const key = `fest:v4:${bsTableVersion()}:${year}`
   try {
     store.set(key, JSON.stringify(list))
     const rawIdx = store.getString('fest:keys')
@@ -192,11 +220,15 @@ export function festivalsForYear(year: number): readonly Festival[] {
   const first = adToDay(year, 1, 1)
   const last = adToDay(year + 1, 1, 1) - 1
   const out: Festival[] = []
-  for (const f of AD_FIXED) out.push({ day: adToDay(year, f.m, f.d), en: f.en, ne: f.ne, holiday: f.holiday })
+  for (const f of AD_FIXED) {
+    if (year < (FIRST_AD[f.en] ?? 0)) continue
+    out.push({ day: adToDay(year, f.m, f.d), en: f.en, ne: f.ne, holiday: f.holiday })
+  }
   const bsFirst = dayToBs(first)
   if (bsFirst !== null) {
     for (const by of [bsFirst.y, bsFirst.y + 1]) {
       for (const f of BS_FIXED) {
+        if (by < (FIRST_BS[f.en] ?? 0)) continue
         const day = bsToDay(by, f.m, f.d)
         if (day >= first && day <= last && dayToBs(day)?.y === by) out.push({ day, en: f.en, ne: f.ne, holiday: f.holiday })
       }
@@ -209,6 +241,7 @@ export function festivalsForYear(year: number): readonly Festival[] {
     for (const def of LUNAR) {
       if (def.month !== month.amanta) continue
       const day = lunarDay(k, def)
+      if ((dayToBs(day)?.y ?? 0) < (FIRST_BS[def.en] ?? 0)) continue
       if (day >= first && day <= last) out.push({ day, en: def.en, ne: def.ne, holiday: def.holiday })
     }
   }
