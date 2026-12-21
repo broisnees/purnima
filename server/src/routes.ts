@@ -8,7 +8,7 @@ import { newToken, sameHash, sha256 } from './crypto'
 import { dayRange, festivalKeys } from './dates'
 import { getMeta, setMeta } from './schema'
 import type { Sql } from './sql'
-import { ADMIN_PAGE_HEADERS, CORS, LEGAL_PAGES, errorResponse, HttpError, json, readBody, readJson } from './http'
+import { ADMIN_PAGE_HEADERS, CORS, LEGAL_PAGES, errorResponse, HttpError, json, readBody, readJson, WEB_FILE_HEADERS } from './http'
 import { createStore, eventInput, type Store } from './store'
 import { type EventInput, parseEvent, parseOrgFields, parseSlug } from './validate'
 import { unfurl } from './unfurl'
@@ -32,7 +32,7 @@ const CSV_COLUMNS: Record<string, string> = {
   icon: 'icon', color: 'color', note: 'note', repeat: 'repeat',
 }
 
-/** The web files: `landing.html`, the legal pages, `icon.svg`, `admin.html`, `bs.js`, `icons/<name>.svg` and `shots/<name>.webp`. Null when there is no such file. */
+/** The web files: `landing.html`, the legal pages, `icon.svg`, `admin.html`, `bs.js`, `icons/<name>.svg`, `shots/<name>.webp`, the web calendar (`calendar.html`, `calendar/<file>`, `calendar-sw.js`) and `fonts/<file>`. Null when there is no such file. */
 export type StaticFiles = (path: string) => Promise<BodyInit | null>
 
 /** Everything that differs between Bun and a Durable Object is passed in here. */
@@ -419,7 +419,7 @@ export function createHandler(opts: HandlerOptions): App {
         const body = await readJson(c.req, MAX_BODY)
         const slug = parseSlug(body.slug)
         const f = parseOrgFields(body, true) as Parameters<Store['createOrg']>[1]
-        const out = store.createOrg(slug, f)
+        const out = store.createOrg(slug, f, auth.role === 'super')
         if (auth.role === 'user') accounts.addMember(slug, auth.user.id, 'owner')
         return json(out, 201)
       }),
@@ -432,7 +432,21 @@ export function createHandler(opts: HandlerOptions): App {
         const f = parseOrgFields(await readJson(c.req, MAX_BODY), false)
         // Who can see the calendar is an owner's call; the profile is any editor's.
         requireOrg(auth, c.params[0]!, f.visibility === undefined ? 'editor' : 'owner')
-        return json(store.updateOrg(c.params[0]!, f))
+        return json(store.updateOrg(c.params[0]!, f, auth.role === 'super' && f.visibility !== undefined))
+      }),
+    ],
+
+    // The operator approves or rejects a calendar's request to be listed publicly.
+    [
+      'POST',
+      /^\/v1\/admin\/orgs\/([^/]+)\/review$/,
+      guarded(async (c, auth) => {
+        requireSuper(auth)
+        const body = await readJson(c.req, MAX_BODY)
+        if (typeof body.approve !== 'boolean') throw new HttpError(400, 'approve must be true or false')
+        const note = body.note === undefined || body.note === null ? '' : body.note
+        if (typeof note !== 'string' || note.trim().length > 500) throw new HttpError(400, 'note must be text up to 500 characters')
+        return json(store.reviewOrg(c.params[0]!, body.approve, note.trim() || null))
       }),
     ],
 
@@ -440,7 +454,7 @@ export function createHandler(opts: HandlerOptions): App {
       'DELETE',
       /^\/v1\/admin\/orgs\/([^/]+)$/,
       guarded((c, auth) => {
-        if (auth.role === 'org') throw new HttpError(403, 'only an owner can delete a calendar')
+        // Owners, the operator and the calendar's own admin token; agent keys are editors and cannot.
         requireOrg(auth, c.params[0]!, 'owner')
         store.deleteOrg(c.params[0]!)
         accounts.dropOrg(c.params[0]!)
@@ -823,6 +837,31 @@ export function createHandler(opts: HandlerOptions): App {
         new Response(await file(`${c.params[0]}.html`, true), {
           headers: { 'Content-Type': 'text/html; charset=utf-8', ...ADMIN_PAGE_HEADERS },
         }),
+    ],
+
+    // Web calendar and fonts
+
+    [
+      'GET',
+      /^\/calendar\/?$/,
+      async () =>
+        new Response(await file('calendar.html', true), {
+          headers: { 'Content-Type': 'text/html; charset=utf-8', ...ADMIN_PAGE_HEADERS },
+        }),
+    ],
+
+    [
+      'GET',
+      /^\/(calendar\/[A-Za-z0-9_-]{1,60}\.(?:js|png|webmanifest)|fonts\/[a-z0-9-]{1,60}\.(?:woff2|css|txt)|calendar-sw\.js)$/,
+      async (c) => {
+        const path = c.params[0]!
+        const f = await file(path)
+        if (f === null) throw new HttpError(404, 'no such file')
+        const h = WEB_FILE_HEADERS[path.slice(path.lastIndexOf('.') + 1)]!
+        // The service worker and manifest are checked on every visit so a deploy reaches installed copies.
+        const cache = path === 'calendar-sw.js' ? 'no-cache' : h.cache
+        return new Response(f, { headers: { 'Content-Type': h.type, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' } })
+      },
     ],
 
     ['GET', /^\/icon\.svg$/, async () => new Response(await file('icon.svg', true), { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' } })],

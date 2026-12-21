@@ -14,6 +14,9 @@ interface OrgRow {
   website: string | null
   public: number
   visibility: Visibility
+  review: Review | null
+  public_reason: string | null
+  review_note: string | null
   logo_hash: string | null
   join_code: string
   week: string | null
@@ -36,10 +39,18 @@ interface EventRow {
   deleted: number
 }
 
-/** What the admin API shows for an org: the public profile plus its join code. */
-export type AdminOrg = OrgProfile & { readonly visibility: Visibility; readonly joinCode: string }
+export type Review = 'pending' | 'approved' | 'rejected'
 
-const ORG_COLS = 'slug, name, kind, color, about, website, public, visibility, logo_hash, join_code, week, rev, deleted'
+/** What the admin API shows for an org: the public profile, its join code and its listing review. */
+export type AdminOrg = OrgProfile & {
+  readonly visibility: Visibility
+  readonly joinCode: string
+  readonly review?: Review
+  readonly publicReason?: string
+  readonly reviewNote?: string
+}
+
+const ORG_COLS = 'slug, name, kind, color, about, website, public, visibility, review, public_reason, review_note, logo_hash, join_code, week, rev, deleted'
 const EVENT_COLS = 'id, title, title_ne, start_day, end_day, holiday, icon, color, note, repeat_rule, hides, deleted'
 
 function profile(r: OrgRow): OrgProfile {
@@ -69,7 +80,26 @@ function weekJson(cur: string | null, f: OrgFields): string | null {
 }
 
 function adminOrg(r: OrgRow): AdminOrg {
-  return { ...profile(r), visibility: r.visibility, joinCode: formatJoinCode(r.join_code) }
+  return {
+    ...profile(r),
+    visibility: r.visibility,
+    joinCode: formatJoinCode(r.join_code),
+    ...(r.review !== null && { review: r.review }),
+    ...(r.public_reason !== null && { publicReason: r.public_reason }),
+    ...(r.review_note !== null && { reviewNote: r.review_note }),
+  }
+}
+
+/**
+ * The listing state after a change of visibility. Only the operator lists a calendar directly;
+ * anyone else asks with a reason and waits for review. An approved listing stays approved while
+ * the calendar stays public.
+ */
+function listing(cur: OrgRow | null, visibility: Visibility, reason: string | null, approve: boolean): { review: Review | null; reason: string | null; note: string | null } {
+  if (visibility !== 'public') return { review: cur?.review === 'rejected' ? 'rejected' : null, reason, note: cur?.review === 'rejected' ? cur.review_note : null }
+  if (approve || (cur?.visibility === 'public' && cur.review === 'approved')) return { review: 'approved', reason, note: null }
+  if (reason === null) throw new HttpError(400, 'say why this calendar should be public (publicReason); the operator reviews every public calendar')
+  return { review: 'pending', reason, note: null }
 }
 
 function wire(r: EventRow): WireEvent {
@@ -208,38 +238,60 @@ export function createStore(db: Sql) {
       return (q.logo.get(slug, hash) as { logo_png: Uint8Array } | null)?.logo_png ?? null
     },
 
-    createOrg(slug: string, f: Required<Pick<OrgFields, 'name' | 'kind' | 'color' | 'visibility'>> & OrgFields) {
+    /** `approve`: the operator is acting, so a public calendar is listed without review. */
+    createOrg(slug: string, f: Required<Pick<OrgFields, 'name' | 'kind' | 'color' | 'visibility'>> & OrgFields, approve = true) {
       const token = newToken()
       return tx(() => {
         if (orgRow(slug) !== null) throw new HttpError(409, `slug "${slug}" is taken`)
+        const l = listing(null, f.visibility, f.publicReason ?? null, approve)
         const rev = bump(db, slug)
         const code = withUniqueCode((code) => {
           db.query(
-            `INSERT INTO orgs (slug, name, kind, color, about, website, public, visibility, join_code, token_hash, week, rev)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          ).run(slug, f.name, f.kind, f.color, f.about ?? null, f.website ?? null, f.visibility === 'public' ? 1 : 0, f.visibility, code, sha256(token), weekJson(null, f), rev)
+            `INSERT INTO orgs (slug, name, kind, color, about, website, public, visibility, review, public_reason, join_code, token_hash, week, rev)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ).run(slug, f.name, f.kind, f.color, f.about ?? null, f.website ?? null, l.review === 'approved' ? 1 : 0, f.visibility, l.review, l.reason, code, sha256(token), weekJson(null, f), rev)
           return code
         })
         return { org: adminOrg(liveOrg(slug)), token, joinCode: formatJoinCode(code) }
       })
     },
 
-    updateOrg(slug: string, f: OrgFields): AdminOrg {
+    updateOrg(slug: string, f: OrgFields, approve = true): AdminOrg {
       return tx(() => {
         const cur = liveOrg(slug)
+        const visibility = f.visibility ?? cur.visibility
+        const l = listing(cur, visibility, f.publicReason ?? cur.public_reason, approve)
         const rev = bump(db, slug)
-        db.query('UPDATE orgs SET name = ?, kind = ?, color = ?, about = ?, website = ?, public = ?, visibility = ?, week = ?, rev = ? WHERE slug = ?').run(
+        db.query('UPDATE orgs SET name = ?, kind = ?, color = ?, about = ?, website = ?, public = ?, visibility = ?, review = ?, public_reason = ?, review_note = ?, week = ?, rev = ? WHERE slug = ?').run(
           f.name ?? cur.name,
           f.kind ?? cur.kind,
           f.color ?? cur.color,
           f.about === undefined ? cur.about : f.about,
           f.website === undefined ? cur.website : f.website,
-          (f.visibility ?? cur.visibility) === 'public' ? 1 : 0,
-          f.visibility ?? cur.visibility,
+          l.review === 'approved' ? 1 : 0,
+          visibility,
+          l.review,
+          l.reason,
+          l.note,
           weekJson(cur.week, f),
           rev,
           slug,
         )
+        return adminOrg(liveOrg(slug))
+      })
+    },
+
+    /**
+     * The operator's decision on a pending listing. Approving lists the calendar; rejecting keeps it
+     * followable by join code and records the note for its owners.
+     */
+    reviewOrg(slug: string, approve: boolean, note: string | null): AdminOrg {
+      return tx(() => {
+        const cur = liveOrg(slug)
+        if (cur.review !== 'pending') throw new HttpError(409, `${cur.name} is not waiting for review`)
+        const rev = bump(db, slug)
+        if (approve) db.query("UPDATE orgs SET public = 1, review = 'approved', review_note = ?, rev = ? WHERE slug = ?").run(note, rev, slug)
+        else db.query("UPDATE orgs SET public = 0, visibility = 'code', review = 'rejected', review_note = ?, rev = ? WHERE slug = ?").run(note, rev, slug)
         return adminOrg(liveOrg(slug))
       })
     },

@@ -57,6 +57,14 @@ export function initSchema(db: Sql): void {
     db.exec("ALTER TABLE orgs ADD COLUMN visibility TEXT NOT NULL DEFAULT 'code'")
     db.exec("UPDATE orgs SET visibility = 'public' WHERE public = 1")
   }
+  // Added with public-calendar review: a listing needs the operator's approval and a reason.
+  // review is NULL (not asking), pending, approved or rejected; `public` is 1 only when approved.
+  if (!cols.includes('review')) {
+    db.exec('ALTER TABLE orgs ADD COLUMN review TEXT')
+    db.exec('ALTER TABLE orgs ADD COLUMN public_reason TEXT')
+    db.exec('ALTER TABLE orgs ADD COLUMN review_note TEXT')
+    db.exec("UPDATE orgs SET review = 'approved' WHERE visibility = 'public'")
+  }
   db.query("INSERT OR IGNORE INTO meta (key, value) VALUES ('rev', '0')").run()
 }
 

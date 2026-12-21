@@ -162,4 +162,48 @@ describe('accounts', () => {
     const res = await app.fetch(new Request('http://test/auth/google'))
     expect(res.status).toBe(503)
   })
+
+  test('a public calendar waits for the operator, with a reason, before it is listed', async () => {
+    const { call, signIn } = setup()
+    const asha = await signIn({ sub: 'g-1', email: 'a@example.com', name: 'Asha' })
+    const listed = async () => (await call('GET', '/v1/orgs')).body.orgs.map((o: any) => o.slug)
+
+    // No reason, no request.
+    expect((await call('POST', '/v1/admin/orgs', { cookie: asha, body: { ...ORG, visibility: 'public' } })).status).toBe(400)
+    expect((await call('POST', '/v1/admin/orgs', { cookie: asha, body: { ...ORG, visibility: 'public', publicReason: 'short' } })).status).toBe(400)
+
+    const reason = 'Our school publishes exam and holiday dates for parents.'
+    const made = await call('POST', '/v1/admin/orgs', { cookie: asha, body: { ...ORG, visibility: 'public', publicReason: reason } })
+    expect(made.status).toBe(201)
+    expect(made.body.org).toMatchObject({ visibility: 'public', public: false, review: 'pending', publicReason: reason })
+    expect(await listed()).toEqual([])
+    expect((await call('GET', '/v1/orgs/team-a')).status).toBe(404)
+    // Still followable by its join code while it waits.
+    expect((await call('GET', `/v1/join/${made.body.joinCode}`)).status).toBe(200)
+
+    // A profile edit keeps it waiting; only the operator decides.
+    expect((await call('PATCH', '/v1/admin/orgs/team-a', { cookie: asha, body: { name: 'Team A School' } })).body.review).toBe('pending')
+    expect((await call('POST', '/v1/admin/orgs/team-a/review', { cookie: asha, body: { approve: true } })).status).toBe(403)
+    const all = await call('GET', '/v1/admin/orgs', { token: SUPER })
+    expect(all.body.orgs.find((o: any) => o.slug === 'team-a')).toMatchObject({ review: 'pending', publicReason: reason })
+    // An unrelated operator edit does not approve it either.
+    expect((await call('PATCH', '/v1/admin/orgs/team-a', { token: SUPER, body: { about: 'Exams and holidays' } })).body.review).toBe('pending')
+
+    // Rejected: back to code-only, with the note for the owner.
+    const no = await call('POST', '/v1/admin/orgs/team-a/review', { token: SUPER, body: { approve: false, note: 'Add a website first.' } })
+    expect(no.body).toMatchObject({ visibility: 'code', public: false, review: 'rejected', reviewNote: 'Add a website first.' })
+    expect((await call('POST', '/v1/admin/orgs/team-a/review', { token: SUPER, body: { approve: true } })).status).toBe(409)
+
+    // Asked again, then approved: listed.
+    const again = await call('PATCH', '/v1/admin/orgs/team-a', { cookie: asha, body: { visibility: 'public', website: 'https://team-a.example.com', publicReason: reason } })
+    expect(again.body).toMatchObject({ review: 'pending', public: false })
+    expect((await call('POST', '/v1/admin/orgs/team-a/review', { token: SUPER, body: { approve: true } })).body).toMatchObject({ review: 'approved', public: true })
+    expect(await listed()).toEqual(['team-a'])
+
+    // Edits keep an approved listing; leaving public ends it, and coming back asks again.
+    expect((await call('PATCH', '/v1/admin/orgs/team-a', { cookie: asha, body: { name: 'Team A' } })).body.public).toBe(true)
+    expect((await call('PATCH', '/v1/admin/orgs/team-a', { cookie: asha, body: { visibility: 'code' } })).body.public).toBe(false)
+    expect((await call('PATCH', '/v1/admin/orgs/team-a', { cookie: asha, body: { visibility: 'public' } })).body.review).toBe('pending')
+    expect(await listed()).toEqual([])
+  })
 })

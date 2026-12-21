@@ -10,7 +10,9 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
-    "types": ["bun"]
+    "types": ["bun"],
+    // The web calendar bundles the app's month model, which reaches MMKV; the browser build swaps in this stub.
+    "paths": { "nitro-mmkv": ["./worker/mmkv-stub.ts"] }
   },
-  "include": ["src", "test", "scripts", "../shared", "../src/lib/bs.ts", "../src/lib/festivals.ts", "../src/lib/astro.ts"]
+  "include": ["src", "test", "scripts", "web", "../shared", "../src/lib/bs.ts", "../src/lib/festivals.ts", "../src/lib/astro.ts"]
 }

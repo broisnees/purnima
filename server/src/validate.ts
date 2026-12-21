@@ -11,7 +11,7 @@ const KINDS: readonly OrgKind[] = ['school', 'office', 'government', 'community'
 const ICONS: ReadonlySet<string> = new Set(EVENT_ICONS)
 const SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/
 const EVENT_FIELDS = new Set(['title', 'titleNe', 'start', 'end', 'holiday', 'icon', 'color', 'note', 'repeat', 'hides'])
-const ORG_FIELDS = new Set(['slug', 'name', 'kind', 'color', 'public', 'visibility', 'about', 'website', 'weekStart', 'weekend'])
+const ORG_FIELDS = new Set(['slug', 'name', 'kind', 'color', 'public', 'visibility', 'about', 'website', 'weekStart', 'weekend', 'publicReason'])
 
 function bad(message: string): never {
   throw new HttpError(400, message)
@@ -90,6 +90,8 @@ export interface OrgFields {
   visibility?: Visibility
   about?: string | null
   website?: string | null
+  /** Why the calendar should be listed publicly; required when asking for a listing. */
+  publicReason?: string
   weekStart?: number
   weekend?: number[]
 }
@@ -126,6 +128,11 @@ export function parseOrgFields(body: Record<string, unknown>, create: boolean): 
     const w = text(body.website, 'website', 200) ?? null
     if (w !== null && !/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(w)) bad('website must be an http(s) URL')
     out.website = w
+  }
+  if (body.publicReason !== undefined) {
+    const r = text(body.publicReason, 'publicReason', 500)
+    if (r === undefined || chars(r) < 10) bad('publicReason must say in at least 10 characters why the calendar should be public')
+    out.publicReason = r
   }
   return out
 }

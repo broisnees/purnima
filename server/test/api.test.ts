@@ -135,8 +135,16 @@ describe('auth', () => {
     expect((await call('GET', '/v1/admin/sources/school-b/events', { token: a.token })).status).toBe(403)
     expect((await call('PATCH', '/v1/admin/orgs/school-b', { token: a.token, body: { name: 'Mine' } })).status).toBe(403)
     expect((await call('GET', '/v1/admin/orgs', { token: a.token })).status).toBe(403)
-    expect((await call('DELETE', '/v1/admin/orgs/school-a', { token: a.token })).status).toBe(403)
+    expect((await call('DELETE', '/v1/admin/orgs/school-b', { token: a.token })).status).toBe(403)
     expect((await call('PATCH', '/v1/admin/orgs/school-a', { token: a.token, body: { name: 'Renamed' } })).body.name).toBe('Renamed')
+  })
+
+  test("an org's admin token deletes its own calendar; the token dies with it", async () => {
+    const { call, createOrg } = setup()
+    const a = await createOrg('school-a')
+    expect((await call('DELETE', '/v1/admin/orgs/school-a', { token: a.token })).status).toBe(200)
+    expect((await call('GET', '/v1/orgs/school-a')).status).toBe(404)
+    expect((await call('GET', '/v1/admin/me', { token: a.token })).status).toBe(401)
   })
 
   test('rotating a token revokes the old one', async () => {

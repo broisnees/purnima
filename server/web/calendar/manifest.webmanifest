@@ -1,0 +1,21 @@
+{
+  "id": "/calendar",
+  "name": "Purnima calendar",
+  "short_name": "Purnima",
+  "description": "The Nepali calendar: Bikram Sambat and Gregorian dates, tithi, festivals and public holidays. Works offline.",
+  "start_url": "/calendar",
+  "scope": "/calendar",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "en",
+  "categories": ["productivity", "lifestyle"],
+  "icons": [
+    { "src": "/calendar/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/calendar/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/calendar/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
