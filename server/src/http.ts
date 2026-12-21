@@ -20,6 +20,17 @@ export const CORS: Record<string, string> = {
 /** Static policy pages served at /<name> from <name>.html. */
 export const LEGAL_PAGES = ['privacy', 'terms', 'security'] as const
 
+/** Cache policy and type of the web calendar's files and the fonts, from Bun or Cloudflare static assets. */
+export const WEB_FILE_HEADERS: Record<string, { type: string; cache: string }> = {
+  // Chunk names carry a content hash.
+  js: { type: 'text/javascript; charset=utf-8', cache: 'public, max-age=31536000, immutable' },
+  png: { type: 'image/png', cache: 'public, max-age=86400' },
+  webmanifest: { type: 'application/manifest+json', cache: 'no-cache' },
+  woff2: { type: 'font/woff2', cache: 'public, max-age=2592000' },
+  css: { type: 'text/css; charset=utf-8', cache: 'public, max-age=86400' },
+  txt: { type: 'text/plain; charset=utf-8', cache: 'public, max-age=86400' },
+}
+
 export const ADMIN_PAGE_HEADERS: Record<string, string> = {
   'Cache-Control': 'no-cache',
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'",

@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purnima admin</title>
+<link rel="preload" href="/fonts/adwaita-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/adwaita-sans.css">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <script>
   // Before first paint, so the page never flashes the wrong theme.
@@ -21,7 +23,7 @@
     --shadow: 0 24px 60px rgb(0 0 0 / .65), 0 0 0 1px var(--line-2);
     --code: #050505;
     --r: 12px; --r-sm: 8px; --pill-tint: 42%;
-    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Inter Variable", Inter, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", sans-serif;
+    font: 14px/1.5 "Adwaita Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif;
     -webkit-font-smoothing: antialiased;
     font-feature-settings: "cv11", "ss01";
   }
@@ -152,6 +154,7 @@
   .item .who b { font-weight: 550; }
   .badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--muted); border: 1px solid var(--line-2); white-space: nowrap; }
   .badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+  .badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
   .badge.red { color: var(--holiday); border-color: color-mix(in srgb, var(--holiday) 40%, transparent); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--muted)); flex: none; }
   .note { display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; align-items: flex-start; }
@@ -288,7 +291,7 @@
   .dp-title { flex: 1; text-align: center; display: grid; line-height: 1.25; }
   .dp-title b { font-size: 14px; font-weight: 600; }
   .dp-title span { font-size: 11.5px; color: var(--muted); }
-  .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px 0; }
   .dp-wd { font-size: 11px; color: var(--faint); text-align: center; padding: 4px 0 6px; }
   .dp-wd.sat { color: var(--holiday); }
   .dp-d { height: 40px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; display: grid; align-content: center; justify-items: center; gap: 1px; cursor: pointer; transition: background .1s; }
@@ -297,7 +300,17 @@
   .dp-d:hover { background: var(--hover); }
   .dp-d.sat b { color: var(--holiday); }
   .dp-d.today { box-shadow: inset 0 0 0 1px var(--line-2); }
+  /* A range is one band: square inside, rounded at its two ends and where a week wraps. */
   .dp-d.in { background: var(--sel); border-radius: 0; }
+  .dp-d.r-start.r-span { border-radius: 9px 0 0 9px; }
+  .dp-d.r-end.r-span { border-radius: 0 9px 9px 0; }
+  .dp-grid > .dp-d.in:nth-child(7n+8) { border-radius: 9px 0 0 9px; }
+  .dp-grid > .dp-d.in:nth-child(7n+14) { border-radius: 0 9px 9px 0; }
+  .dp-d.preview { background: var(--hover); }
+  .dp-d.r-start, .dp-d.r-end { background: var(--text); }
+  .dp-d.r-start b, .dp-d.r-start i, .dp-d.r-end b, .dp-d.r-end i { color: var(--bg); }
+  .dp-in.on .input { border-color: var(--text); box-shadow: 0 0 0 3px var(--sel); }
+  .dp-status { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .dp-d[aria-selected="true"] { background: var(--text); }
   .dp-d[aria-selected="true"] b, .dp-d[aria-selected="true"] i { color: var(--bg); }
   .dp-d:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
@@ -651,6 +664,35 @@ function ask({ title, body, ok = 'Continue', danger = false, typed }) {
   })
 }
 
+/** Like ask, with a text box. Resolves to the trimmed text, or null when cancelled. `min` 0 makes it optional. */
+function askText({ title, body, label, ok = 'Continue', danger = false, min = 0, max = 500, placeholder = '' }) {
+  return new Promise((resolve) => {
+    const dlg = h('dialog', { style: { width: 'min(480px, calc(100vw - 32px))' } })
+    const input = h('textarea', { class: 'input', rows: 4, maxlength: max, placeholder })
+    const go = h('button', { class: `btn ${danger ? 'danger' : 'primary'}`, disabled: min > 0 }, ok)
+    input.addEventListener('input', () => { go.disabled = input.value.trim().length < min })
+    let answer = null
+    go.onclick = () => { answer = input.value.trim(); dlg.close() }
+    dlg.append(h('div', { class: 'dlg-head' }, h('h2', { class: 'grow' }, title)),
+      h('div', { class: 'dlg-body' }, body ? h('p', { class: 'muted' }, body) : null, h('label', { class: 'f' }, label, input)),
+      h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Cancel'), go))
+    dlg.addEventListener('close', () => resolve(answer))
+    openDialog(dlg)
+    input.focus()
+  })
+}
+
+/** The operator lists a calendar directly; everyone else asks, with a reason, and waits. */
+const needsReview = () => me.role !== 'super'
+const REASON_MIN = 10
+const askReason = () => askText({
+  title: 'Ask to make it public',
+  body: 'Public calendars are listed in the app for everyone. The Purnima team reviews each one first. Until then, people can still follow with your join code.',
+  label: 'Why should this calendar be public?',
+  placeholder: 'Who it is for and what it publishes, for example exam and holiday dates for parents.',
+  ok: 'Send for approval', min: REASON_MIN,
+})
+
 // ---------- data: fetched once, kept in memory, refreshed in the background ----------
 
 const cache = { orgs: null, events: new Map(), core: null, at: new Map() }
@@ -961,11 +1003,34 @@ async function orgsPage() {
   const none = h('div', { class: 'empty', hidden: true }, h('h2', {}, 'No matches'), h('p', {}, 'Try another name or ID.'))
   search.addEventListener('input', () => { const q = search.value.trim().toLowerCase(); let n = 0; for (const r of rows) { r.hidden = !!q && !r.dataset.q.includes(q); if (!r.hidden) n++ } none.hidden = n > 0 })
   list.append(...rows)
+  const waiting = me.role === 'super' ? orgs.filter((o) => o.review === 'pending') : []
+  const decide = (o, approve, btn) => quiet(busy(btn, async () => {
+    let note = null
+    if (!approve) {
+      note = await askText({ title: `Keep ${o.name} off the public list?`, body: 'It stays followable with its join code. The owners see your note.', label: 'Note for the owners (optional)', ok: 'Reject', danger: true })
+      if (note === null) return
+    }
+    try { putOrg(await api('POST', `/v1/admin/orgs/${o.slug}/review`, { approve, ...(note && { note }) })) } catch (e) { toast(e.message, { error: true }); return }
+    toast(approve ? `${o.name} is public` : `${o.name} was not approved`)
+    route()
+  }))
+  const queue = waiting.length ? h('section', { class: 'stack-sm', style: { 'margin-bottom': '24px' } },
+    h('h2', {}, `Waiting for approval (${waiting.length})`),
+    h('div', { class: 'list' }, waiting.map((o) => {
+      const yes = h('button', { class: 'btn primary sm' }, icon('check', 'sm'), 'Approve')
+      const no = h('button', { class: 'btn ghost sm' }, icon('x', 'sm'), 'Reject')
+      yes.onclick = () => decide(o, true, yes)
+      no.onclick = () => decide(o, false, no)
+      return h('div', { class: 'item' }, logoEl(o, 'sm'),
+        h('a', { class: 'who', href: `#/org/${o.slug}` }, h('b', {}, o.name), h('span', { class: 'small muted' }, o.publicReason ?? 'No reason given')),
+        yes, no)
+    }))) : null
   const newBtn = h('button', { class: 'btn primary', onclick: createOrgDialog }, icon('plus', 'sm'), mine ? 'New calendar' : 'New organisation')
   return h('div', { class: 'page' },
     h('div', { class: 'page-head' },
       h('div', { class: 'grow' }, h('h1', {}, mine ? 'Calendars' : 'Organisations'), h('p', { class: 'muted' }, mine ? `Signed in as ${me.user.email}` : `${orgs.length} on this server`)),
       orgs.length > 5 ? search : null, newBtn),
+    queue,
     orgs.length ? [list, none] : h('div', { class: 'empty' }, h('div', { class: 'glyph' }, icon('calendar-event', 'lg')), h('h2', {}, mine ? 'No calendars yet' : 'No organisations yet'),
       h('p', {}, mine ? 'Make one for your team, class, office or family, or open a teammate\'s invite link to join theirs.' : 'Add a school, office or government body. Start from its website and the rest fills in.'),
       h('button', { class: 'btn primary', onclick: createOrgDialog, style: { 'margin-top': '8px' } }, icon('plus', 'sm'), mine ? 'New calendar' : 'New organisation')))
@@ -985,6 +1050,9 @@ function createOrgDialog() {
   const logoBox = h('div', { class: 'row', style: { gap: '14px' } })
   const err = h('p', { class: 'error' })
   const create = h('button', { class: 'btn primary', type: 'submit' }, me.role === 'user' ? 'Create calendar' : 'Create organisation', h('kbd', {}, '⌘↵'))
+  const reason = h('textarea', { class: 'input', rows: 3, maxlength: 500, placeholder: 'Who it is for and what it publishes, for example exam and holiday dates for parents.' })
+  const reasonBox = h('label', { class: 'f', hidden: true }, h('span', {}, 'Why should it be public? ', h('span', { class: 'hint' }, 'the Purnima team reviews public calendars before they are listed')), reason)
+  const drawReason = () => { reasonBox.hidden = !(needsReview() && st.visibility === 'public') }
   const logoFile = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/svg+xml', hidden: true })
 
   const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
@@ -1062,6 +1130,7 @@ function createOrgDialog() {
     fill(dlg, h('div', { class: 'dlg-head' }, logoEl({ ...org, logo: st.logo }, 'lg'), h('div', { class: 'grow' }, h('h2', {}, `${org.name} is ready`), h('p', { class: 'muted small' }, me.role === 'user' ? 'Add events next, then share it.' : 'Send these to the organisation. The token is shown only now.'))),
       h('div', { class: 'dlg-body' },
         me.role === 'user' ? null : h('div', { class: 'stack-sm' }, h('h3', {}, 'Admin token'), h('div', { class: 'row' }, h('div', { class: 'secret grow' }, r.token), copy(r.token)), h('p', { class: 'small muted' }, 'They sign in here with it to edit their calendar.')),
+        org.review === 'pending' ? h('div', { class: 'note small' }, icon('clock', 'sm'), h('div', {}, 'Sent for approval. It is listed in the app once the Purnima team approves it. Until then, people follow with the join code below.')) : null,
         org.visibility === 'invite'
           ? h('p', { class: 'muted' }, 'Invite only: make one-time links for people under Sharing.')
           : h('div', { class: 'stack-sm' }, h('h3', {}, 'Join code'), h('div', { class: 'row' }, h('div', { class: 'secret grow' }, r.joinCode), copy(r.joinCode)), h('p', { class: 'small muted' }, 'People enter it in the app under Settings, Calendars.'))),
@@ -1074,7 +1143,9 @@ function createOrgDialog() {
       err.textContent = ''
       quiet(busy(create, async () => {
         try {
-          const r = await api('POST', '/v1/admin/orgs', { slug: st.slug, name: st.name.trim(), kind: st.kind, color: st.color, about: st.about.trim() || null, website: st.website || siteUrl(website.value) || null, visibility: st.visibility })
+          const asking = needsReview() && st.visibility === 'public'
+          if (asking && reason.value.trim().length < REASON_MIN) { err.textContent = `Say in at least ${REASON_MIN} characters why it should be public.`; reason.focus(); return }
+          const r = await api('POST', '/v1/admin/orgs', { slug: st.slug, name: st.name.trim(), kind: st.kind, color: st.color, about: st.about.trim() || null, website: st.website || siteUrl(website.value) || null, visibility: st.visibility, ...(asking && { publicReason: reason.value.trim() }) })
           if (st.logo) {
             // The organisation exists by now; a failed logo must not leave the dialog stuck on an error.
             try { r.org = await api('PUT', `/v1/admin/orgs/${st.slug}/logo`, dataUrlBlob(st.logo), { type: 'image/png' }) } catch { toast('Created, but the logo did not upload. Add it in Profile.', { error: true }) }
@@ -1093,7 +1164,8 @@ function createOrgDialog() {
     h('div', { class: 'f' }, 'Type', kinds),
     h('label', { class: 'f' }, h('span', {}, 'About ', h('span', { class: 'hint' }, 'optional, one line')), about),
     h('div', { class: 'f' }, 'Colour', swatches),
-    h('div', { class: 'f' }, 'Who can follow', visPicker(st.visibility, (v) => { st.visibility = v })),
+    h('div', { class: 'f' }, 'Who can follow', visPicker(st.visibility, (v) => { st.visibility = v; drawReason() })),
+    reasonBox,
     err),
   h('div', { class: 'dlg-foot' }, h('div', { class: 'grow' }), h('button', { class: 'btn ghost', type: 'button', onclick: () => dlg.close() }, 'Cancel'), create)))
   drawKinds(); drawSwatches(); drawLogo(); drawSlug()
@@ -1477,6 +1549,7 @@ function dateField(label, initial, optional) {
   field.set = (d) => { input.value = d === null ? '' : field.mode === 'bs' ? bsIso(d) : adIso(d); changed() }
   field.optional = optional
   field.input = input
+  field.wrap = wrap
   upd()
   field.el = h('div', { class: 'f date-pair' }, h('label', { for: '' }, label), wrap, note)
   return field
@@ -1501,7 +1574,31 @@ function datePicker(field, anchor, onClose) {
     focusDay = first + Math.min(keep, len) - 1
     draw(true)
   }
-  const pick = (d) => { field.set(d); closeFloat() }
+  // With a pair (Starts and Ends), one calendar picks both: the first click sets the start, the
+  // second the end, and hovering previews the band in between.
+  const pair = field.pair
+  let phase = pair === undefined ? null : field === pair.end && pair.start.day !== null ? 'end' : 'start'
+  let hover = null
+  const status = h('span', { class: 'dp-status', 'aria-live': 'polite' })
+  const mark = () => {
+    pair.start.wrap.classList.toggle('on', phase === 'start')
+    pair.end.wrap.classList.toggle('on', phase === 'end')
+  }
+  const pick = (d) => {
+    if (pair === undefined) { field.set(d); closeFloat(); return }
+    const s0 = pair.start.day
+    if (phase === 'start' || s0 === null || d < s0) {
+      pair.start.set(d)
+      if (pair.end.day !== null && pair.end.day < d) pair.end.set(null)
+      phase = 'end'
+      hover = null
+      mark()
+      draw(false)
+      return
+    }
+    pair.end.set(d === s0 ? null : d)
+    closeFloat()
+  }
   const grid = h('div', { class: 'dp-grid', role: 'grid' })
   const title = h('div', { class: 'dp-title' })
   el.append(
@@ -1514,20 +1611,51 @@ function datePicker(field, anchor, onClose) {
       h('button', { type: 'button', class: 'btn sm', onclick: () => pick(today) }, 'Today'),
       field.optional ? h('button', { type: 'button', class: 'btn sm ghost', onclick: () => { field.set(null); closeFloat() } }, 'Clear') : null,
       h('span', { class: 'grow' }),
-      h('span', { class: 'small faint' }, field.mode === 'bs' ? 'BS, AD small' : 'AD, BS small')))
+      pair === undefined ? h('span', { class: 'small faint' }, field.mode === 'bs' ? 'BS, AD small' : 'AD, BS small') : status))
   grid.addEventListener('click', (e) => { const b = e.target.closest('[data-day]'); if (b) pick(+b.dataset.day) })
+  // Hover only restyles the cells already there; rebuilding them under the pointer would refire mouseover.
+  grid.addEventListener('mouseover', (e) => {
+    if (phase !== 'end') return
+    const b = e.target.closest('[data-day]')
+    const d = b ? +b.dataset.day : null
+    if (d !== hover) { hover = d; paint() }
+  })
+  grid.addEventListener('mouseleave', () => { if (hover !== null) { hover = null; paint() } })
   grid.addEventListener('keydown', (e) => {
     const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]
     if (k) { e.preventDefault(); focusDay += k; draw(true); return }
     if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); stepMonth(e.key === 'PageUp' ? -1 : 1); return }
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(focusDay) }
   })
+  /** The band and its ends, from the fields plus the hovered day while choosing the end. */
+  function bounds() {
+    if (pair === undefined) { const [lo, hi] = field.range?.() ?? [null, null]; return { lo, hi, preview: false } }
+    const lo = pair.start.day
+    if (lo !== null && phase === 'end' && hover !== null && hover > lo) return { lo, hi: hover, preview: true }
+    return { lo, hi: pair.end.day ?? lo, preview: false }
+  }
+  function paint() {
+    const { lo, hi, preview } = bounds()
+    for (const b of grid.querySelectorAll('[data-day]')) {
+      const d = +b.dataset.day
+      const span = lo !== null && hi !== null && hi > lo
+      b.classList.toggle('in', span && d > lo && d < hi && !preview)
+      b.classList.toggle('preview', span && d > lo && d < hi && preview)
+      b.classList.toggle('r-start', pair !== undefined && d === lo)
+      b.classList.toggle('r-end', pair !== undefined && span && d === hi && !preview)
+      b.classList.toggle('r-span', span)
+      b.setAttribute('aria-selected', String(d === lo || d === hi || (pair === undefined && d === field.day)))
+    }
+    if (pair === undefined) return
+    const n = lo !== null && hi !== null ? hi - lo + 1 : 0
+    status.textContent = phase === 'start' ? 'Pick the start date'
+      : lo === null ? 'Pick the start date'
+      : preview ? `${n} days` : pair.end.day === null ? 'Pick the end date, or close for one day' : `${n} days`
+  }
   function draw(focus) {
     view = monthOf(focusDay)
     const { first, len } = span(view)
     const last = first + len - 1
-    const sel = field.day
-    const [lo, hi] = field.range?.() ?? [null, null]
     fill(title,
       h('b', {}, field.mode === 'bs' ? `${MONTHS[view.m - 1]} ${view.y}` : `${AD_MONTHS[view.m - 1]} ${view.y}`),
       h('span', {}, field.mode === 'bs' ? `${adNice(first)} to ${adNice(last)}` : `${bsNice(first)} to ${bsNice(last)}`))
@@ -1536,14 +1664,16 @@ function datePicker(field, anchor, onClose) {
     for (let d = first; d <= last; d++) {
       const b = bsOf(d), a = bs.dayToAd(d)
       const [big, small] = field.mode === 'bs' ? [b.d, `${a.d}${a.d === 1 ? ` ${AD_MONTHS[a.m - 1]}` : ''}`] : [a.d, `${b.d}${b.d === 1 ? ` ${MONTHS[b.m - 1].slice(0, 3)}` : ''}`]
-      const cls = ['dp-d', weekday(d) === 6 ? 'sat' : '', d === today ? 'today' : '', lo !== null && hi !== null && d > lo && d < hi ? 'in' : ''].filter(Boolean).join(' ')
-      cells.push(h('button', { type: 'button', class: cls, 'data-day': d, role: 'gridcell', tabindex: d === focusDay ? 0 : -1, 'aria-selected': String(d === sel || d === lo || d === hi), 'aria-label': `${WEEKDAYS[weekday(d)]}, ${bsNice(d)}, ${adNice(d)}` }, h('b', {}, big), h('i', {}, small)))
+      const cls = ['dp-d', weekday(d) === 6 ? 'sat' : '', d === today ? 'today' : ''].filter(Boolean).join(' ')
+      cells.push(h('button', { type: 'button', class: cls, 'data-day': d, role: 'gridcell', tabindex: d === focusDay ? 0 : -1, 'aria-label': `${WEEKDAYS[weekday(d)]}, ${bsNice(d)}, ${adNice(d)}` }, h('b', {}, big), h('i', {}, small)))
     }
     fill(grid, ...cells)
+    paint()
     if (focus) grid.querySelector(`[data-day="${focusDay}"]`)?.focus()
   }
   draw(false)
-  float(el, anchor, { side: 'below', onClose })
+  if (pair !== undefined) mark()
+  float(el, anchor, { side: 'below', onClose: () => { if (pair !== undefined) { pair.start.wrap.classList.remove('on'); pair.end.wrap.classList.remove('on') } onClose() } })
   return { el, sync: () => { if (field.day !== null) focusDay = field.day; draw(false) } }
 }
 
@@ -1558,6 +1688,7 @@ function openEditor(org, existing, preset = {}) {
   const start = dateField('Starts', e.start, false)
   const end = dateField('Ends', e.end !== undefined && e.end !== e.start ? e.end : null, true)
   start.range = end.range = () => [start.day, end.day ?? start.day]
+  start.pair = end.pair = { start, end }
   const holiday = h('input', { type: 'checkbox', checked: !!e.holiday })
   const repeat = h('select', { class: 'input' }, REPEATS.map(([v, l]) => h('option', { value: v, selected: e.repeat === v }, l)))
   const note = h('textarea', { class: 'input', rows: 3, maxlength: 1000, placeholder: 'Assembly at 10, parents welcome' })
@@ -1683,13 +1814,15 @@ function profileTab(org) {
     section('Your week', 'How weeks are laid out for your people, and which days are always off.',
       h('div', { class: 'f' }, 'Week starts on', startDays),
       h('div', { class: 'f' }, h('span', {}, 'Weekly holidays ', h('span', { class: 'hint' }, 'up to three, shown in red')), offDays)),
-    owner && me.role !== 'org' ? section('Delete', 'The calendar disappears from every phone on the next sync. Its ID is never reused.',
+    owner ? section('Delete', 'The calendar disappears from every phone on the next sync. Its ID is never reused.',
       h('div', {}, h('button', { class: 'btn danger', onclick: async () => {
         if (!(await ask({ title: `Delete ${org.name}?`, body: 'Every follower loses it on their next sync. This cannot be undone.', ok: 'Delete forever', danger: true, typed: org.slug }))) return
         try { await api('DELETE', `/v1/admin/orgs/${org.slug}`) } catch (e) { toast(e.message, { error: true }); return }
         if (cache.orgs) cache.orgs = cache.orgs.filter((o) => o.slug !== org.slug)
         if (me.role === 'user') me.orgs = me.orgs.filter((o) => o.slug !== org.slug)
-        toast('Deleted'); location.hash = '#/'
+        toast('Deleted')
+        // The calendar's admin token died with it.
+        if (me.role === 'org') signOut(); else location.hash = '#/'
       } }, icon('trash', 'sm'), me.role === 'user' ? 'Delete calendar' : 'Delete organisation'))) : null,
     bar)
 }
@@ -1701,7 +1834,9 @@ const VIS = [
   ['code', 'hash', 'Anyone with the code', 'Hidden from the list. People follow with your join code.'],
   ['invite', 'lock', 'Invite only', 'One-time links only. Phones without one stop receiving it.'],
 ]
-const visBadge = (o) => { const v = o.visibility ?? (o.public ? 'public' : 'code'); return h('span', { class: `badge ${v === 'public' ? 'ok' : ''}` }, icon(VIS.find((x) => x[0] === v)[1], 'sm'), v === 'public' ? 'Public' : v === 'code' ? 'Code' : 'Invite only') }
+const visBadge = (o) => {
+  if (o.review === 'pending') return h('span', { class: 'badge warn' }, icon('clock', 'sm'), 'Awaiting approval')
+  const v = o.visibility ?? (o.public ? 'public' : 'code'); return h('span', { class: `badge ${v === 'public' ? 'ok' : ''}` }, icon(VIS.find((x) => x[0] === v)[1], 'sm'), v === 'public' ? 'Public' : v === 'code' ? 'Code' : 'Invite only') }
 /** Owners, the operator, and an organisation's own admin token manage access; editors edit events. */
 const canManage = (org) => me.role === 'super' || (me.role === 'org' && me.level !== 'editor') || org.role === 'owner'
 
@@ -1733,8 +1868,21 @@ async function sharingTab(org) {
   const again = () => { orgView = null; route() }
 
   const vis = visPicker(org.visibility, async (v) => {
-    try { putOrg(await api('PATCH', `/v1/admin/orgs/${org.slug}`, { visibility: v })); toast('Saved'); again() } catch (e) { toast(e.message, { error: true }); again() }
+    let publicReason
+    if (v === 'public' && needsReview()) {
+      publicReason = await askReason()
+      if (publicReason === null) { again(); return }
+    }
+    try {
+      const saved = await api('PATCH', `/v1/admin/orgs/${org.slug}`, { visibility: v, ...(publicReason && { publicReason }) })
+      putOrg(saved); toast(saved.review === 'pending' ? 'Sent for approval' : 'Saved'); again()
+    } catch (e) { toast(e.message, { error: true }); again() }
   }, !manage)
+  const reviewNote = org.review === 'pending'
+    ? h('div', { class: 'note warn small' }, icon('clock', 'sm'), h('div', { class: 'stack-sm' }, h('b', {}, 'Waiting for approval'), h('span', {}, 'The Purnima team reviews public calendars before they are listed. People can follow with your join code meanwhile.'), org.publicReason ? h('span', {}, 'Your reason: ', org.publicReason) : null))
+    : org.review === 'rejected'
+      ? h('div', { class: 'note small' }, icon('x', 'sm'), h('div', { class: 'stack-sm' }, h('b', {}, 'Not approved as public'), org.reviewNote ? h('span', {}, org.reviewNote) : null, h('span', {}, 'It stays followable with your join code. Choose Public again to ask once more.')))
+      : null
 
   const code = h('div', { class: 'bigcode' }, org.joinCode)
   const newCode = h('button', { class: 'btn' }, icon('refresh', 'sm'), 'New code')
@@ -1781,7 +1929,7 @@ async function sharingTab(org) {
   }))
 
   return h('div', {},
-    section('Who can follow', manage ? 'Change it any time. Switching to invite only keeps everyone who already joined with your code.' : 'Only an owner can change this.', vis),
+    section('Who can follow', manage ? 'Change it any time. Switching to invite only keeps everyone who already joined with your code.' : 'Only an owner can change this.', reviewNote, vis),
     org.visibility === 'invite' ? null : section('Join code', 'People open Purnima, go to Settings, Calendars, and type this code.', h('div', { class: 'row wrap', style: { gap: '14px' } }, code, h('div', { class: 'grow' }), copy(org.joinCode), manage ? newCode : null)),
     section('One-time links', org.visibility === 'invite' ? 'The only way in. Each link lets one phone follow.' : 'Each link lets one phone follow, even if you go invite only later.',
       h('div', { class: 'row wrap' }, count, days, h('div', { class: 'grow', style: { 'min-width': '180px' } }, label), make), linkList),

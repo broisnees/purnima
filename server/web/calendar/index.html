@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Purnima calendar</title>
+<meta name="description" content="The Nepali calendar on the web: Bikram Sambat and Gregorian dates, tithi with start and end times in Nepal time, festivals and public holidays. Works offline.">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Purnima">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" href="/calendar/icon-192.png">
+<link rel="manifest" href="/calendar/manifest.webmanifest">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/adwaita-sans-latin-400-normal.woff2" crossorigin>
+__PRELOAD__
+<style>
+  /*__FONTS__*/
+  :root {
+    color-scheme: dark;
+    --bg: #000; --text: #ededed; --muted: #a1a1a1; --faint: #6e6e6e;
+    --line: rgb(255 255 255 / .09); --line-2: rgb(255 255 255 / .15); --card: rgb(255 255 255 / .02);
+    --holiday: #ff6369;
+    font: 16px/1.6 "Adwaita Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { color-scheme: light; --bg: #fff; --text: #111; --muted: #5f5f5f; --faint: #9a9a9a; --line: rgb(0 0 0 / .08); --line-2: rgb(0 0 0 / .14); --card: rgb(0 0 0 / .015); --holiday: #e5484d; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+  body { background: var(--bg); color: var(--text); }
+  a { color: inherit; text-decoration: none; }
+  button, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+  .bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.01em; }
+  .brand img { width: 28px; height: 28px; border-radius: 7px; }
+  .title { display: flex; align-items: baseline; gap: 4px; min-width: 0; margin-left: 12px; }
+  .title select { appearance: none; -webkit-appearance: none; background: none; border: 0; padding: 0 2px; border-radius: 6px; font-size: 24px; line-height: 1.2; font-weight: 650; letter-spacing: -.03em; cursor: pointer; font-variant-numeric: tabular-nums; field-sizing: content; }
+  .title select:hover { background: var(--card); }
+  .title option { background: var(--bg); color: var(--text); font-size: 15px; letter-spacing: 0; font-weight: 400; }
+  .other { color: var(--muted); font-size: 14px; white-space: nowrap; margin-left: 8px; }
+  .spacer { flex: 1; }
+  .tools { display: flex; align-items: center; gap: 8px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 10px; font-weight: 550; font-size: 14px; border: 1px solid var(--line-2); color: var(--text); background: none; transition: background .15s, opacity .15s; white-space: nowrap; cursor: pointer; }
+  .btn:hover { background: var(--card); border-color: var(--faint); }
+  .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .btn.primary:hover { opacity: .88; }
+  .btn.icon { width: 38px; padding: 0; }
+  .btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn[hidden] { display: none; }
+  .seg { display: inline-flex; height: 38px; padding: 3px; gap: 2px; border: 1px solid var(--line-2); border-radius: 10px; }
+  .seg button { border: 0; background: none; border-radius: 7px; padding: 0 11px; font-weight: 550; font-size: 13.5px; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+
+  .body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
+  .month { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .wk { flex: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+  .wk div { padding: 9px 12px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); border-right: 1px solid var(--line); }
+  .wk div:last-child { border-right: 0; color: var(--holiday); }
+  .rows { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(var(--rows, 5), minmax(0, 1fr)); }
+  .row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--line); min-height: 0; }
+  .row:last-child { border-bottom: 0; }
+
+  .c { position: relative; min-width: 0; min-height: 0; overflow: hidden; padding: 40px 10px 6px; border-right: 1px solid var(--line); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .c:last-child { border-right: 0; }
+  .c:hover { background: var(--card); }
+  .c:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--text); border-radius: 0; }
+  .c[aria-selected="true"] { box-shadow: inset 0 0 0 1px var(--text); }
+  .c[aria-selected="true"]:focus-visible { box-shadow: inset 0 0 0 2px var(--text); }
+  .n { position: absolute; top: 6px; left: 6px; min-width: 30px; height: 30px; padding: 0 4px; display: grid; place-items: center; border-radius: 8px; font-size: 21px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+  .o { position: absolute; top: 9px; right: 10px; font-size: 12px; line-height: 1.2; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .o b { font-weight: 600; color: var(--muted); }
+  .t { font-size: 11.5px; line-height: 1.4; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev { list-style: none; margin: 3px 0 0; padding: 0; font-size: 12px; line-height: 1.4; }
+  .ev li { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev li.h { color: var(--holiday); }
+  .red .n { color: var(--holiday); }
+  .today .n { background: var(--text); color: var(--bg); }
+  .today.red .n { background: var(--holiday); color: #fff; }
+  .out { cursor: default; }
+  .out > * { opacity: .3; }
+
+  .panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-left: 1px solid var(--line); padding: 26px 26px 32px; }
+  .kicker { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: 0 0 8px; }
+  .panel h2 { font-size: 32px; line-height: 1.08; letter-spacing: -.035em; margin: 0; font-weight: 650; }
+  .panel h2:focus { outline: 0; }
+  .panel .sub { color: var(--muted); font-size: 15px; margin: 8px 0 0; }
+  .tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 12.5px; font-weight: 550; color: var(--muted); }
+  .tag.h { color: var(--holiday); border-color: color-mix(in srgb, var(--holiday) 45%, transparent); }
+  .panel section { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .panel h3 { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: 0 0 12px; }
+  .tithi { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+  .obs, .spans { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  .obs b { display: block; font-weight: 600; font-size: 15.5px; letter-spacing: -.01em; }
+  .obs .h b { color: var(--holiday); }
+  .obs span, .spans span { display: block; color: var(--muted); font-size: 14px; }
+  .obs p { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; text-wrap: pretty; }
+  .spans b { display: block; font-weight: 600; font-size: 15px; }
+  .spans .now b::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 50%; background: var(--text); transform: translateY(-2px); }
+  .empty { color: var(--faint); font-size: 14.5px; margin: 0; }
+  .note { color: var(--faint); font-size: 12.5px; line-height: 1.55; margin: 28px 0 0; text-wrap: pretty; }
+
+  @media (max-width: 1100px) {
+    .body { grid-template-columns: minmax(0, 1fr) 320px; }
+    .other { display: none; }
+  }
+  @media (max-width: 760px) {
+    .bar { padding: 8px 12px; gap: 8px; row-gap: 8px; }
+    .brand span { display: none; }
+    .title { margin-left: 0; }
+    .title select { font-size: 20px; }
+    .tools { order: 3; width: 100%; justify-content: space-between; }
+    .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 60fr) minmax(0, 40fr); }
+    .wk div { padding: 6px 0; text-align: center; font-size: 10.5px; letter-spacing: .04em; }
+    .c { padding: 33px 4px 4px; }
+    .n { top: 3px; left: 2px; min-width: 25px; height: 25px; font-size: 16px; border-radius: 7px; }
+    .o { top: 5px; right: 4px; font-size: 10px; }
+    .o b { display: none; }
+    .t { font-size: 9.5px; text-overflow: clip; }
+    .ev { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+    .ev li { width: 5px; height: 5px; border-radius: 50%; background: currentColor; font-size: 0; }
+    .panel { border-left: 0; border-top: 1px solid var(--line); padding: 18px 16px 28px; }
+    .panel h2 { font-size: 26px; }
+    .panel section { margin-top: 18px; padding-top: 16px; }
+  }
+  @media (max-width: 380px) {
+    .seg button { padding: 0 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a class="brand" href="/" aria-label="Purnima home"><img src="/icon.svg" alt="" width="28" height="28"><span>Purnima</span></a>
+    <h1 class="vh" id="title"></h1>
+    <div class="title">
+      <select id="month" aria-label="Month"></select>
+      <select id="year" aria-label="Year"></select>
+      <span class="other" id="other"></span>
+    </div>
+    <div class="spacer"></div>
+    <div class="tools">
+      <div style="display:flex;gap:8px">
+        <button class="btn icon" id="prev" type="button" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="btn" id="today" type="button">Today</button>
+        <button class="btn icon" id="next" type="button" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <div class="seg" role="group" aria-label="Calendar" id="cal"><button type="button" data-v="bs">BS</button><button type="button" data-v="ad">AD</button></div>
+        <div class="seg" role="group" aria-label="Language" id="lang"><button type="button" data-v="en" lang="en">EN</button><button type="button" data-v="ne" lang="ne">ने</button></div>
+        <button class="btn" id="install" type="button" hidden>Install</button>
+      </div>
+    </div>
+  </header>
+  <main class="body">
+    <div class="month">
+      <div class="wk" role="presentation" id="wk"></div>
+      <div class="rows" id="rows" role="grid" aria-labelledby="title"></div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </main>
+</div>
+<script type="module" src="__APP__"></script>
+</body>
+</html>
