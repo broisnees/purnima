@@ -240,7 +240,7 @@ function DayCellsPage({ lang }: { lang: Lang }) {
       for (let i = r; i < r + 7; i++) {
         const c = model.cells[i]!
         if (!c.inMonth) continue
-        score += (c.national ? 2 : 0) + (c.org ? 2 : 0) + (c.tithi === 14 || c.tithi === 29 ? 1 : 0) + (c.day === today ? 1 : 0)
+        score += Math.min(2, c.events.length) * 2 + (c.tithi === 14 || c.tithi === 29 ? 1 : 0) + (c.day === today ? 1 : 0)
       }
       if (score > bestScore) { best = r; bestScore = score }
     }

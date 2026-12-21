@@ -8,7 +8,6 @@
 import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { List, ListDataSource, TextInput, View, type ListItem, type ListRenderers, type TextInputRef } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
-import { tithiName } from '../lib/astro'
 import { dateToDay, dayToAd, todayDay } from '../lib/bs'
 import { adLabel, bsLabel, weekdayName } from '../lib/format'
 import { relativeDays, tr, type Lang, type StringKey } from '../lib/i18n'
@@ -17,7 +16,7 @@ import { allNotes } from '../state/notes'
 import { once } from '../lib/once'
 import { timed } from '../lib/perf'
 import { NO_RESULTS, isIndexed, search, searchScope, yearIndex, type Hit } from '../lib/search'
-import { panchang } from '../lib/astro'
+import { patroDate, tithiKey } from '../lib/tithiRepeat'
 import { requestJump } from '../state/jump'
 import { useSettings } from '../state/settings'
 import { orgProfile } from '../state/sync'
@@ -160,8 +159,7 @@ function rows(hits: ReturnType<typeof search>, mine: Mine, kind: Kind, q: string
     for (const h of list) {
       const base = { day: h.day, dark, rel: rel(h.day) }
       if (h.kind === 'tithi') {
-        const paksha = `${tr(h.tithi < 15 ? 'shukla' : 'krishna', lang)} ${tr('paksha', lang)}`
-        out.push({ type: 'result', key: `t:${h.day}`, data: { ...base, icon: 'moon', color: theme.secondary, title: `${tithiName(h.tithi, lang === 'ne')} · ${paksha}`, sub: dateLine(h.day, lang, primary) } })
+        out.push({ type: 'result', key: `t:${h.day}`, data: { ...base, icon: 'moon', color: theme.secondary, title: patroDate(h.day, lang).full, sub: dateLine(h.day, lang, primary) } })
       } else if (h.kind === 'event') {
         const f = h.f
         const org = f.source !== undefined && f.source !== 'core' ? orgProfile(f.source)?.name : undefined
@@ -265,7 +263,7 @@ export function SearchScreen() {
   }
   const moon = () => {
     input.current?.blur()
-    once(() => nav.push('Moon', { tithi: panchang(today).tithi }))
+    once(() => nav.push('Moon', { tithi: tithiKey(today).tithi }))
   }
 
   return (

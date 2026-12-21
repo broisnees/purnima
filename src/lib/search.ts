@@ -7,13 +7,13 @@
  * and two years of bytes), well inside one frame.
  */
 
-import { panchang } from './astro'
+import { patroMonth, tithiKey } from './tithiRepeat'
 import {
   adMonthLength, adToDay, bsInRange, bsMonthLength, bsToDay, dayToAd, dayToBs, weekday,
 } from './bs'
 import { festivalKey, type Festival } from './festivals'
 import { AD_MONTHS, BS_MONTHS } from './i18n'
-import { eventsForYear, remoteVersion, tithiOverride } from './remote'
+import { eventsForYear, remoteVersion } from './remote'
 
 interface YearIndex {
   readonly first: number
@@ -40,10 +40,9 @@ export function yearIndex(y: number): YearIndex {
   const tithis = new Uint8Array(len)
   const months = new Uint8Array(len)
   for (let i = 0; i < len; i++) {
-    const p = panchang(first + i)
-    const tithi = tithiOverride(first + i) ?? p.tithi
-    tithis[i] = tithi
-    months[i] = tithi >= 15 ? p.month.purnimanta : p.month.amanta
+    const key = tithiKey(first + i)
+    tithis[i] = key.tithi
+    months[i] = patroMonth(key)
   }
   const events = eventsForYear(y).map((f) => ({ f, text: eventText(f) }))
   const built = { first, tithis, months, events }
@@ -78,7 +77,10 @@ const EVENT_ALIASES: Readonly<Record<string, string>> = {
   'govardhan-puja': 'gobardhan goru puja mha puja mhapuja nepal sambat new year tihar म्हपूजा',
   'bhai-tika': 'bhaitika bhai teeka bhai dooj kija puja tihar',
   'chhath-parva': 'chhath chhat chath surya puja',
-  'yomari-punhi': 'yomari purnima dhanya purnima',
+  'yomari-punhi': 'yomari purnima yomaripunhi यःमरि पुन्हि',
+  'dhanya-poornima': 'dhanya purnima धान्यपूर्णिमा',
+  'udhauli-parva': 'udhauli parba sakela',
+  'jyapu-diwas': 'jyapu divas',
   'basanta-panchami': 'vasant panchami vasanta saraswati puja shree panchami shri panchami बसन्त',
   'maha-shivaratri': 'shivratri shiva ratri mahashivratri',
   'holi-hills': 'fagu purnima phagu purnima',
@@ -100,7 +102,7 @@ const EVENT_ALIASES: Readonly<Record<string, string>> = {
 }
 
 function eventText(f: Festival): string {
-  const alias = f.source === undefined ? EVENT_ALIASES[festivalKey(f.en)] : undefined
+  const alias = f.source === undefined || f.source === 'core' ? EVENT_ALIASES[festivalKey(f.en)] : undefined
   return (alias === undefined ? `${f.en}\n${f.ne}` : `${f.en}\n${f.ne}\n${alias}`).toLowerCase()
 }
 

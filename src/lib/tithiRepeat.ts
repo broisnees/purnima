@@ -121,6 +121,16 @@ export function patroMonth(target: LunarTarget): number {
   return target.tithi >= 15 ? (target.month % 12) + 1 : target.month
 }
 
+// The full printed date keeps the paksha even for Purnima and Aunsi.
+export function patroDate(day: number, lang: Lang) {
+  const key = tithiKey(day)
+  const name = LUNAR_MONTHS[lang][patroMonth(key) - 1]!
+  const lunar = key.adhik ? tr('adhikMonth', lang, name) : name
+  const paksha = tr(key.tithi < 15 ? 'shukla' : 'krishna', lang)
+  const full = `${lunar} ${paksha} ${tithiName(key.tithi, lang === 'ne')}`
+  return { lunar, paksha, full, tithi: key.tithi }
+}
+
 /** The stored amanta month for a month picked by its patro name. */
 export function amantaFromPatro(month: number, tithi: number): number {
   return tithi >= 15 ? ((month + 10) % 12) + 1 : month

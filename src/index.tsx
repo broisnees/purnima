@@ -1,4 +1,6 @@
 import { registerApp } from 'nitro-ui-renderer'
+import { setFestivalStore } from './lib/festivals'
+import { cacheStore } from './state/storage'
 import { App } from './App'
 import { tr } from './lib/i18n'
 import { onForeground, setAlarmLabels, startAlarmSync } from './state/reminders'
@@ -9,6 +11,7 @@ import { applyTheme, applyTypography, getSettings } from './state/settings'
 import { startWeather } from './state/weather'
 import { applyPalette } from './ui/theme'
 
+setFestivalStore(cacheStore)
 const settings = getSettings()
 if (settings.theme !== 'system') applyTheme(settings.theme)
 if (settings.palette !== 'classic') applyPalette(settings.palette)

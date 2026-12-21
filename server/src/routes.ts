@@ -1,3 +1,4 @@
+import { CORE_EDITION } from '../../shared/api'
 import type { JoinResponse, DirectoryResponse, SyncResponse } from '../../shared/api'
 import { API_VERSION, EVENT_ICONS } from '../../shared/api'
 import { applyBsYears } from '../../src/lib/bs'
@@ -303,12 +304,12 @@ export function createHandler(opts: HandlerOptions): App {
         const keys = parseKeys(c.req.headers.get('x-thithi-keys'))
         const locked = new Set(cursors.filter(([s]) => s !== 'core' && store.visibility(s) === 'invite' && !(keys.has(s) && accounts.followKeyValid(s, keys.get(s)!))).map(([s]) => s))
         // Cheap: one indexed lookup per source. The event tables are read only on a miss.
-        const tag = `W/"${sha256(`${API_VERSION}|${cursors.map(([s, n]) => `${s}:${n}:${locked.has(s) ? 'L' : store.sourceRev(s)}`).join(',')}`).slice(0, 16)}"`
+        const tag = `W/"${sha256(`${API_VERSION}|${CORE_EDITION}|${cursors.map(([s, n]) => `${s}:${n}:${locked.has(s) ? 'L' : store.sourceRev(s)}`).join(',')}`).slice(0, 16)}"`
         const inm = c.req.headers.get('if-none-match')
         if (inm !== null && inm.split(',').some((t) => t.trim() === tag || t.trim() === '*')) {
           return new Response(null, { status: 304, headers: { ...CORS, ETag: tag, Vary: 'Accept-Encoding' } })
         }
-        const body: SyncResponse = { sources: cursors.map(([s, n]) => (locked.has(s) ? { source: s, rev: 0, full: true, gone: true, locked: true, events: [], deleted: [] } : store.delta(s, n))), now: Date.now() }
+        const body: SyncResponse = { coreEdition: CORE_EDITION, sources: cursors.map(([s, n]) => (locked.has(s) ? { source: s, rev: 0, full: true, gone: true, locked: true, events: [], deleted: [] } : store.delta(s, n))), now: Date.now() }
         return gzipped(JSON.stringify(body), c.req, { ETag: tag, 'Cache-Control': 'no-cache' }, opts.gzip)
       },
     ],

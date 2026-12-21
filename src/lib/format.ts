@@ -3,8 +3,10 @@ import { dateToDay, dayToAd, dayToBs } from './bs'
 
 export function formatTime(ms: number, lang: Lang): string {
   const d = new Date(ms)
-  const h = d.getHours()
-  const m = d.getMinutes()
+  return formatClock(d.getHours(), d.getMinutes(), lang)
+}
+
+export function formatClock(h: number, m: number, lang: Lang): string {
   if (lang === 'ne') {
     const part = h < 4 ? 'राति' : h < 12 ? 'बिहान' : h < 16 ? 'दिउँसो' : h < 19 ? 'बेलुका' : 'राति'
     return `${part} ${digits(((h + 11) % 12) + 1, lang)}:${digits(String(m).padStart(2, '0'), lang)}`

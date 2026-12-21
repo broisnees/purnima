@@ -109,8 +109,13 @@ export interface SourceDelta {
   readonly tithis?: readonly TithiRow[]
 }
 
+// Raise when a new offline calendar baseline ships. A matching feed is
+// authoritative, including removals of events and corrected tithis.
+export const CORE_EDITION = 1
+
 /** `GET /v1/sync?c=source:cursor,…` (at most 20 sources). */
 export interface SyncResponse {
+  readonly coreEdition?: number
   readonly sources: readonly SourceDelta[]
   /** Server time, epoch ms. */
   readonly now: number

@@ -5,7 +5,7 @@
  */
 
 import { View, type ListRenderers } from 'nitro-ui-renderer'
-import { tithiName } from '../lib/astro'
+import { patroDate } from '../lib/tithiRepeat'
 import { dayToAd, dayToBs, todayDay, weekday } from '../lib/bs'
 import { festivalIcon } from '../lib/festivalIcons'
 import { adLabel, bsLabel } from '../lib/format'
@@ -54,7 +54,7 @@ export function monthHighlights(model: MonthModel, lang: Lang, t: Theme): Glance
     const full = c.tithi === 14
     const icon: IconName = full ? 'moon-fill' : c.tithi === 29 ? 'moon' : 'moon-stars'
     out.push({
-      key: `m:${c.day}`, day: c.day, kind: 'moon', title: tithiName(c.tithi, lang === 'ne'), icon,
+      key: `m:${c.day}`, day: c.day, kind: 'moon', title: patroDate(c.day, lang).full, icon,
       fg: t.primaryText, bg: t.primarySoft,
     })
   }
