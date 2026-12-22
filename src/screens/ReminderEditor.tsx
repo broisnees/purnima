@@ -296,7 +296,7 @@ export function ReminderEditor({ route }: { route: { params: RootRoutes['Reminde
                 <T weight="semibold" color={t.foreground}>{tr('ringAsAlarm', lang)}</T>
                 <T size="footnote" color={t.secondary}>{tr('ringAsAlarmHint', lang)}</T>
               </View>
-              <Toggle value={alarm} onChange={setAlarm} />
+              <Toggle value={alarm} />
             </Pressable>
           </Section>
 
