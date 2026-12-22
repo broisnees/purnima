@@ -4,7 +4,6 @@ import { TypeContext } from './ui/T'
 import { IconSetContext, preloadIcons } from './ui/Icon'
 import { NavigationContainer, createStackNavigator } from 'nitro-ui-navigation'
 import { Home } from './screens/Home'
-import { NoteEditor } from './screens/NoteEditor'
 import { ReminderEditor } from './screens/ReminderEditor'
 import type { RootRoutes } from './screens/routes'
 import { SettingsPageScreen, SettingsScreen } from './screens/Settings'
@@ -32,7 +31,6 @@ export function App() {
     <NavigationContainer>
       <Stack.Navigator initialRouteName="Home" screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Home" component={Home} />
-        <Stack.Screen name="Note" component={NoteEditor} />
         <Stack.Screen name="Reminder" component={ReminderEditor} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Routine" component={RoutineEditor} />

@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <!-- INTERNET is only for downloading followed calendars; notes, reminders and routines never leave the phone. Release builds speak HTTPS only (debug allows cleartext for a local server). -->
+  <!-- INTERNET is only for downloading followed calendars; reminders and routines never leave the phone. Release builds speak HTTPS only (debug allows cleartext for a local server). -->
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- Coarse only, asked when I turn on local weather; rounded coordinates go to Open-Meteo, nothing else. -->

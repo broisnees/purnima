@@ -2,7 +2,6 @@ import { MMKV } from 'nitro-mmkv'
 
 /** One MMKV store per collection. Reads are synchronous, so the first frame already has the data. */
 export const settingsStore = new MMKV({ id: 'settings' })
-export const notesStore = new MMKV({ id: 'notes' })
 export const remindersStore = new MMKV({ id: 'reminders' })
 
 let derivedCache: MMKV | null = null

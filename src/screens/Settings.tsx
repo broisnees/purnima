@@ -8,7 +8,6 @@ import { todayDay } from '../lib/bs'
 import { WEEKDAYS, WEEKDAYS_SHORT, digits, plural, tr, type Lang, type StringKey } from '../lib/i18n'
 import { monthModel, monthOf } from '../lib/month'
 import { agenda } from '../state/agenda'
-import { allNotes } from '../state/notes'
 import {
   allReminders, requestBatteryExemption, requestNotifications, sendTestReminder, useAlarmHealth,
 } from '../state/reminders'
@@ -578,8 +577,6 @@ function StoragePage({ lang }: { lang: Lang }) {
   return (
     <>
     <Section title={tr('onThisPhone', lang)} footer={tr('privacyNote', lang)}>
-      <Row icon="notes" label={tr('notes', lang)} trailing={count(allNotes().length)} />
-      <Separator inset={66} />
       <Row icon="bell" label={tr('reminders', lang)} trailing={count(allReminders().length)} />
       <Separator inset={66} />
       <Row icon="calendar-time" label={tr('routine', lang)} trailing={count(allRoutines().length)} />

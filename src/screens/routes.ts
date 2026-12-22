@@ -2,7 +2,6 @@ import type { StackNavigationProp } from 'nitro-ui-navigation'
 
 export type RootRoutes = {
   Home: undefined
-  Note: { id: string }
   Reminder: { id?: string; day?: number; text?: string; tithi?: boolean }
   Settings: undefined
   Routine: { id?: string; day?: number }
