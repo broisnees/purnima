@@ -444,7 +444,6 @@ const STRINGS = {
   moonUpcoming: { en: 'Upcoming', ne: 'आगामी' },
   moonEarlier: { en: 'Earlier', ne: 'अघिल्ला' },
   moonNext: { en: 'Next', ne: 'अर्को' },
-  moonLit: { en: 'lit', ne: 'उज्यालो' },
   moonDays: { en: 'Falls on', ne: 'यो तिथि पर्ने दिन' },
   purnima: { en: 'Purnima', ne: 'पूर्णिमा' },
   aunsi: { en: 'Aunsi', ne: 'औंसी' },

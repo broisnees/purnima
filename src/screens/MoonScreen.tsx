@@ -13,7 +13,6 @@ import { tithiName } from '../lib/astro'
 import { dayToAd, dayToBs, todayDay } from '../lib/bs'
 import { adLabel, bsLabel, weekdayName } from '../lib/format'
 import { AD_MONTHS, BS_MONTHS, digits, relativeDays, tr, type Lang } from '../lib/i18n'
-import { tithiIllumination } from '../lib/lunar'
 import { daysOnTithi, searchScope } from '../lib/search'
 import { requestJump } from '../state/jump'
 import { useSettings } from '../state/settings'
@@ -51,9 +50,9 @@ function PhaseCell({ n, on, lang, dark }: Phases['phase']) {
   const t = dark ? DARK : LIGHT
   return (
     <Pressable onPress={() => pickPhase(n)} pressScale={0.9}
-      layout={{ width: 54, marginHorizontal: 2, paddingVertical: 8, alignItems: 'center', gap: 5 }}
+      layout={{ width: 60, marginHorizontal: 2, paddingVertical: 8, alignItems: 'center', gap: 5 }}
       style={{ background: on ? t.selected : undefined, cornerRadius: 14 }}>
-      <Image image={MOON_PHASES[n]!} resizeMode="contain" layout={{ width: 34, height: 34 }} />
+      <Image image={MOON_PHASES[n]!} resizeMode="contain" layout={{ width: 40, height: 40 }} />
       <T size="caption" weight={on ? 'bold' : 'medium'} color={on ? t.foreground : n < 15 ? t.secondary : t.muted}>{digits((n % 15) + 1, lang)}</T>
     </Pressable>
   )
@@ -87,7 +86,6 @@ export function MoonScreen() {
       return { key: q.key, info: q.info, tithi: best?.n ?? q.tithis[0]!, date: day === undefined ? '' : `${weekdayName(day, lang).slice(0, lang === 'ne' ? 10 : 3)} · ${short}`, when: day === undefined ? '' : relativeDays(day - today, lang), soon: day !== undefined && day - today <= 1 }
     })
   }, [today, primary, lang])
-  const lit = Math.round(tithiIllumination(tithi) * 100)
   const paksha = `${tr(tithi < 15 ? 'shukla' : 'krishna', lang)} ${tr('paksha', lang)}`
   const main = (d: number) => `${weekdayName(d, lang)}, ${primary === 'bs' ? bsLabel(d, lang, true) : adLabel(d, lang, true)}`
   const other = (d: number) => (primary === 'bs' ? adLabel(d, lang, true) : bsLabel(d, lang, true))
@@ -109,8 +107,8 @@ export function MoonScreen() {
       <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         <ScrollViewContent layout={{ paddingBottom: 40, gap: 18 }}>
           <View layout={{ alignItems: 'center', paddingTop: 8 }}>
-            <View layout={{ width: 240, height: 240, alignItems: 'center', justifyContent: 'center' }}>
-              <MoonGlobe tithi={tithi} onSpinStart={() => haptic('light')} layout={{ width: 240, height: 240 }} />
+            <View layout={{ width: 300, height: 300, alignItems: 'center', justifyContent: 'center' }}>
+              <MoonGlobe tithi={tithi} onSpinStart={() => haptic('light')} layout={{ width: 300, height: 300 }} />
             </View>
             <T size="caption" color={t.muted} textAlign="center" numberOfLines={1} layout={{ marginTop: 8 }}>{tr('moonSearch', lang)}</T>
           </View>
@@ -119,13 +117,13 @@ export function MoonScreen() {
             <IconButton icon="chevron-left" size={48} color={t.iconMuted} onPress={() => step(-1)} />
             <View layout={{ flex: 1, alignItems: 'center', gap: 2 }}>
               <T size={30} weight="bold" numberOfLines={1} textAlign="center" layout={{ alignSelf: 'stretch' }}>{tithiName(tithi, lang === 'ne')}</T>
-              <T size="sm" color={t.secondary} numberOfLines={1} textAlign="center" layout={{ alignSelf: 'stretch' }}>{`${paksha} · ${digits(lit, lang)}% ${tr('moonLit', lang)}`}</T>
+              <T size="sm" color={t.secondary} numberOfLines={1} textAlign="center" layout={{ alignSelf: 'stretch' }}>{paksha}</T>
             </View>
             <IconButton icon="chevron-right" size={48} color={t.iconMuted} onPress={() => step(1)} />
           </View>
 
           <List dataSource={phases} renderers={phaseRenderers} horizontal anchorItem={{ type: 'phase', key: String(tithi), alignment: 0.5 }}
-            estimatedItemSize={58} contentPadding={{ left: 12, right: 12 }} showsHorizontalScrollIndicator={false} layout={{ height: 76 }} />
+            estimatedItemSize={64} contentPadding={{ left: 12, right: 12 }} showsHorizontalScrollIndicator={false} layout={{ flex: 0, height: 86 }} />
 
           <View layout={{ flexDirection: 'row', justifyContent: 'center', gap: 8, paddingHorizontal: 16 }}>
             <Chip compact icon="sparkles" label={tr('moonQuick', lang)} onPress={openQuick} />
@@ -139,7 +137,7 @@ export function MoonScreen() {
                 <T size="headline" weight="bold">{main(next.day)}</T>
                 <T size="sm" color={t.secondary}>{other(next.day)}</T>
               </View>
-              <Icon name="chevron-right" size={18} color={t.primaryText} />
+              <Icon name="chevron-right" size={22} color={t.primaryText} />
             </Pressable>
           )}
 
@@ -149,7 +147,7 @@ export function MoonScreen() {
               <View layout={{ marginHorizontal: 16 }} style={{ background: t.groupedCard, cornerRadius: 16 }}>
                 {list.map((h, i) => (
                   <View key={h.day}>
-                    {i > 0 && <Separator inset={76} />}
+                    {i > 0 && <Separator inset={82} />}
                     <DateRow day={h.day} today={today} lang={lang} primary={primary} onPress={() => jump(h.day)} />
                   </View>
                 ))}
@@ -206,7 +204,7 @@ function DateRow({ day, today, lang, primary, onPress }: { day: number; today: n
   const past = day < today
   return (
     <Pressable onPress={onPress} pressScale={0.98} layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
-      <View layout={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }} style={{ background: isToday ? t.primary : t.card, cornerRadius: 14 }}>
+      <View layout={{ width: 58, minHeight: 58, paddingVertical: 3, alignItems: 'center', justifyContent: 'center' }} style={{ background: isToday ? t.primary : t.card, cornerRadius: 14 }}>
         <T size="caption" weight="semibold" numberOfLines={1} color={isToday ? t.onPrimary : t.secondary}>{month.slice(0, lang === 'ne' ? 6 : 3)}</T>
         <T size={20} weight="bold" numberOfLines={1} color={isToday ? t.onPrimary : past ? t.secondary : t.foreground}>{num}</T>
       </View>
