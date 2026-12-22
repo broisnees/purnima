@@ -1,3 +1,4 @@
+internal import MetalKit
 internal import QuartzCore
 internal import SceneKit
 internal import UIKit
@@ -6,9 +7,17 @@ internal import UIKit
 ///
 /// SceneKit renders only when the scene changes. While the globe moves, a display link steps the physics and
 /// `isPlaying` keeps frames coming; once still, both stop and the view costs nothing.
+///
+/// `ambient` is the screensaver: the globe also sways by itself at 30 frames a second while it is on screen.
 final class MoonGlobeSceneView: SCNView, UIGestureRecognizerDelegate {
   var onSpinStart: (() -> Void)?
   var onTap: (() -> Void)?
+
+  var ambient = false {
+    didSet { if ambient && window != nil { startFrames() } }
+  }
+  private var swaySeconds = 0.0
+  private var untouchedSeconds = 0.0
 
   private let globe = SCNNode()
   private let material = SCNMaterial()
@@ -42,6 +51,12 @@ final class MoonGlobeSceneView: SCNView, UIGestureRecognizerDelegate {
   private static let friction = 2.0
   private static let minVelocity = 0.02
   private static let maxPitch = 60.0 * Double.pi / 180
+
+  // About twice the real libration (8 and 7 degrees), enough to see the globe is round.
+  private static let swayYaw = 16.0 * Double.pi / 180
+  private static let swayPitch = 6.0 * Double.pi / 180
+  /// Seconds without a touch before the screensaver's moon turns its near side back.
+  private static let homeAfter = 5.0
 
   static func elongation(for tithi: Double) -> Double { (tithi + 1) * 12 }
 
@@ -84,9 +99,10 @@ final class MoonGlobeSceneView: SCNView, UIGestureRecognizerDelegate {
     material.diffuse.wrapT = .clamp
     // SceneKit samples the sRGB map into linear light and writes to an sRGB drawable, so the maths here is linear.
     material.shaderModifiers = [.fragment: MoonGlobeSceneView.fragmentModifier]
+    material.setValue(NSNumber(value: 0), forKey: "moonDetail")
     applyLight()
 
-    let geometry = MoonGlobeSceneView.makeSphere(segments: 64, rings: 48)
+    let geometry = MoonGlobeSceneView.makeSphere(segments: 128, rings: 96)
     geometry.materials = [material]
     globe.geometry = geometry
     scene.rootNode.addChildNode(globe)
@@ -104,22 +120,99 @@ final class MoonGlobeSceneView: SCNView, UIGestureRecognizerDelegate {
     pointOfView = cameraNode
 
     self.scene = scene
+    loadDetail()
+  }
+
+  /// The LROC mosaic's brightness and the LOLA altimeter's slopes, the same 4K maps Android draws. They
+  /// load off the main thread; until then, or if any of them fails, the globe keeps the small map.
+  private func loadDetail() {
+    if let maps = MoonGlobeSceneView.sharedMaps { return show(maps) }
+    guard let device else { return }
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      let loader = MTKTextureLoader(device: device)
+      func texture(_ name: String, sRGB: Bool) -> (any MTLTexture)? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "jpg") else { return nil }
+        // Slopes are numbers, not colours, so they must not go through the sRGB curve.
+        return try? loader.newTexture(URL: url, options: [
+          .SRGB: NSNumber(value: sRGB),
+          .generateMipmaps: NSNumber(value: true),
+          .textureStorageMode: NSNumber(value: MTLStorageMode.private.rawValue),
+        ])
+      }
+      guard let hd = texture("moon-hd", sRGB: true), let east = texture("moon-slope-x", sRGB: false),
+        let north = texture("moon-slope-y", sRGB: false)
+      else { return }
+      DispatchQueue.main.async {
+        guard let self else { return }
+        let maps = DetailMaps(hd: hd, east: east, north: north)
+        MoonGlobeSceneView.sharedMaps = maps
+        self.show(maps)
+      }
+    }
+  }
+
+  /// One set of maps for every globe on screen; it goes away with the last of them.
+  private final class DetailMaps {
+    let hd: any MTLTexture
+    let east: any MTLTexture
+    let north: any MTLTexture
+
+    init(hd: any MTLTexture, east: any MTLTexture, north: any MTLTexture) {
+      self.hd = hd
+      self.east = east
+      self.north = north
+    }
+  }
+
+  private static weak var sharedMaps: DetailMaps?
+  private var maps: DetailMaps?
+
+  private func show(_ maps: DetailMaps) {
+    self.maps = maps
+    material.diffuse.contents = maps.hd
+    for (key, map) in [("moonSlopeX", maps.east), ("moonSlopeY", maps.north)] {
+      let property = SCNMaterialProperty(contents: map)
+      property.mipFilter = .linear
+      property.wrapS = .repeat
+      property.wrapT = .clamp
+      property.maxAnisotropy = 4
+      material.setValue(property, forKey: key)
+    }
+    material.setValue(NSNumber(value: 1), forKey: "moonDetail")
+    setNeedsDisplay()
   }
 
   private static let fragmentModifier = """
     #pragma arguments
     float3 moonLight;
+    float3 moonAxis;
     float moonEarthshine;
+    float moonDetail;
+    texture2d<float> moonSlopeX;
+    texture2d<float> moonSlopeY;
     #pragma body
-    float3 n = normalize(_surface.normal);
+    constexpr sampler slopeSampler(filter::linear, mip_filter::linear, s_address::repeat, t_address::clamp_to_edge, max_anisotropy(4));
+    float3 sphere = normalize(_surface.normal);
+    float3 n = sphere;
     float3 map = _surface.diffuse.rgb;
     float luminance = dot(map, float3(0.2126, 0.7152, 0.0722));
     float3 albedo = mix(float3(luminance), map, 0.15);
+    if (moonDetail > 0.5) {
+      // The same relief as Android: slopes stored as 0.5 + slope * 0.8, drawn 1.5 times their true height.
+      float2 uv = _surface.diffuseTexcoord;
+      float2 slope = float2(moonSlopeX.sample(slopeSampler, uv).r, moonSlopeY.sample(slopeSampler, uv).r) - 0.5;
+      slope *= 1.5 / 0.8;
+      float3 east = cross(moonAxis, sphere);
+      east /= max(length(east), 0.02);
+      n = normalize(sphere - slope.x * east - slope.y * cross(sphere, east));
+    }
     float mu0 = dot(n, moonLight);
-    float mu = max(n.z, 1e-3);
+    float mu = max(n.z, 0.05);
     float lit = mu0 > 0.0 ? 0.75 * 2.0 * mu0 / (mu0 + mu) + 0.25 * mu0 : 0.0;
-    float night = 1.0 - smoothstep(0.0, 0.1, mu0);
-    float3 earth = float3(0.86, 0.92, 1.0) * moonEarthshine * night * (1.0 + 0.6 * pow(1.0 - mu, 3.0));
+    float sun = dot(sphere, moonLight);
+    lit *= smoothstep(-0.05, 0.04, sun);
+    float night = 1.0 - smoothstep(0.0, 0.1, sun);
+    float3 earth = float3(0.86, 0.92, 1.0) * moonEarthshine * night * (1.0 + 0.6 * pow(1.0 - max(sphere.z, 0.0), 3.0));
     _output.color = float4(albedo * (1.9 * lit) + albedo * earth, 1.0);
     """
 
@@ -164,22 +257,33 @@ final class MoonGlobeSceneView: SCNView, UIGestureRecognizerDelegate {
   private func applyLight() {
     let e = elongation * Double.pi / 180
     // The sun is fixed to the moon, not the screen: turning the globe turns its lit side with it.
-    let l = globe.simdOrientation.act(SIMD3<Float>(Float(sin(e)), 0, Float(-cos(e))))
+    // The sway is left out, as libration leaves the phase alone.
+    let l = MoonGlobeSceneView.turn(yaw, pitch).act(SIMD3<Float>(Float(sin(e)), 0, Float(-cos(e))))
     material.setValue(NSValue(scnVector3: SCNVector3(l.x, l.y, l.z)), forKey: "moonLight")
+    let axis = globe.simdOrientation.act(SIMD3<Float>(0, 1, 0))
+    material.setValue(NSValue(scnVector3: SCNVector3(axis.x, axis.y, axis.z)), forKey: "moonAxis")
     // Earthshine follows Earth's phase seen from the moon: brightest at new moon, gone at full.
     material.setValue(NSNumber(value: 0.16 * (1 + cos(e)) / 2), forKey: "moonEarthshine")
   }
 
   private func applyRotation() {
     // Rx(pitch) * Ry(yaw): positive yaw moves the near side right, positive pitch moves it down.
-    let qYaw = simd_quatf(angle: Float(yaw), axis: SIMD3<Float>(0, 1, 0))
-    let qPitch = simd_quatf(angle: Float(pitch), axis: SIMD3<Float>(1, 0, 0))
-    globe.simdOrientation = qPitch * qYaw
+    let swayYaw = ambient ? MoonGlobeSceneView.swayYaw * sin(swaySeconds * 2 * Double.pi / 70) : 0
+    let swayPitch = ambient ? MoonGlobeSceneView.swayPitch * sin(swaySeconds * 2 * Double.pi / 97) : 0
+    globe.simdOrientation = MoonGlobeSceneView.turn(yaw + swayYaw, pitch + swayPitch)
     applyLight()
   }
 
+  private static func turn(_ yaw: Double, _ pitch: Double) -> simd_quatf {
+    simd_quatf(angle: Float(pitch), axis: SIMD3<Float>(1, 0, 0)) * simd_quatf(angle: Float(yaw), axis: SIMD3<Float>(0, 1, 0))
+  }
+
   func setTithi(_ tithi: Double) {
-    let target = MoonGlobeSceneView.elongation(for: tithi)
+    setElongation(MoonGlobeSceneView.elongation(for: tithi))
+  }
+
+  /// The sun's angle in degrees: 0 new, 180 full.
+  func setElongation(_ target: Double) {
     // Turn the light the short way round, so 29 to 0 is a small step and not a full lap.
     var delta = (target - elongation).truncatingRemainder(dividingBy: 360)
     if delta > 180 { delta -= 360 }
@@ -262,6 +366,10 @@ final class MoonGlobeSceneView: SCNView, UIGestureRecognizerDelegate {
   }
 
   @objc private func handleDoubleTap(_ tap: UITapGestureRecognizer) {
+    startReset()
+  }
+
+  private func startReset() {
     yawVelocity = 0
     pitchVelocity = 0
     resetFromYaw = yaw
@@ -284,7 +392,8 @@ final class MoonGlobeSceneView: SCNView, UIGestureRecognizerDelegate {
     isPlaying = true
     guard displayLink == nil else { return }
     let link = CADisplayLink(target: WeakTarget(self), selector: #selector(WeakTarget.tick(_:)))
-    link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+    link.preferredFrameRateRange =
+      ambient ? CAFrameRateRange(minimum: 30, maximum: 60, preferred: 30) : CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
     link.add(to: .main, forMode: .common)
     lastTimestamp = 0
     displayLink = link
@@ -298,7 +407,7 @@ final class MoonGlobeSceneView: SCNView, UIGestureRecognizerDelegate {
 
   override func willMove(toWindow newWindow: UIWindow?) {
     super.willMove(toWindow: newWindow)
-    if newWindow == nil { stopFrames() }
+    if newWindow == nil { stopFrames() } else if ambient { startFrames() }
   }
 
   fileprivate func step(_ link: CADisplayLink) {
@@ -346,6 +455,14 @@ final class MoonGlobeSceneView: SCNView, UIGestureRecognizerDelegate {
       if abs(pitchVelocity) < MoonGlobeSceneView.minVelocity { pitchVelocity = 0 }
       moving = moving || yawVelocity != 0 || pitchVelocity != 0
       applyRotation()
+    }
+
+    if ambient {
+      swaySeconds += dt
+      untouchedSeconds = moving ? 0 : untouchedSeconds + dt
+      if untouchedSeconds > MoonGlobeSceneView.homeAfter && !resetting && (yaw != 0 || pitch != 0) { startReset() }
+      applyRotation()
+      return
     }
 
     // Keep one more frame after the motion ends so SceneKit draws the final state, then go idle.
