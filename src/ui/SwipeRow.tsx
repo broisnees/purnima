@@ -4,7 +4,7 @@ import {
 } from 'nitro-ui-renderer'
 import { haptic } from './feedback'
 import { Icon, type IconName } from './Icon'
-import { SPRING, rubberBand } from './motion'
+import { SPRING, rubberBand, heading } from './motion'
 
 export interface SwipeAction {
   readonly icon: IconName
@@ -61,7 +61,7 @@ export function SwipeRow({
     const p = new PanGestureRecognizer()
     let armed = false
     p.gestureRecognizerShouldBegin = (r, v) => {
-      const { x, y } = r.translation(v)
+      const { x, y } = heading(r, v)
       return Math.abs(x) > Math.abs(y) * 1.4
     }
     p.onPan = (r, v) => {

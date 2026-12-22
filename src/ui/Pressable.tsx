@@ -50,7 +50,7 @@ export function Pressable(
     const fire = (v: Parameters<NonNullable<TapGestureRecognizer['onTap']>>[1]) => {
       const h = handlers.current
       const now = Date.now()
-      if (!h.enabled || now - lastFire < 350) return
+      if (!h.enabled || now - lastFire < 200) return
       lastFire = now
       if (h.haptic) haptic(h.haptic)
       if (h.keepKeyboard !== true) void Keyboard.dismiss({ animated: true })
@@ -60,6 +60,8 @@ export function Pressable(
         v.animateSpring(SPRING.snappy[0], SPRING.snappy[1], () => v.setScale(1, 1, 1)).startAnimation()
       }
       h.onPress()
+      // The other recognizer's turn comes after this handler; a slow one must not let it through as a second tap.
+      lastFire = Date.now()
     }
     const tap = new TapGestureRecognizer()
     tap.isEnabled = enabled

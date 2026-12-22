@@ -1,13 +1,15 @@
-import { useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
-  GestureRecognizerState, Keyboard, PanGestureRecognizer, TapGestureRecognizer, View, useRootContext, useSafeAreaInsets,
+  GestureRecognizerState, Keyboard, PanGestureRecognizer, TapGestureRecognizer, View, useRootContext, useSafeAreaInsets, type ViewRef,
 } from 'nitro-ui-renderer'
 import { Icon, type IconName } from './Icon'
 import type { HapticKind } from 'app-haptics'
 import { haptic as feel } from './feedback'
+import { SPRING } from './motion'
 import { Pressable } from './Pressable'
 import { T } from './T'
 import { RADIUS, ROW, useTheme } from './theme'
+import { InTabs, RAIL, useWindow } from './window'
 
 /**
  * T3 mobile page: a header on the chrome color, then the content on a sheet with rounded top
@@ -16,8 +18,10 @@ import { RADIUS, ROW, useTheme } from './theme'
 export function Page({ header, children }: { header: ReactNode; children: ReactNode }) {
   const t = useTheme()
   const insets = useSafeAreaInsets()
+  const inTabs = useContext(InTabs)
   return (
-    <View layout={{ flex: 1 }} style={{ background: t.chrome }}>
+    // Turned sideways, the notch and Android's button bar are at the sides.
+    <View layout={{ flex: 1, paddingLeft: inTabs ? 0 : insets.left, paddingRight: insets.right }} style={{ background: t.chrome }}>
       <View layout={{ paddingTop: insets.top }}>{header}</View>
       <View
         layout={{ flex: 1, overflow: 'hidden' }}
@@ -27,6 +31,31 @@ export function Page({ header, children }: { header: ReactNode; children: ReactN
       </View>
     </View>
   )
+}
+
+/**
+ * A sideways page: one thing whole on the left, as tall as the screen, and the header over what goes with it on
+ * the right.
+ */
+export function SplitPage({ left, leftWidth, header, children }: { left: ReactNode; leftWidth: number; header: ReactNode; children: ReactNode }) {
+  const t = useTheme()
+  const insets = useSafeAreaInsets()
+  return (
+    <View layout={{ flex: 1, flexDirection: 'row', paddingTop: insets.top, paddingRight: insets.right }} style={{ background: t.screen }}>
+      <View layout={{ width: leftWidth, overflow: 'hidden' }}>{left}</View>
+      <View layout={{ width: 1 }} style={{ background: t.separator }} />
+      <View layout={{ flex: 1, overflow: 'hidden' }}>
+        {header}
+        <View layout={{ flex: 1 }}>{children}</View>
+      </View>
+    </View>
+  )
+}
+
+/** The left column of a list page turned sideways: its header and tools, with the list beside it. */
+export function useToolsWidth(): number {
+  const { w } = useWindow()
+  return Math.round(Math.min(380, (w - RAIL) * 0.38))
 }
 
 export function Header({
@@ -76,10 +105,11 @@ export function Header({
 }
 
 export function IconButton({
-  icon, onPress, color, size = 48, iconSize = 26, background, haptic, keepKeyboard,
+  icon, onPress, onLongPress, color, size = 48, iconSize = 26, background, haptic, keepKeyboard,
 }: {
   icon: IconName
   onPress: () => void
+  onLongPress?: () => void
   haptic?: HapticKind | false
   keepKeyboard?: boolean
   color?: string
@@ -95,6 +125,7 @@ export function IconButton({
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
       haptic={haptic ?? 'light'}
       keepKeyboard={keepKeyboard}
       pressScale={0.86}
@@ -167,7 +198,36 @@ export function Row({
 
 /** A setting that is on or off. The whole row flips it, so a tap beside the small switch still counts. */
 export function SwitchRow({ value, onChange, ...row }: { label: string; description?: string; icon?: IconName; value: boolean; onChange: (v: boolean) => void }) {
-  return <Row {...row} trailing={<Toggle value={value} onChange={onChange} />} onPress={() => { feel('selection'); onChange(!value) }} />
+  // The switch answers the finger at once. The setting follows when it has moved, since some redraw every screen;
+  // a quick second tap only turns the switch back.
+  const [shown, setShown] = useState(value)
+  const live = useRef({ value, onChange })
+  const wait = useRef<{ id: ReturnType<typeof setTimeout>; to: boolean } | null>(null)
+  useLayoutEffect(() => {
+    live.current = { value, onChange }
+    if (wait.current === null) setShown(value)
+  })
+  const commit = useRef(() => {
+    const to = wait.current?.to
+    wait.current = null
+    if (to !== undefined && to !== live.current.value) live.current.onChange(to)
+  })
+  useEffect(() => {
+    const { current } = commit
+    // Leaving the page right after a tap still keeps the choice.
+    return () => {
+      if (wait.current !== null) clearTimeout(wait.current.id)
+      current()
+    }
+  }, [])
+  const flip = () => {
+    feel('selection')
+    const to = !shown
+    setShown(to)
+    if (wait.current !== null) clearTimeout(wait.current.id)
+    wait.current = { to, id: setTimeout(() => commit.current(), 200) }
+  }
+  return <Row {...row} trailing={<Toggle value={shown} />} onPress={flip} />
 }
 
 /** Equal-width options on a pill track; the selected one sits on a raised thumb. */
@@ -199,19 +259,30 @@ export function Segmented<V extends string | number>({
   )
 }
 
-/** An on/off switch drawn in the app's tokens: a pill track with a sliding knob. */
-export function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+/**
+ * An on/off switch drawn in the app's tokens: a pill track with a knob. It only shows the state; the
+ * row around it takes the tap. With its own tap target inside the row's, one tap on the switch fired
+ * both, and the second one flipped the setting straight back.
+ */
+export function Toggle({ value }: { value: boolean }) {
   const t = useTheme()
+  const knob = useRef<ViewRef>(null)
+  const lit = useRef<ViewRef>(null)
+  const was = useRef<boolean | null>(null)
+  useLayoutEffect(() => {
+    const k = knob.current
+    const l = lit.current
+    if (k === null || l === null || was.current === value) return
+    const to = () => { k.setTranslation(value ? 24 : 0, 0, 0); l.opacity = value ? 1 : 0 }
+    if (was.current === null) to()
+    else k.animateSpring(SPRING.snappy[0], SPRING.snappy[1], to).startAnimation()
+    was.current = value
+  }, [value])
   return (
-    <Pressable
-      onPress={() => onChange(!value)}
-      haptic="selection"
-      pressScale={0.94}
-      layout={{ width: 58, height: 34, padding: 3, alignItems: value ? 'flex-end' : 'flex-start', justifyContent: 'center' }}
-      style={{ background: value ? t.primary : t.toggleOff, cornerRadius: 17 }}
-    >
-      <View layout={{ width: 28, height: 28 }} style={{ background: '#ffffff', cornerRadius: 14 }} />
-    </Pressable>
+    <View isUserInteractionEnabled={false} layout={{ width: 58, height: 34 }} style={{ background: t.toggleOff, cornerRadius: 17 }}>
+      <View ref={lit} layout={{ position: 'absolute', top: 0, left: 0, width: 58, height: 34 }} style={{ background: t.primary, cornerRadius: 17 }} />
+      <View ref={knob} layout={{ position: 'absolute', top: 3, left: 3, width: 28, height: 28 }} style={{ background: '#ffffff', cornerRadius: 14 }} />
+    </View>
   )
 }
 
@@ -233,8 +304,9 @@ export function Chip({ label, onPress, active, icon, surface, compact }: { label
 
 export function Empty({ icon, title, body }: { icon: IconName; title: string; body: string }) {
   const t = useTheme()
+  const { wide } = useWindow()
   return (
-    <View layout={{ alignItems: 'center', paddingHorizontal: 32, paddingVertical: 48, gap: 10 }}>
+    <View layout={{ alignItems: 'center', paddingHorizontal: 32, paddingVertical: wide ? 28 : 48, gap: 10 }}>
       <View layout={{ width: 76, height: 76, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.groupedCard, cornerRadius: 38 }}>
         <Icon name={icon} size={38} color={t.iconMuted} />
       </View>
@@ -275,7 +347,8 @@ export function tabBarHeight(safeBottom: number): number {
  * rise by to stay visible. `useKeyboardInset` is measured from the window's safe area.
  */
 export function useKeyboardLiftInTab(): number {
-  return useKeyboard((inset) => Math.max(0, inset - TAB_BAR_CONTENT))
+  const { wide } = useWindow()
+  return useKeyboard((inset) => Math.max(0, inset - (wide ? 0 : TAB_BAR_CONTENT)))
 }
 
 /** True while a docked keyboard is up; re-renders only when it shows or hides. */
