@@ -121,9 +121,7 @@ export interface BuildInput {
   selected: number
   lang: Lang
   primary: 'bs' | 'ad'
-  weekend: number
   agendaDays: ReadonlyMap<number, readonly AgendaItem[]>
-  dataKey: string
   prefs: TimelinePrefs
   dark: boolean
   inert?: boolean
@@ -133,7 +131,7 @@ export interface BuildInput {
 
 /** Every row of the timeline for a month (or a slice of it), shaped by the Timeline preferences. */
 export function buildRows(input: BuildInput): ListItem<Rows>[] {
-  const { model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs: p, dark } = input
+  const { model, today, selected, lang, primary, agendaDays, prefs: p, dark } = input
   const inert = input.inert === true
   const from = Math.max(model.first, input.from ?? model.first)
   const to = Math.min(model.last, input.to ?? model.last)
@@ -143,7 +141,9 @@ export function buildRows(input: BuildInput): ListItem<Rows>[] {
     key: `${p.side}${p.density}${p.tile}${p.large}${dark}`,
   }
   const out: ListItem<Rows>[] = []
-  const base = `${model.key}|${dataKey}|${lang}|${look.key}|${p.other}${p.tithi}${p.paksha}`
+  // Rows compare by what they draw, never by a data version: after a sync only the rows whose text
+  // changed bind again, so the rest of the list stays still.
+  const base = `${model.id}|${lang}|${look.key}|${p.other}${p.tithi}${p.paksha}`
   for (const c of model.cells) {
     if (!c.inMonth || c.day < from || c.day > to) continue
     const day = c.day
@@ -176,29 +176,31 @@ export function buildRows(input: BuildInput): ListItem<Rows>[] {
         : p.paksha ? tr(c.tithi < 15 ? 'shukla' : 'krishna', lang) : '',
       other,
     ].filter((x) => x !== '').join(' · ')
+    const title = `${WEEKDAYS_SHORT[lang][wd]!} · ${primary === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true)}`
+    const red = c.weekend || c.holiday
     out.push({
       type: sub === '' ? 'day1' : 'day',
       key: String(day),
       data: {
         day,
         num: digits(c.num, lang),
-        title: `${WEEKDAYS_SHORT[lang][wd]!} · ${primary === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true)}`,
+        title,
         sub,
-        red: (weekend & (1 << wd)) !== 0 || c.holiday,
+        red,
         holiday: c.holiday,
         today: isToday,
         selected: isSel,
         past,
         look,
         inert,
-        sig: `${base}|${sub}|${c.holiday}|${isToday}|${isSel}|${past}`,
+        sig: `${base}|${title}|${sub}|${red}|${c.holiday}|${isToday}|${isSel}|${past}`,
       },
     })
     const rows = events.length + its.length
     events.forEach((e, i) => {
       const text = e.sub !== '' ? `${e.text}  ·  ${e.sub}` : e.text
       const last = i === rows - 1
-      out.push({ type: 'event', key: `${day}:e${i}`, data: { day, f: e.f, text, icon: e.icon, color: e.color, holiday: e.holiday, last, past, look, inert, sig: `${base}|${text}|${e.icon}|${e.color}|${e.holiday}|${last}|${past}` } })
+      out.push({ type: 'event', key: `${day}:e:${e.f?.source ?? 'local'}:${e.f?.id ?? e.f?.en}`, data: { day, f: e.f, text, icon: e.icon, color: e.color, holiday: e.holiday, last, past, look, inert, sig: `${base}|${e.f?.source ?? ''}|${text}|${e.icon}|${e.color}|${e.holiday}|${last}|${past}` } })
     })
     its.forEach((it, i) => {
       const last = events.length + i === rows - 1
@@ -226,14 +228,13 @@ export function TimelinePreview(input: BuildInput) {
 }
 
 export function Timeline({
-  model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs, onPick, onOpen, onLong,
+  model, today, selected, lang, primary, agendaDays, dataKey, prefs, onPick, onOpen, onLong,
 }: {
   model: MonthModel
   today: number
   selected: number
   lang: Lang
   primary: 'bs' | 'ad'
-  weekend: number
   agendaDays: ReadonlyMap<number, readonly AgendaItem[]>
   /** Changes when reminders, routines or synced calendars change. */
   dataKey: string
@@ -250,8 +251,8 @@ export function Timeline({
   actions.long = onLong ?? (() => {})
 
   const items = useMemo(
-    () => buildRows({ model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs, dark: t.dark, fadePast }),
-    [model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs, t.dark, fadePast],
+    () => buildRows({ model, today, selected, lang, primary, agendaDays, prefs, dark: t.dark, fadePast }),
+    [model, today, selected, lang, primary, agendaDays, dataKey, prefs, t.dark, fadePast],
   )
   const [source] = useState(() => {
     const s = createSource()

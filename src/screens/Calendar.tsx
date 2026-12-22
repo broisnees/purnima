@@ -430,7 +430,6 @@ function MonthScreen() {
           selected={selected}
           lang={lang}
           primary={primary}
-          weekend={week.weekend}
           agendaDays={agendaDays}
           dataKey={`${remindersVersion}:${routinesVersion}:${syncVersion}`}
           prefs={timelinePrefs}

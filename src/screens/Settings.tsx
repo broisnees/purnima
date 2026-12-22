@@ -343,7 +343,7 @@ function TimelinePage({ lang }: { lang: Lang }) {
       <View layout={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 10 }} style={{ background: t.screen }}>
         <View style={{ background: t.groupedCard, cornerRadius: 20 }} layout={{ paddingBottom: 10, overflow: 'hidden' }}>
           <TimelinePreview model={model} from={from} to={from + 2} today={today} selected={today} lang={lang} primary={s.primary} fadePast={s.fadePast}
-            weekend={week.weekend} agendaDays={marks} dataKey="preview" prefs={p} dark={t.dark} />
+            agendaDays={marks} prefs={p} dark={t.dark} />
         </View>
         <T size="footnote" color={t.secondary} textAlign="center" layout={{ paddingTop: 8 }}>{tr('previewHint', lang)}</T>
       </View>
