@@ -6,8 +6,8 @@
  * keeps its own cursor, so following a new organisation fetches only that one in full.
  *
  * - First run: one background pass fetches initial data shortly after the first frame.
- * - Rare refresh: automatic syncs run at most every 6 hours (about 4 times a day) on foreground;
- *   an unchanged answer is a 304. Manual refresh always runs.
+ * - Quiet refresh: coming to the foreground syncs when the last one is over 15 minutes old, so a
+ *   date an organisation moves shows the next time I open the app; an unchanged answer is a 304. Manual refresh always runs.
  * - Offline resilience: cached data is never wiped on failure; backoff waits 5 s, 10 s, 20 s
  *   up to 30 min, and returning to foreground after a failure retries quietly.
  */
@@ -136,8 +136,8 @@ async function getJson<V>(path: string, timeoutMs = 8000, headers: Record<string
   }
 }
 
-/** Automatic sync interval: once every 6 hours (about 4 times a day) on foreground. */
-export const SYNC_FRESH_MS = 6 * 60 * 60_000
+/** How old the last sync may be before coming to the foreground runs another. */
+export const SYNC_FRESH_MS = 15 * 60_000
 
 let inflight: Promise<void> | null = null
 /** A forced sync asked for while one was running (a new follow): run once more right after. */
