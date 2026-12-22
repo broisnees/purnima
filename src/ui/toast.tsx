@@ -154,7 +154,7 @@ export function ToastHost({ bottom }: { bottom: number }) {
           boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 12, color: t.dark ? '#00000066' : '#0000001f' }],
         }}
       >
-        <Icon name={k.icon} size={16} color={tint} />
+        <Icon name={k.icon} size={20} color={tint} />
         <T size="footnote" weight="semibold" color="#fafafa" numberOfLines={1} layout={{ flexShrink: 1, paddingVertical: 10 }}>{toast.text}</T>
         {toast.action !== undefined && (
           <Pressable

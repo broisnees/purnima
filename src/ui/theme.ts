@@ -31,6 +31,8 @@ export interface Theme {
   readonly warningSoft: string
   readonly success: string
   readonly successSoft: string
+  /** A switch that is off: darker than `selected`, so its shape reads at a glance. */
+  readonly toggleOff: string
   readonly holiday: string
   readonly scrim: string
 }
@@ -59,6 +61,7 @@ const BASE_LIGHT: Theme = {
   warningSoft: '#fcf4e8',
   success: '#00803c',
   successSoft: '#e6f4ea',
+  toggleOff: '#b9b9c1',
   holiday: '#d4183d',
   scrim: '#00000052',
 }
@@ -88,6 +91,7 @@ const BASE_DARK: Theme = {
   warningSoft: '#312108',
   success: '#4ade80',
   successSoft: '#0d2618',
+  toggleOff: '#55555c',
   holiday: '#ff6b7f',
   scrim: '#000000a6',
 }
@@ -256,4 +260,4 @@ export function currentTheme(): Theme {
 
 /** Grouped card corner radius and row height (T3 mobile's Android shape tokens). */
 export const RADIUS = { group: 24, card: 20, pill: 999, cell: 14 } as const
-export const ROW = 56
+export const ROW = 60

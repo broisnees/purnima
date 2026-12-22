@@ -49,7 +49,7 @@ function DayActions({ day, lang, primary, on }: { day: number; lang: Lang; prima
       <View style={{ background: t.groupedCard, cornerRadius: 16 }} layout={{ overflow: 'hidden' }}>
         {rows.map((r, i) => (
           <View key={r.label}>
-            {i > 0 && <Separator inset={66} />}
+            {i > 0 && <Separator inset={74} />}
             <Row icon={r.icon} iconColor={t.foreground} iconBackground="#00000000" label={r.label} onPress={() => dismissSheet(() => r.run(day))} />
           </View>
         ))}

@@ -272,7 +272,7 @@ export function SearchScreen() {
         </View>
       </View>
       {/* Kinds scroll sideways across the full width. */}
-      <List dataSource={kindSource} renderers={kindRenderers} horizontal layout={{ flex: 0, height: 34 }} contentPadding={{ left: 16, right: 8 }} showsHorizontalScrollIndicator={false} />
+      <List dataSource={kindSource} renderers={kindRenderers} horizontal layout={{ flex: 0, height: 40 }} contentPadding={{ left: 16, right: 8 }} showsHorizontalScrollIndicator={false} />
       <View layout={{ flex: 1 }}>
         <List dataSource={source} renderers={renderers} layout={{ flex: 1 }} contentPadding={{ bottom: 24 }} showsVerticalScrollIndicator={false} />
         <KeyboardDismissLayer />
