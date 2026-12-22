@@ -116,12 +116,12 @@ export function SwipeRow({
     <View layout={{ overflow: 'hidden' }} style={{ cornerRadius, maskedCorners }}>
       {revealed && start !== undefined && (
         <View ref={startLayer} layout={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'center', paddingLeft: 24 }} style={{ background: start.background, opacity: 0 }}>
-          <Icon name={start.icon} size={24} color={start.color} />
+          <Icon name={start.icon} size={28} color={start.color} />
         </View>
       )}
       {revealed && end !== undefined && (
         <View ref={endLayer} layout={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 24 }} style={{ background: end.background, opacity: 0 }}>
-          <Icon name={end.icon} size={24} color={end.color} />
+          <Icon name={end.icon} size={28} color={end.color} />
         </View>
       )}
       <View ref={front} gestureRecognizers={recognizers} style={{ background: surface }}>

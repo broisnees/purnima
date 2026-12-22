@@ -234,7 +234,7 @@ function Composer({ lang, primary, onPick }: { lang: Lang; primary: 'bs' | 'ad';
   return (
     <View layout={{ paddingTop: 12, paddingBottom: 8, gap: 8 }}>
       <View layout={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6, minHeight: 52, gap: 10 }} style={{ background: t.groupedCard, cornerRadius: 26 }}>
-        <Icon name="bell" size={20} color={t.iconMuted} />
+        <Icon name="bell" size={24} color={t.iconMuted} />
         <TextInput
           ref={input}
           placeholder={tr('remindMe', lang)}
@@ -243,13 +243,13 @@ function Composer({ lang, primary, onPick }: { lang: Lang; primary: 'bs' | 'ad';
         />
         {/* Always in place; dimmed while there is nothing to add, so the field never resizes. */}
         <View style={{ opacity: empty ? 0.35 : 1 }}>
-          <IconButton icon="arrow-up" onPress={() => { if (!empty) submit(text) }} background={empty ? t.separator : t.primary} color={empty ? t.iconMuted : t.onPrimary} size={40} iconSize={20} keepKeyboard haptic={empty ? false : undefined} />
+          <IconButton icon="arrow-up" onPress={() => { if (!empty) submit(text) }} background={empty ? t.separator : t.primary} color={empty ? t.iconMuted : t.onPrimary} size={44} iconSize={24} keepKeyboard haptic={empty ? false : undefined} />
         </View>
       </View>
-      <View layout={{ height: 34 }}>
+      <View layout={{ height: 40 }}>
         {showPreview ? (
-          <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 24, height: 34 }}>
-            <Icon name="clock" size={16} color={t.primaryText} />
+          <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 24, height: 40 }}>
+            <Icon name="clock" size={20} color={t.primaryText} />
             <T size="sm" weight="medium" color={t.primaryText} numberOfLines={1} layout={{ flexShrink: 1 }}>
               {`${parsed.title} · ${whenLabel(parsed.at!, lang, primary)}${parsed.repeat !== 'none' ? ` · ${tr(REPEAT_KEY[parsed.repeat], lang)}` : ''}`}
             </T>
@@ -278,7 +278,7 @@ function NoticeRow({ id: k, icon, title, body, tone }: Rows['notice']) {
   return (
     <View layout={{ paddingHorizontal: 16, paddingVertical: 6 }}>
       <Pressable onPress={() => actions.notice(k)} layout={{ flexDirection: 'row', gap: 12, padding: 14 }} style={{ background: tone === 'danger' ? t.dangerSoft : t.warningSoft, cornerRadius: 20 }}>
-        <Icon name={icon} size={20} color={fg} />
+        <Icon name={icon} size={24} color={fg} />
         <View layout={{ flex: 1 }}>
           <T weight="semibold" color={t.foreground}>{title}</T>
           <T size="sm" color={t.secondary}>{body}</T>
@@ -294,7 +294,7 @@ function HeaderRow({ title, count, toggle, open, action }: Rows['header']) {
     <View layout={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6, gap: 6 }}>
       <T size="footnote" weight="semibold" color={t.secondary} numberOfLines={1}>{title}</T>
       <T size="footnote" weight="medium" color={t.muted}>{count}</T>
-      {toggle === true && <View style={{ rotate: open === true ? 90 : 0 }}><Icon name="chevron-right" size={16} color={t.iconMuted} /></View>}
+      {toggle === true && <View style={{ rotate: open === true ? 90 : 0 }}><Icon name="chevron-right" size={20} color={t.iconMuted} /></View>}
       <View layout={{ flex: 1 }} />
       {action !== undefined && open === true && (
         <Pressable onPress={() => actions.header('clear')} layout={{ paddingHorizontal: 10, minHeight: 36, justifyContent: 'center' }}>
@@ -319,19 +319,19 @@ function ReminderRow({ id, title, when, rel, overdue, repeat, done, lunar, alarm
       <View layout={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 8, minHeight: 68 }}>
         {/* The circle completes; the rest of the row opens the reminder. Separate targets, so a tap on one never reaches the other. */}
         <Pressable onPress={() => actions.toggle(id, done)} haptic={done ? 'light' : 'success'} pressScale={0.8} layout={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={done ? 'circle-check' : 'circle'} size={26} color={tint} />
+          <Icon name={done ? 'circle-check' : 'circle'} size={30} color={tint} />
         </Pressable>
         <Pressable onPress={() => actions.open(id)} pressScale={0.99} layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 4, paddingRight: 16, paddingVertical: 10 }}>
           <View layout={{ flex: 1, gap: 2 }}>
             <T weight="medium" color={done ? t.secondary : t.foreground} numberOfLines={2}>{title}</T>
             <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {alarm && <Icon name="alarm" size={14} color={done ? t.iconMuted : t.primaryText} />}
+              {alarm && <Icon name="alarm" size={17} color={done ? t.iconMuted : t.primaryText} />}
               <T size="sm" color={overdue ? t.danger : t.secondary} numberOfLines={1} layout={{ flexShrink: 1 }}>{when}</T>
-              {repeat && lunar === '' && <Icon name="repeat" size={14} color={t.iconMuted} />}
+              {repeat && lunar === '' && <Icon name="repeat" size={17} color={t.iconMuted} />}
             </View>
             {lunar !== '' && (
               <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Icon name="moon" size={14} color={t.primaryText} />
+                <Icon name="moon" size={17} color={t.primaryText} />
                 <T size="footnote" color={t.primaryText} numberOfLines={1} layout={{ flexShrink: 1 }}>{lunar}</T>
               </View>
             )}
