@@ -448,7 +448,7 @@ function HolidayAlertsSection({ lang }: { lang: Lang }) {
 const ICON_SETS: readonly { readonly id: IconSet; readonly label: StringKey }[] = [
   { id: 'tabler', label: 'iconsTabler' }, { id: 'huge', label: 'iconsHuge' },
 ]
-const ICON_PREVIEW: readonly IconName[] = ['calendar', 'bell', 'notes', 'moon', 'settings']
+const ICON_PREVIEW: readonly IconName[] = ['calendar', 'bell', 'star', 'moon', 'settings']
 
 /** Two cards, each drawing a few icons in its own set. */
 function IconSetPicker({ lang, value }: { lang: Lang; value: IconSet }) {

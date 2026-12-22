@@ -65,11 +65,8 @@ import hMoon from '../assets/icons/huge/moon.svg'
 import hMoonStars from '../assets/icons/huge/moon-stars.svg'
 import hMountain from '../assets/icons/huge/mountain.svg'
 import hMusic from '../assets/icons/huge/music.svg'
-import hNotes from '../assets/icons/huge/notes.svg'
 import hPalette from '../assets/icons/huge/palette.svg'
 import hPencil from '../assets/icons/huge/pencil.svg'
-import hPin from '../assets/icons/huge/pin.svg'
-import hPinned from '../assets/icons/huge/pinned.svg'
 import hPlane from '../assets/icons/huge/plane.svg'
 import hPlant from '../assets/icons/huge/plant.svg'
 import hPlant2 from '../assets/icons/huge/plant-2.svg'
@@ -145,11 +142,7 @@ import listCheck from '../assets/icons/list-check.svg'
 import moon from '../assets/icons/moon.svg'
 import moonStars from '../assets/icons/moon-stars.svg'
 import music from '../assets/icons/music.svg'
-import notes from '../assets/icons/notes.svg'
-import notesFilled from '../assets/icons/notes-filled.svg'
 import pencil from '../assets/icons/pencil.svg'
-import pin from '../assets/icons/pin.svg'
-import pinned from '../assets/icons/pinned.svg'
 import plane from '../assets/icons/plane.svg'
 import plus from '../assets/icons/plus.svg'
 import minus from '../assets/icons/minus.svg'
@@ -292,11 +285,7 @@ const ICONS = {
   'moon': moon,
   'moon-stars': moonStars,
   'music': music,
-  'notes': notes,
-  'notes-filled': notesFilled,
   'pencil': pencil,
-  'pin': pin,
-  'pinned': pinned,
   'plane': plane,
   'plus': plus,
   'minus': minus,
@@ -418,11 +407,8 @@ const HUGE: Partial<Record<keyof typeof ICONS, typeof ICONS[keyof typeof ICONS]>
   'moon-stars': hMoonStars,
   'mountain': hMountain,
   'music': hMusic,
-  'notes': hNotes,
   'palette': hPalette,
   'pencil': hPencil,
-  'pin': hPin,
-  'pinned': hPinned,
   'plane': hPlane,
   'plant': hPlant,
   'plant-2': hPlant2,
