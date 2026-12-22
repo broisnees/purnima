@@ -7,7 +7,8 @@
  */
 
 import { AppUpdate } from 'app-appupdate'
-import type { Lang } from '../lib/i18n'
+import { tr, type Lang } from '../lib/i18n'
+import { showToast } from '../ui/toast'
 import { cacheStore } from './storage'
 
 const CHECK_EVERY_MS = 6 * 3600_000
@@ -31,20 +32,38 @@ export function appVersion(): string {
 }
 
 let lastCheck = 0
-let busy = false
+let phase: 'idle' | 'checking' | 'updating' = 'idle'
+/** The running check was asked for in Settings, so its result gets a toast. */
+let asked = false
 
 async function run(lang: () => Lang, presentReady: (lang: Lang, restart: () => void) => void, force: boolean) {
   const now = Date.now()
-  if (busy || (!force && now - lastCheck < CHECK_EVERY_MS)) return
-  busy = true
+  if (phase !== 'idle') {
+    // A tap during a background check waits for that check's answer.
+    if (force && phase === 'checking') asked = true
+    else if (force) showToast(tr('updDownloading', lang()))
+    return
+  }
+  if (!force && now - lastCheck < CHECK_EVERY_MS) return
+  phase = 'checking'
+  asked = force
   lastCheck = now
   try {
     const u = await api().check()
-    if (!u.available) return
+    phase = 'updating'
+    if (u.failed) {
+      if (asked) showToast(tr('updFailed', lang()), undefined, 'skip')
+      return
+    }
+    if (!u.available) {
+      if (asked) showToast(tr('updLatest', lang()), undefined, 'done')
+      return
+    }
     if (u.downloaded) {
       presentReady(lang(), () => api().complete())
       return
     }
+    if (asked) showToast(tr('updAvailable', lang()))
     const store = cacheStore()
     const urgent = u.priority >= URGENT_PRIORITY || u.staleDays >= URGENT_DAYS
     if (urgent && u.immediate) {
@@ -53,7 +72,7 @@ async function run(lang: () => Lang, presentReady: (lang: Lang, restart: () => v
     }
     if (!u.flexible) return
     const declined = store.getString('update.declined')
-    if (!force && declined === `${u.versionCode}` && now - (store.getNumber('update.declinedAt') ?? 0) < QUIET_AFTER_NO_MS) return
+    if (!asked && declined === `${u.versionCode}` && now - (store.getNumber('update.declinedAt') ?? 0) < QUIET_AFTER_NO_MS) return
     const ok = await api().start(false)
     if (ok) presentReady(lang(), () => api().complete())
     else {
@@ -61,9 +80,11 @@ async function run(lang: () => Lang, presentReady: (lang: Lang, restart: () => v
       store.set('update.declinedAt', Date.now())
     }
   } catch {
-    // Off the store, offline or no Play services: nothing to offer.
+    // The module is missing or the store flow broke. Only a tap needs to hear about it.
+    if (asked && phase === 'checking') showToast(tr('updFailed', lang()), undefined, 'skip')
   } finally {
-    busy = false
+    phase = 'idle'
+    asked = false
   }
 }
 
@@ -73,7 +94,7 @@ export function startAppUpdates(onForeground: (fn: () => void) => void, lang: ()
   onForeground(() => void run(lang, presentReady, false))
 }
 
-/** "Check for updates" in Settings: ignores the six-hour wait and an earlier "not now". */
+/** "Check for updates" in Settings: ignores the six-hour wait and an earlier "not now", and says what it found. */
 export function checkForUpdateNow(lang: () => Lang, presentReady: (lang: Lang, restart: () => void) => void) {
   void run(lang, presentReady, true)
 }
