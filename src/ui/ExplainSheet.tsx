@@ -13,6 +13,7 @@ import { festivalIcon } from '../lib/festivalIcons'
 import { festivalKey, type Festival } from '../lib/festivals'
 import { tr, type Lang } from '../lib/i18n'
 import { Separator } from './components'
+import { EventMark } from './EventMark'
 import { Icon } from './Icon'
 import { MoonGlyph } from './MoonGlyph'
 import { presentSheet } from './Sheet'
@@ -107,11 +108,16 @@ function ExplainSheet({ topic, lang, scrolls }: { topic: Topic; lang: Lang; scro
   const body = (
       <>
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View layout={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.groupedCard, cornerRadius: 16 }}>
-            {topic.kind === 'tithi'
-              ? <MoonGlyph tithi={topic.tithi} size={40} dark={t.dark} sphere />
-              : <Icon name={topic.kind === 'festival' ? festivalIcon(topic.f) : 'book'} size={26} color={t.foreground} />}
-          </View>
+          {topic.kind === 'tithi'
+            ? (
+              <View layout={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.groupedCard, cornerRadius: 16 }}>
+                <MoonGlyph tithi={topic.tithi} size={40} dark={t.dark} sphere />
+              </View>
+            )
+            : (
+              <EventMark source={topic.kind === 'festival' ? topic.f.source : undefined} icon={topic.kind === 'festival' ? festivalIcon(topic.f) : 'book'}
+                size={26} color={t.foreground} tile={{ size: 52, radius: 16, background: t.groupedCard }} />
+            )}
           <View layout={{ flex: 1, gap: 2 }}>
             <T size="title" weight="bold">{title(topic, lang)}</T>
             {paksha !== undefined && <T size="sm" color={t.secondary}>{paksha}</T>}

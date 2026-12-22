@@ -15,7 +15,8 @@ import { useSettings } from '../state/settings'
 import { orgProfile } from '../state/sync'
 import { eventTone } from './CalendarBits'
 import { Chip, Separator } from './components'
-import { Icon, type IconName } from './Icon'
+import { EventMark } from './EventMark'
+import type { IconName } from './Icon'
 import { Pressable } from './Pressable'
 import { T } from './T'
 import { useTheme, type Theme } from './theme'
@@ -29,6 +30,7 @@ export interface GlanceItem {
   readonly title: string
   /** Who published it, for an organisation's event. */
   readonly org?: string
+  readonly source?: string
   readonly icon: IconName
   readonly fg: string
   readonly bg: string
@@ -46,7 +48,7 @@ export function monthHighlights(model: MonthModel, lang: Lang, t: Theme): Glance
     const org = f.source !== undefined && f.source !== 'core' ? orgProfile(f.source)?.name : undefined
     out.push({
       key: `f:${f.day}:${f.id ?? f.en}`, day: f.day, kind: f.holiday ? 'holiday' : 'festival',
-      title: lang === 'ne' ? f.ne : f.en, org, icon: festivalIcon(f), fg: tone.fg, bg: tone.bg,
+      title: lang === 'ne' ? f.ne : f.en, org, source: f.source, icon: festivalIcon(f), fg: tone.fg, bg: tone.bg,
     })
   }
   for (const c of model.cells) {
@@ -126,9 +128,7 @@ export function MonthDays({ items, lang, primary, onPick, onAdd }: {
                   </View>
                 )}
               </View>
-              <View layout={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }} style={{ background: it.bg, cornerRadius: 10 }}>
-                <Icon name={it.icon} size={18} color={it.fg} />
-              </View>
+              <EventMark source={it.source} icon={it.icon} size={24} color={it.fg} tile={{ size: 40, radius: 12, background: it.bg }} />
               <View layout={{ flex: 1, gap: 1 }}>
                 <T weight="semibold" color={it.kind === 'holiday' ? t.holiday : t.foreground} numberOfLines={2}>{it.title}</T>
                 {sub !== '' && <T size="sm" color={t.secondary} numberOfLines={1}>{sub}</T>}

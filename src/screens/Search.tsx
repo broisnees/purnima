@@ -22,7 +22,9 @@ import { useSettings } from '../state/settings'
 import { orgProfile } from '../state/sync'
 import { eventTone } from '../ui/CalendarBits'
 import { Chip, Empty, Header, IconButton, KeyboardDismissLayer, Page } from '../ui/components'
-import { Icon, iconOr, type IconName } from '../ui/Icon'
+import { EventMark } from '../ui/EventMark'
+import { festivalIcon } from '../lib/festivalIcons'
+import { Icon, type IconName } from '../ui/Icon'
 import { Pressable } from '../ui/Pressable'
 import { T } from '../ui/T'
 import { DARK, LIGHT, useTheme } from '../ui/theme'
@@ -37,6 +39,8 @@ type Rows = {
     /** "In 5 days", "Today": how far the day is. */
     readonly rel: string
     readonly icon: IconName
+    /** The event's calendar, for its logo. */
+    readonly source?: string
     readonly color: string
     readonly title: string
     readonly sub: string
@@ -167,7 +171,7 @@ function rows(hits: ReturnType<typeof search>, mine: Mine, kind: Kind, q: string
         out.push({
           type: 'result',
           key: `e:${f.id ?? f.en}:${h.day}`,
-          data: { ...base, icon: iconOr(f.icon), color: eventTone(f, theme).fg, title: lang === 'ne' ? f.ne : f.en, sub: extra !== '' ? `${dateLine(h.day, lang, primary)} · ${extra}` : dateLine(h.day, lang, primary) },
+          data: { ...base, source: f.source, icon: festivalIcon(f), color: eventTone(f, theme).fg, title: lang === 'ne' ? f.ne : f.en, sub: extra !== '' ? `${dateLine(h.day, lang, primary)} · ${extra}` : dateLine(h.day, lang, primary) },
         })
       } else {
         const label = h.cal === 'bs' ? bsLabel(h.day, lang, true) : adLabel(h.day, lang, true)
@@ -291,13 +295,11 @@ export function SearchScreen() {
   )
 }
 
-function ResultRow({ day, open, rel, icon, color, title, sub, dark }: Rows['result']) {
+function ResultRow({ day, open, rel, icon, source, color, title, sub, dark }: Rows['result']) {
   const t = dark ? DARK : LIGHT
   return (
     <Pressable onPress={() => pick(day, open)} pressScale={0.985} layout={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10, minHeight: 64 }}>
-      <View layout={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.groupedCard, cornerRadius: 12 }}>
-        <Icon name={icon} size={20} color={color} />
-      </View>
+      <EventMark source={source} icon={icon} size={20} color={color} tile={{ size: 38, radius: 12, background: t.groupedCard }} />
       <View layout={{ flex: 1 }}>
         <T weight="medium" color={t.foreground} numberOfLines={1}>{title}</T>
         <T size="sm" color={t.secondary} numberOfLines={1}>{sub}</T>

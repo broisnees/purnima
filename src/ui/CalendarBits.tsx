@@ -9,6 +9,7 @@ import { Section, Separator } from './components'
 import { haptic } from './feedback'
 import { festivalIcon } from '../lib/festivalIcons'
 import { canExplain, explain } from './ExplainSheet'
+import { EventMark } from './EventMark'
 import { Icon } from './Icon'
 import { Pressable } from './Pressable'
 import { T } from './T'
@@ -44,7 +45,7 @@ export function EventPill({ f, lang }: { f: Festival; lang: Lang }) {
       layout={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingHorizontal: 12, minHeight: 30, maxWidth: '100%' }}
       style={{ background: tone.bg, cornerRadius: 15 }}
     >
-      <Icon name={festivalIcon(f)} size={16} color={tone.fg} />
+      <EventMark source={f.source} icon={festivalIcon(f)} size={16} color={tone.fg} />
       <T size="sm" weight="semibold" color={tone.fg} numberOfLines={1} layout={{ flexShrink: 1 }}>
         {org !== undefined ? `${eventText(f, lang)} · ${org}` : eventText(f, lang)}
       </T>
@@ -63,7 +64,7 @@ export function EventLine({ f, lang }: { f: Festival; lang: Lang }) {
       pressScale={0.98}
       layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}
     >
-      <Icon name={festivalIcon(f)} size={18} color={t.iconMuted} />
+      <EventMark source={f.source} icon={festivalIcon(f)} size={18} color={t.iconMuted} />
       <View layout={{ flex: 1 }}>
         <T weight="medium" color={t.foreground} numberOfLines={2}>{lang === 'ne' ? f.ne : f.en}</T>
         {(org !== undefined || f.note !== undefined) && (

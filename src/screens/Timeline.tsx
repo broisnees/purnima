@@ -22,7 +22,8 @@ import { orgProfile } from '../state/sync'
 import { festivalIcon } from '../lib/festivalIcons'
 import { HolidayPill } from '../ui/CalendarBits'
 import { canExplain, explain } from '../ui/ExplainSheet'
-import { Icon, type IconName } from '../ui/Icon'
+import { EventMark } from '../ui/EventMark'
+import type { IconName } from '../ui/Icon'
 import { Pressable } from '../ui/Pressable'
 import { T } from '../ui/T'
 import { DARK, LIGHT, useTheme } from '../ui/theme'
@@ -355,7 +356,7 @@ function EventRow({ day, f, text, icon, color, last, past, look, inert }: Rows['
       else actions.pick(day)
     }} pressScale={0.98}
       layout={{ ...lineLayout(look, last), flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: 8 }} style={{ opacity: past ? 0.45 : 1 }}>
-      <Icon name={icon} size={look.large ? 20 : 17} color={color} />
+      <EventMark source={f?.source} icon={icon} size={look.large ? 20 : 17} color={color} />
       <T size={look.large ? 'headline' : 'body'} weight="medium" color={t.foreground} layout={{ flexShrink: 1 }}>{text}</T>
     </Pressable>
   )
