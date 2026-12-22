@@ -22,14 +22,14 @@ import { RoutinesScreen } from './Routines'
 
 const TABS: readonly { id: TabId; icon: IconName; iconOn: IconName; label: 'calendar' | 'routine' | 'reminders' | 'thisMonth' }[] = [
   { id: 'calendar', icon: 'calendar', iconOn: 'calendar-filled', label: 'calendar' },
-  { id: 'routine', icon: 'calendar-time', iconOn: 'calendar-time', label: 'routine' },
+  { id: 'routine', icon: 'list-check', iconOn: 'list-check', label: 'routine' },
   { id: 'reminders', icon: 'bell', iconOn: 'bell-filled', label: 'reminders' },
   { id: 'month', icon: 'star', iconOn: 'star-fill', label: 'thisMonth' },
 ]
 const BAR_TOP = 6
 const PILL_TOP = 4
-const PILL_W = 60
-const PILL_H = 32
+const PILL_W = 68
+const PILL_H = 38
 
 /** The last tab, kept apart from settings so a tab switch does not re-render every settings reader. */
 const TAB_KEY = 'lastTab'
@@ -135,7 +135,7 @@ export function Home() {
           return (
             <Pressable key={item.id} onPress={() => select(item.id)} pressScale={0.92} layout={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: PILL_TOP }}>
               <View layout={{ width: PILL_W, height: PILL_H, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={icon} size={22} color={on ? t.primaryText : t.iconMuted} />
+                <Icon name={icon} size={26} color={on ? t.primaryText : t.iconMuted} />
               </View>
               {/* Stretch to the tab's width: measured at its own width, "Reminders" was cut short. */}
               <T size="caption" weight="semibold" color={on ? t.primaryText : t.secondary} numberOfLines={1} textAlign="center" layout={{ alignSelf: 'stretch', paddingHorizontal: 2 }}>{tr(item.label, lang)}</T>

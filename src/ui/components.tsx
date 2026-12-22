@@ -264,7 +264,7 @@ export function Button({ label, onPress, tone = 'primary', icon }: { label: stri
 }
 
 /** Height of the Home tab bar above the bottom safe area; screens in a tab sit on top of it. */
-export const TAB_BAR_CONTENT = 74
+export const TAB_BAR_CONTENT = 81
 
 export function tabBarHeight(safeBottom: number): number {
   return TAB_BAR_CONTENT + safeBottom
