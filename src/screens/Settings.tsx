@@ -73,20 +73,20 @@ export function SettingsScreen() {
         <ScrollViewContent layout={{ padding: 16, gap: 22, paddingBottom: 40 }}>
           <Section title={tr('calendar', lang)}>
             {row('calendarView', VIEWS.find((v) => v.value === s.calView)!.icon, tr('calendarView', lang), <Value text={tr(VIEWS.find((v) => v.value === s.calView)!.label, lang)} />)}
-            <Separator inset={66} />
+            <Separator inset={74} />
             {row('dayCells', 'layout-grid', tr('dayCells', lang), <Value text={tr(cellsDefault ? 'defaultValue' : 'custom', lang)} />)}
-            <Separator inset={66} />
+            <Separator inset={74} />
             {row('timeline', 'layout-list', tr('timelineLook', lang), <Value text={tr(JSON.stringify(s.timeline) === JSON.stringify(DEFAULT_TIMELINE) ? 'defaultValue' : 'custom', lang)} />)}
-            <Separator inset={66} />
+            <Separator inset={74} />
             {row('week', 'calendar-time', tr('week', lang), <Value text={offDays} />)}
-            <Separator inset={66} />
+            <Separator inset={74} />
             {row(() => nav.navigate('Calendars'), 'building-community', tr('calendarsIFollow', lang), <Value text={followed.length > 0 ? digits(followed.length, lang) : tr('none', lang)} />)}
           </Section>
           <Section title={tr('app', lang)}>
-            {row('appearance', 'moon', tr('appearance', lang), <Value text={tr(s.theme, lang)} />)}
-            <Separator inset={66} />
+            {row('appearance', 'palette', tr('appearance', lang), <Value text={tr(s.theme, lang)} />)}
+            <Separator inset={74} />
             {row('language', 'language', tr('language', lang), <Value text={lang === 'ne' ? 'नेपाली' : 'English'} />)}
-            <Separator inset={66} />
+            <Separator inset={74} />
             {row('notifications', 'bell-ringing', tr('notifications', lang), <Value text={tr(ok ? 'on' : 'needsAttention', lang)} color={ok ? undefined : t.warning} />)}
           </Section>
           <Section title={tr('data', lang)}>
@@ -94,11 +94,11 @@ export function SettingsScreen() {
           </Section>
           <Section title={tr('about', lang)}>
             {row('about', 'info-circle', tr('version', lang), <Value text={appVersion()} />)}
-            <Separator inset={66} />
+            <Separator inset={74} />
             {Platform.OS === 'android' && (
               <>
                 {row(() => checkForUpdateNow(() => lang, presentUpdateReadySheet), 'cloud-download', tr('updCheck', lang))}
-                <Separator inset={66} />
+                <Separator inset={74} />
               </>
             )}
             {row('licenses', 'book', tr('licenses', lang))}
@@ -263,7 +263,7 @@ function DayCellsPage({ lang }: { lang: Lang }) {
     <Section title={tr(label, lang)}>
       <View layout={{ padding: 8, gap: 8 }}>
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingTop: 4 }}>
-          <Icon name={icon} size={18} color={t.iconMuted} />
+          <Icon name={icon} size={22} color={t.iconMuted} />
           <T size="sm" color={t.secondary} layout={{ flex: 1 }}>{tr(`${key}StyleHint` as StringKey, lang)}</T>
         </View>
         <Segmented options={styles} value={p[key]} onChange={(v: LabelStyle) => updateCells({ [key]: v } as Partial<CellPrefs>)} />
@@ -296,7 +296,7 @@ function DayCellsPage({ lang }: { lang: Lang }) {
           <Section title={tr('cellTithi', lang)}>
             <View layout={{ padding: 8, gap: 8 }}>
               <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingTop: 4 }}>
-                <Icon name="moon" size={18} color={t.iconMuted} />
+                <Icon name="moon" size={22} color={t.iconMuted} />
                 <T size="sm" color={t.secondary} layout={{ flex: 1 }}>{tr('tithiStyleHint', lang)}</T>
               </View>
               <Segmented options={styles} value={p.tithi} onChange={(v: LabelStyle) => updateCells({ tithi: v })} />
@@ -362,18 +362,18 @@ function TimelinePage({ lang }: { lang: Lang }) {
           </Section>
           <Section title={tr('tlSecondLine', lang)}>
             {toggle('cellOther', undefined, p.other, (v) => updateTimeline({ other: v }), 'calendar')}
-            <Separator inset={66} />
+            <Separator inset={74} />
             {toggle('cellTithi', undefined, p.tithi, (v) => updateTimeline({ tithi: v }), 'moon')}
-            <Separator inset={66} />
+            <Separator inset={74} />
             {toggle('tlPaksha', undefined, p.paksha, (v) => updateTimeline({ paksha: v }), 'moon-stars')}
           </Section>
           <Section title={tr('tlShow', lang)}>
             {toggle('cellFestivals', undefined, p.festivals, (v) => updateTimeline({ festivals: v }), 'confetti')}
-            <Separator inset={66} />
+            <Separator inset={74} />
             {toggle('cellOrgs', undefined, p.orgs, (v) => updateTimeline({ orgs: v }), 'building-community')}
-            <Separator inset={66} />
+            <Separator inset={74} />
             {toggle('tlItems', undefined, p.items, (v) => updateTimeline({ items: v }), 'bell')}
-            <Separator inset={66} />
+            <Separator inset={74} />
             {toggle('tlBusyOnly', 'tlBusyOnlyHint', p.busyOnly, (v) => updateTimeline({ busyOnly: v }), 'list-check')}
           </Section>
           <Section>
@@ -389,7 +389,7 @@ function NotificationsPage({ lang }: { lang: Lang }) {
   const t = useTheme()
   const health = useAlarmHealth()
   const ok = health.notifications && health.exact && health.unrestricted
-  const status = (good: boolean) => <Icon name={good ? 'circle-check' : 'chevron-right'} size={20} color={good ? t.success : t.iconMuted} />
+  const status = (good: boolean) => <Icon name={good ? 'circle-check' : 'chevron-right'} size={24} color={good ? t.success : t.iconMuted} />
   return (
     <>
     <Section title={tr('reliability', lang)} footer={ok ? tr('allGood', lang) : undefined}>
@@ -397,17 +397,17 @@ function NotificationsPage({ lang }: { lang: Lang }) {
         label={tr(health.notifications ? 'notifOn' : 'notifOff', lang)}
         description={health.notifications ? undefined : tr('notifOffBody', lang)} trailing={status(health.notifications)}
         onPress={health.notifications ? undefined : () => presentNotificationSheet(lang)} />
-      <Separator inset={66} />
+      <Separator inset={74} />
       <Row icon="alarm" iconColor={health.exact ? t.success : t.warning} iconBackground={NO_TILE}
         label={tr(health.exact ? 'exactOn' : 'exactOff', lang)}
         description={health.exact ? undefined : tr('exactOffBody', lang)} trailing={status(health.exact)}
         onPress={health.exact ? undefined : () => presentExactAlarmSheet(lang)} />
-      <Separator inset={66} />
+      <Separator inset={74} />
       <Row icon="battery-charging" iconColor={health.unrestricted ? t.success : t.warning} iconBackground={NO_TILE}
         label={tr(health.unrestricted ? 'batteryOk' : 'batteryOn', lang)}
         description={health.unrestricted ? undefined : tr('batteryOnBody', lang)} trailing={status(health.unrestricted)}
         onPress={health.unrestricted ? undefined : requestBatteryExemption} />
-      <Separator inset={66} />
+      <Separator inset={74} />
       <Row icon="bell" iconColor={t.foreground} iconBackground={NO_TILE} label={tr('testReminder', lang)} chevron
         onPress={() => sendTestReminder(tr('testTitle', lang), tr('testBody', lang))} />
     </Section>
@@ -434,9 +434,9 @@ function HolidayAlertsSection({ lang }: { lang: Lang }) {
     <Section title={tr('holidayAlertsTitle', lang)} footer={tr('holidayAlertsFooter', lang)}>
       {options.map((o, i) => (
         <View key={o.v}>
-          {i > 0 && <Separator inset={66} />}
+          {i > 0 && <Separator inset={74} />}
           <Row icon={o.icon} iconColor={t.foreground} iconBackground={NO_TILE} label={tr(o.key, lang)}
-            trailing={holidayAlerts === o.v ? <Icon name="check" size={20} color={t.primaryText} /> : undefined}
+            trailing={holidayAlerts === o.v ? <Icon name="check" size={24} color={t.primaryText} /> : undefined}
             onPress={() => pick(o.v)} />
         </View>
       ))}
@@ -465,7 +465,7 @@ function IconSetPicker({ lang, value }: { lang: Lang; value: IconSet }) {
               style={{ background: on ? t.primarySoft : t.selected, cornerRadius: RADIUS.card - 6, borderColor: on ? t.primary : t.selected }}>
               <IconSetContext.Provider value={o.id}>
                 <View layout={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  {ICON_PREVIEW.map((n) => <Icon key={n} name={n} size={20} color={on ? t.primaryText : t.foreground} />)}
+                  {ICON_PREVIEW.map((n) => <Icon key={n} name={n} size={21} color={on ? t.primaryText : t.foreground} />)}
                 </View>
               </IconSetContext.Provider>
               <T size="sm" weight="semibold" color={on ? t.primaryText : t.secondary}>{tr(o.label, lang)}</T>
@@ -497,13 +497,13 @@ function TextSection({ lang }: { lang: Lang }) {
       <Separator />
       <View layout={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 12 }}>
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 28 }}>
-          <Icon name="text-size" size={20} color={t.icon} />
+          <Icon name="text-size" size={24} color={t.icon} />
           <T layout={{ flex: 1 }} numberOfLines={1}>{tr('textSize', lang)}</T>
           <T color={t.secondary} numberOfLines={1}>{`${digits(s.textSize, lang)} pt`}</T>
         </View>
         <StepSlider count={BODY_SIZES.length} index={at} onChange={(i) => updateSettings({ textSize: BODY_SIZES[i]! })}
-          leading={<T size={13} family="dm-sans" color={t.secondary} weight="semibold" layout={{ width: 16 }}>A</T>}
-          trailing={<T size={22} family="dm-sans" color={t.secondary} weight="semibold" layout={{ width: 18 }}>A</T>} />
+          leading={<T size={13} family="dm-sans" color={t.secondary} weight="semibold">A</T>}
+          trailing={<T size={22} family="dm-sans" color={t.secondary} weight="semibold">A</T>} />
       </View>
       <Separator />
       <FontRows lang={lang} />
@@ -524,7 +524,7 @@ function FontRows({ lang }: { lang: Lang }) {
         <T size={18} weight="semibold" color={t.icon} family="dm-sans" layout={{ width: 32 }} textAlign="center" numberOfLines={1}>Aa</T>
         <T layout={{ flex: 1 }} numberOfLines={1}>{tr('fontEn', lang)}</T>
         <T family={s.font} color={t.secondary} numberOfLines={1}>{FONT_NAMES[s.font]}</T>
-        <Icon name="chevron-right" size={18} color={t.iconMuted} />
+        <Icon name="chevron-right" size={22} color={t.iconMuted} />
       </Pressable>
       <Separator />
       {/* Nepali text can take its own face: DM Sans for English with Mukta for नेपाली, say. */}
@@ -533,7 +533,7 @@ function FontRows({ lang }: { lang: Lang }) {
         <T size={18} weight="semibold" color={t.icon} family="mukta" layout={{ width: 32 }} textAlign="center" numberOfLines={1}>क</T>
         <T layout={{ flex: 1 }} numberOfLines={1}>{tr('fontNe', lang)}</T>
         <T family={s.fontNe === 'same' ? s.font : s.fontNe} color={t.secondary} numberOfLines={1}>{s.fontNe === 'same' ? tr('fontNeSameShort', lang) : FONT_NAMES[s.fontNe]}</T>
-        <Icon name="chevron-right" size={18} color={t.iconMuted} />
+        <Icon name="chevron-right" size={22} color={t.iconMuted} />
       </Pressable>
     </>
   )
@@ -584,9 +584,9 @@ function StoragePage({ lang }: { lang: Lang }) {
     <>
     <Section title={tr('onThisPhone', lang)} footer={tr('privacyNote', lang)}>
       <Row icon="bell" label={tr('reminders', lang)} trailing={count(allReminders().length)} />
-      <Separator inset={66} />
-      <Row icon="calendar-time" label={tr('routine', lang)} trailing={count(allRoutines().length)} />
-      <Separator inset={66} />
+      <Separator inset={74} />
+      <Row icon="list-check" label={tr('routine', lang)} trailing={count(allRoutines().length)} />
+      <Separator inset={74} />
       <Row icon="building-community" label={tr('calendarsIFollow', lang)} description={plural(events, 'event', lang)} trailing={count(followed.length)} />
     </Section>
     <Section>
@@ -642,7 +642,7 @@ function WeekSection({ lang, weekFrom, orgs }: { lang: Lang; weekFrom: string; o
   const week = useWeek()
   const sources = orgs.filter((o) => publishesWeek(o.profile))
   const following = week.org !== undefined
-  const check = (on: boolean) => (on ? <Icon name="check" size={20} color={t.primaryText} /> : undefined)
+  const check = (on: boolean) => (on ? <Icon name="check" size={24} color={t.primaryText} /> : undefined)
   const toggleHoliday = (d: number) => {
     const current = getSettings().weekend
     const next = current.includes(d) ? current.filter((x) => x !== d) : [...current, d].sort()

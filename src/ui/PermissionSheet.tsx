@@ -38,7 +38,7 @@ function PermissionSheet({ icon, tone = 'primary', title, body, steps, note, act
   return (
     <View layout={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24, gap: 16 }}>
       <View layout={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }} style={{ background: bg, cornerRadius: 18 }}>
-        <Icon name={icon} size={28} color={fg} />
+        <Icon name={icon} size={32} color={fg} />
       </View>
       <View layout={{ gap: 6 }}>
         <T size="title" weight="bold">{title}</T>
@@ -58,7 +58,7 @@ function PermissionSheet({ icon, tone = 'primary', title, body, steps, note, act
       )}
       {note !== undefined && (
         <View layout={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-          <Icon name="info-circle" size={18} color={t.secondary} />
+          <Icon name="info-circle" size={22} color={t.secondary} />
           <T size="sm" color={t.secondary} layout={{ flex: 1 }}>{note}</T>
         </View>
       )}

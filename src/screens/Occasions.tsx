@@ -42,12 +42,12 @@ export function OccasionsPage({ lang }: { lang: Lang }) {
     <Section title={title}>
       {items.map(({ o, next }, i) => (
         <View key={o.id}>
-          {i > 0 && <Separator inset={66} />}
+          {i > 0 && <Separator inset={74} />}
           <Pressable onPress={() => choose(o)} haptic="selection" pressScale={0.98}
             layout={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12, minHeight: 60 }}
             style={{ background: picked === o.id ? t.selected : undefined }}>
-            <View layout={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }} style={{ background: `${o.color}26`, cornerRadius: 12 }}>
-              <Icon name={o.icon} size={20} color={o.color} />
+            <View layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} style={{ background: `${o.color}26`, cornerRadius: 12 }}>
+              <Icon name={o.icon} size={24} color={o.color} />
             </View>
             <View layout={{ flex: 1, gap: 2 }}>
               <T weight="semibold" numberOfLines={1}>{o.name[lang]}</T>
@@ -55,8 +55,8 @@ export function OccasionsPage({ lang }: { lang: Lang }) {
             </View>
             <View layout={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
               <View layout={{ width: 14, height: 14 }} style={{ background: (t.dark ? o.dark : o.light)[0], cornerRadius: 7 }} />
-              {o.effect !== undefined && <Icon name="sparkles" size={16} color={t.iconMuted} />}
-              {picked === o.id && <Icon name="check" size={18} color={t.primaryText} />}
+              {o.effect !== undefined && <Icon name="sparkles" size={20} color={t.iconMuted} />}
+              {picked === o.id && <Icon name="check" size={22} color={t.primaryText} />}
             </View>
           </Pressable>
         </View>
