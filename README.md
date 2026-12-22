@@ -2,7 +2,7 @@
 
 # Purnima
 
-A Nepali calendar for phones. Bikram Sambat and Gregorian dates side by side, tithi, sunrise and sunset, festivals and public holidays, plus reminders, notes and a daily routine. Schools, offices, government bodies and communities can publish their own holidays and events, and people follow them with a join code.
+A Nepali calendar for phones. Bikram Sambat and Gregorian dates side by side, tithi, sunrise and sunset, festivals and public holidays, plus reminders and a daily routine. Tonight's moon runs as a full-screen screensaver, upright or sideways, and as Android's own screen saver. Schools, offices, government bodies and communities can publish their own holidays and events, and people follow them with a join code.
 
 Built with [NitroUI](https://nitro-ui.dev) (React on Hermes, native views on iOS and Android).
 
@@ -19,15 +19,15 @@ The phone keeps everything it has synced in MMKV. On launch and when the app com
 
 Nobody can edit `core` over the API, not even the server's super token. The server reads `core/core.json` at start, checks it (`bun run core:check` lists every problem), and publishes only what changed.
 
-Notes, reminders and routines stay on the phone. The only thing the app downloads is the calendars you follow, and it sends nothing about you.
+Reminders and routines stay on the phone. The only thing the app downloads is the calendars you follow, and it sends nothing about you.
 
 ## Layout
 
 ```
 src/            the app
   lib/          dates, astronomy, festivals, recurrence (pure TypeScript, no UI)
-  state/        local stores: settings, reminders, notes, routines, sync
-  screens/      Calendar, Today, Routine, Reminders, Notes, Calendars, editors
+  state/        local stores: settings, reminders, routines, sync
+  screens/      Calendar, Today, Routine, Reminders, This month, Calendars, editors
   ui/           components, gestures, motion
   config.ts     default server and the calendars a fresh install follows
 shared/api.ts   the wire contract between app and server
