@@ -44,6 +44,8 @@ export interface LunarDay {
   readonly weekdayIndex: number
   readonly weekend: boolean
   readonly holiday: boolean
+  /** A day off I marked as a working day. */
+  readonly worked: boolean
   readonly festivals: readonly Festival[]
   readonly agenda: readonly AgendaItem[]
   readonly isKey: boolean
@@ -84,6 +86,7 @@ export interface LunarMonthModel {
 
 const COPY = {
   allDays: { en: 'All days', ne: 'सबै दिन' },
+  keyDates: { en: 'Key dates', ne: 'मुख्य तिथि' },
   keyDays: { en: 'Key days', ne: 'विशेष दिन' },
   lunarMonth: { en: 'Lunar month', ne: 'चन्द्रमास' },
   waxing: { en: 'Waxing', ne: 'बढ्दो चन्द्रमा' },
@@ -91,7 +94,6 @@ const COPY = {
   vriddhi: { en: 'Repeated tithi', ne: 'वृद्धि तिथि' },
   kshaya: { en: 'Skipped', ne: 'क्षय' },
   adhik: { en: 'Adhik', ne: 'अधिक' },
-  selected: { en: 'Selected', ne: 'छानिएको' },
   noKeyDays: { en: 'No key lunar days or events in this month', ne: 'यो महिनामा मुख्य तिथि वा कार्यक्रम छैनन्' },
 } as const
 
@@ -217,7 +219,6 @@ export function buildLunarMonth(
     const festivals = c.events
     const agenda = agendaDays.get(day) ?? []
     const wd = weekday(day)
-    const isWknd = (weekend & (1 << wd)) !== 0
     const isHoliday = c.holiday || festivals.some((f) => f.holiday)
     const skippedKey = skippedTithi !== undefined && isKeyTithi(skippedTithi)
     const isKey = badge !== 'normal' || skippedKey || festivals.length > 0 || agenda.length > 0 || day === today
@@ -249,8 +250,9 @@ export function buildLunarMonth(
       skippedTithi,
       num: c.num,
       weekdayIndex: wd,
-      weekend: isWknd,
+      weekend: c.weekend,
       holiday: isHoliday,
+      worked: c.worked,
       festivals,
       agenda,
       isKey,

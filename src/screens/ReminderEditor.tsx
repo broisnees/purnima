@@ -197,7 +197,7 @@ export function ReminderEditor({ route }: { route: { params: RootRoutes['Reminde
     <Header
       title={existing === undefined ? tr('addReminder', lang) : tr('reminder', lang)}
       leading={<IconButton icon="arrow-left" onPress={() => nav.goBack()} />}
-      actions={<IconButton icon="check" onPress={save} haptic={false} background={t.primary} color={t.onPrimary} size={40} iconSize={20} />}
+      actions={<IconButton icon="check" onPress={save} haptic={false} background={t.primary} color={t.onPrimary} size={44} iconSize={24} />}
     />
   )
 
@@ -219,7 +219,7 @@ export function ReminderEditor({ route }: { route: { params: RootRoutes['Reminde
           <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }} style={{ background: past ? t.dangerSoft : t.primarySoft, cornerRadius: 18 }}>
             {kind === 'tithi'
               ? <MoonGlyph tithi={target.tithi} size={34} dark={t.dark} />
-              : <Icon name={alarm ? 'alarm' : 'bell'} size={22} color={past ? t.danger : t.primaryText} />}
+              : <Icon name={alarm ? 'alarm' : 'bell'} size={26} color={past ? t.danger : t.primaryText} />}
             <View layout={{ flex: 1, gap: 2 }}>
               <T weight="bold" color={past ? t.danger : t.primaryText} numberOfLines={2}>{`${summary} · ${formatTime(at, lang)}`}</T>
               {before.length > 0 && (
@@ -241,8 +241,8 @@ export function ReminderEditor({ route }: { route: { params: RootRoutes['Reminde
           <Section title={tr('time', lang)}>
             {/* The time itself, large; tap it for the phone's own time picker. */}
             <Pressable onPress={chooseTime} haptic="light" pressScale={0.98} layout={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 72 }}>
-              <View layout={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.primarySoft, cornerRadius: 12 }}>
-                <Icon name="clock" size={22} color={t.primaryText} />
+              <View layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.primarySoft, cornerRadius: 12 }}>
+                <Icon name="clock" size={26} color={t.primaryText} />
               </View>
               <T size={28} weight="bold" color={t.foreground} layout={{ flex: 1 }} numberOfLines={1}>{formatTime(at, lang)}</T>
               <T size="sm" weight="semibold" color={t.primaryText}>{lang === 'ne' ? 'बदल्नुहोस्' : 'Change'}</T>
@@ -289,8 +289,8 @@ export function ReminderEditor({ route }: { route: { params: RootRoutes['Reminde
 
           <Section>
             <Pressable onPress={() => setAlarm(!alarm)} haptic="selection" pressScale={0.99} layout={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 68 }}>
-              <View layout={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }} style={{ background: alarm ? t.primarySoft : t.selected, cornerRadius: 12 }}>
-                <Icon name="alarm" size={22} color={alarm ? t.primaryText : t.secondary} />
+              <View layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} style={{ background: alarm ? t.primarySoft : t.selected, cornerRadius: 12 }}>
+                <Icon name="alarm" size={26} color={alarm ? t.primaryText : t.secondary} />
               </View>
               <View layout={{ flex: 1, gap: 2 }}>
                 <T weight="semibold" color={t.foreground}>{tr('ringAsAlarm', lang)}</T>
@@ -322,8 +322,8 @@ function DatePart({ lang, day, onDay, allowPast, title }: { lang: Lang; day: num
   return (
     <Section title={title ?? tr('date', lang)} trailing={
       <View layout={{ flexDirection: 'row' }}>
-        <IconButton icon="chevron-left" size={44} iconSize={20} onPress={() => { const n = addMonths(month, -1); if (inRange(n, primary)) setMonth(n) }} />
-        <IconButton icon="chevron-right" size={44} iconSize={20} onPress={() => { const n = addMonths(month, 1); if (inRange(n, primary)) setMonth(n) }} />
+        <IconButton icon="chevron-left" size={48} iconSize={24} onPress={() => { const n = addMonths(month, -1); if (inRange(n, primary)) setMonth(n) }} />
+        <IconButton icon="chevron-right" size={48} iconSize={24} onPress={() => { const n = addMonths(month, 1); if (inRange(n, primary)) setMonth(n) }} />
       </View>
     }>
       <View layout={{ padding: 8, alignItems: 'center' }}>
@@ -378,7 +378,7 @@ function TithiPart({ lang, target, mode, onTarget, onMode, onTemplate }: {
             <Pressable key={tpl.key} onPress={() => onTemplate(tpl)} haptic="selection" pressScale={0.94}
               layout={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 12 }}
               style={{ background: t.screen, cornerRadius: 20 }}>
-              <Icon name={tpl.icon} size={16} color={t.primaryText} />
+              <Icon name={tpl.icon} size={20} color={t.primaryText} />
               <T size="sm" weight="medium" color={t.foreground}>{tr(tpl.key, lang)}</T>
             </Pressable>
           ))}
@@ -391,18 +391,18 @@ function TithiPart({ lang, target, mode, onTarget, onMode, onTemplate }: {
           const on = mode === o.value
           return (
             <View key={o.value}>
-              {i > 0 && <Separator inset={66} />}
+              {i > 0 && <Separator inset={74} />}
               <Pressable onPress={() => onMode(o.value)} haptic="selection" pressScale={0.99}
                 layout={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12, minHeight: 64 }}>
-                <View layout={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }} style={{ background: on ? t.primary : t.selected, cornerRadius: 12 }}>
-                  <Icon name={o.icon} size={20} color={on ? t.onPrimary : t.secondary} />
+                <View layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} style={{ background: on ? t.primary : t.selected, cornerRadius: 12 }}>
+                  <Icon name={o.icon} size={24} color={on ? t.onPrimary : t.secondary} />
                 </View>
                 <View layout={{ flex: 1, gap: 2 }}>
                   <T weight={on ? 'bold' : 'semibold'} color={t.foreground}>{tr(o.key, lang)}</T>
                   <T size="footnote" color={t.secondary}>{tr(o.hint, lang)}</T>
                 </View>
-                <View layout={{ width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 0 : 2 }} style={{ background: on ? t.primary : undefined, borderColor: t.iconMuted, cornerRadius: 11 }}>
-                  {on && <Icon name="check" size={14} color={t.onPrimary} />}
+                <View layout={{ width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 0 : 2 }} style={{ background: on ? t.primary : undefined, borderColor: t.iconMuted, cornerRadius: 11 }}>
+                  {on && <Icon name="check" size={17} color={t.onPrimary} />}
                 </View>
               </Pressable>
             </View>
@@ -459,10 +459,10 @@ function TithiPart({ lang, target, mode, onTarget, onMode, onTemplate }: {
         </View>
         <Separator />
         <Pressable onPress={() => setFinding(!finding)} haptic="selection" layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 }}>
-          <Icon name="calendar-event" size={20} color={t.primaryText} />
+          <Icon name="calendar-event" size={24} color={t.primaryText} />
           <T weight="medium" color={t.primaryText} layout={{ flex: 1 }}>{tr('fromADate', lang)}</T>
           <View style={{ rotate: finding ? 180 : 0 }}>
-            <Icon name="chevron-down" size={18} color={t.iconMuted} />
+            <Icon name="chevron-down" size={22} color={t.iconMuted} />
           </View>
         </Pressable>
       </Section>

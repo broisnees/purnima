@@ -1,6 +1,6 @@
 /**
- * The month at a glance: its public holidays, festivals and tithis (Purnima, Aunsi, Ekadashi) in
- * date order. The This month page (screens/MonthDays) and the grid's list under the month share
+ * The month at a glance: its public holidays, festivals, events from followed calendars and tithis
+ * (Purnima, Aunsi, Ekadashi) in date order. The This month tab and page (screens/MonthDays) and the grid's list under the month share
  * these rows.
  */
 
@@ -15,12 +15,14 @@ import { useSettings } from '../state/settings'
 import { orgProfile } from '../state/sync'
 import { eventTone } from './CalendarBits'
 import { Chip, Separator } from './components'
-import { Icon, type IconName } from './Icon'
+import { EventMark } from './EventMark'
+import type { IconName } from './Icon'
 import { Pressable } from './Pressable'
 import { T } from './T'
 import { useTheme, type Theme } from './theme'
 
-export type GlanceKind = 'holiday' | 'festival' | 'moon'
+/** `event` is a followed organisation's event that is not a day off. */
+export type GlanceKind = 'holiday' | 'festival' | 'event' | 'moon'
 
 export interface GlanceItem {
   readonly key: string
@@ -29,6 +31,7 @@ export interface GlanceItem {
   readonly title: string
   /** Who published it, for an organisation's event. */
   readonly org?: string
+  readonly source?: string
   readonly icon: IconName
   readonly fg: string
   readonly bg: string
@@ -40,13 +43,14 @@ const MOON_TITHIS = new Set([10, 14, 25, 29])
 /** Every highlight of the month in date order: holidays first on a shared day, moon days last. */
 export function monthHighlights(model: MonthModel, lang: Lang, t: Theme): GlanceItem[] {
   const out: GlanceItem[] = []
-  const rank: Record<GlanceKind, number> = { holiday: 0, festival: 1, moon: 2 }
+  const rank: Record<GlanceKind, number> = { holiday: 0, festival: 1, event: 2, moon: 3 }
   for (const f of model.festivals) {
     const tone = eventTone(f, t)
-    const org = f.source !== undefined && f.source !== 'core' ? orgProfile(f.source)?.name : undefined
+    const followed = f.source !== undefined && f.source !== 'core'
+    const org = followed ? orgProfile(f.source)?.name : undefined
     out.push({
-      key: `f:${f.day}:${f.id ?? f.en}`, day: f.day, kind: f.holiday ? 'holiday' : 'festival',
-      title: lang === 'ne' ? f.ne : f.en, org, icon: festivalIcon(f), fg: tone.fg, bg: tone.bg,
+      key: `f:${f.day}:${f.id ?? f.en}`, day: f.day, kind: f.holiday ? 'holiday' : followed ? 'event' : 'festival',
+      title: lang === 'ne' ? f.ne : f.en, org, source: f.source, icon: festivalIcon(f), fg: tone.fg, bg: tone.bg,
     })
   }
   for (const c of model.cells) {
@@ -62,21 +66,20 @@ export function monthHighlights(model: MonthModel, lang: Lang, t: Theme): Glance
 }
 
 export type Filter = 'all' | GlanceKind
-export const FILTERS: readonly { value: Filter; label: 'searchAll' | 'glanceHolidays' | 'glanceFestivals' | 'glanceMoon' }[] = [
+export const FILTERS: readonly { value: Filter; label: 'searchAll' | 'glanceHolidays' | 'glanceFestivals' | 'glanceEvents' | 'glanceMoon' }[] = [
   { value: 'all', label: 'searchAll' },
   { value: 'holiday', label: 'glanceHolidays' },
   { value: 'festival', label: 'glanceFestivals' },
+  { value: 'event', label: 'glanceEvents' },
   { value: 'moon', label: 'glanceMoon' },
 ]
 
 /** The filter chips in a horizontal list, so the row scrolls sideways when it overflows. */
-let pickFilter = (_f: Filter) => {}
-export function onFilter(f: (x: Filter) => void) { pickFilter = f }
-export type FilterRows = { chip: { value: Filter; label: string; active: boolean; dark: boolean } }
+export type FilterRows = { chip: { value: Filter; label: string; active: boolean; dark: boolean; /** Per row: the tab and the pushed page can both be mounted. */ pick: (f: Filter) => void } }
 export const filterRenderers: ListRenderers<FilterRows> = {
   chip: ({ item }) => (
     <View layout={{ paddingRight: 8, justifyContent: 'center' }}>
-      <Chip compact active={item.data.active} label={item.data.label} onPress={() => pickFilter(item.data.value)} />
+      <Chip compact active={item.data.active} label={item.data.label} onPress={() => item.data.pick(item.data.value)} />
     </View>
   ),
 }
@@ -90,7 +93,7 @@ export function MonthDays({ items, lang, primary, onPick, onAdd }: {
   lang: Lang
   primary: 'bs' | 'ad'
   onPick: (day: number) => void
-  /** Adds a reminder, routine or note on a day, from a long press on any of its rows. */
+  /** Adds a reminder or routine on a day, from a long press on any of its rows. */
   onAdd?: (day: number) => void
 }) {
   const t = useTheme()
@@ -109,8 +112,8 @@ export function MonthDays({ items, lang, primary, onPick, onAdd }: {
         const sub = [first ? other : undefined, it.org].filter((x) => x !== undefined).join(' · ')
         return (
           <View key={it.key}>
-            {i > 0 && <Separator inset={first ? 0 : 74} />}
-            <View layout={{ flexDirection: 'row', alignItems: 'center' }} style={{ opacity: fadePast && past ? 0.45 : 1 }}>
+            {i > 0 && <Separator inset={first ? 0 : 84} />}
+            <View layout={{ flexDirection: 'row', alignItems: 'center' }} style={{ opacity: fadePast && past ? 0.6 : 1 }}>
             <Pressable
               onPress={() => onPick(it.day)}
               onLongPress={onAdd !== undefined ? () => onAdd(it.day) : undefined}
@@ -118,17 +121,15 @@ export function MonthDays({ items, lang, primary, onPick, onAdd }: {
               layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingRight: 14, paddingVertical: 8, minHeight: ROW }}
             >
               {/* The date tile once per day; a second item on the same day lines up under it. */}
-              <View layout={{ width: 48, alignItems: 'center' }}>
+              <View layout={{ width: 58, alignItems: 'center' }}>
                 {first && (
-                  <View layout={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }} style={{ background: n === 0 ? t.primary : t.selected, cornerRadius: 14 }}>
+                  <View layout={{ width: 58, minHeight: 58, paddingVertical: 3, alignItems: 'center', justifyContent: 'center' }} style={{ background: n === 0 ? t.primary : t.selected, cornerRadius: 14 }}>
                     <T size="caption" weight="medium" color={n === 0 ? t.onPrimary : t.secondary}>{WEEKDAYS_SHORT[lang][weekday(it.day)]!}</T>
                     <T size="headline" weight="bold" color={n === 0 ? t.onPrimary : it.kind === 'holiday' ? t.holiday : t.foreground}>{digits(num, lang)}</T>
                   </View>
                 )}
               </View>
-              <View layout={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }} style={{ background: it.bg, cornerRadius: 10 }}>
-                <Icon name={it.icon} size={18} color={it.fg} />
-              </View>
+              <EventMark source={it.source} icon={it.icon} size={24} color={it.fg} tile={{ size: 40, radius: 12, background: it.bg }} />
               <View layout={{ flex: 1, gap: 1 }}>
                 <T weight="semibold" color={it.kind === 'holiday' ? t.holiday : t.foreground} numberOfLines={2}>{it.title}</T>
                 {sub !== '' && <T size="sm" color={t.secondary} numberOfLines={1}>{sub}</T>}

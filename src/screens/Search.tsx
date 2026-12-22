@@ -1,8 +1,8 @@
 /**
  * Search the calendar and my own things: tithis ("shukla ekadashi", "poush purnima", "next aunsi",
  * "ekadashi saturday"), festivals, holidays ("holidays in magh"), dates in BS or AD, relative days
- * ("in 100 days") and my reminders and notes. Chips narrow it to one kind. A calendar result opens
- * the month on that day; a reminder or note opens it.
+ * ("in 100 days") and my reminders. Chips narrow it to one kind. A calendar result opens
+ * the month on that day; a reminder opens it.
  */
 
 import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
@@ -12,7 +12,6 @@ import { dateToDay, dayToAd, todayDay } from '../lib/bs'
 import { adLabel, bsLabel, weekdayName } from '../lib/format'
 import { relativeDays, tr, type Lang, type StringKey } from '../lib/i18n'
 import { allReminders } from '../state/reminders'
-import { allNotes } from '../state/notes'
 import { once } from '../lib/once'
 import { timed } from '../lib/perf'
 import { NO_RESULTS, isIndexed, search, searchScope, yearIndex, type Hit } from '../lib/search'
@@ -22,7 +21,9 @@ import { useSettings } from '../state/settings'
 import { orgProfile } from '../state/sync'
 import { eventTone } from '../ui/CalendarBits'
 import { Chip, Empty, Header, IconButton, KeyboardDismissLayer, Page } from '../ui/components'
-import { Icon, iconOr, type IconName } from '../ui/Icon'
+import { EventMark } from '../ui/EventMark'
+import { festivalIcon } from '../lib/festivalIcons'
+import { Icon, type IconName } from '../ui/Icon'
 import { Pressable } from '../ui/Pressable'
 import { T } from '../ui/T'
 import { DARK, LIGHT, useTheme } from '../ui/theme'
@@ -32,11 +33,13 @@ type Rows = {
   header: { readonly title: string; readonly dark: boolean }
   result: {
     readonly day: number
-    /** Opens this instead of the day: `r:<id>` a reminder, `n:<id>` a note. */
+    /** Opens this instead of the day: `r:<id>` a reminder. */
     readonly open?: string
     /** "In 5 days", "Today": how far the day is. */
     readonly rel: string
     readonly icon: IconName
+    /** The event's calendar, for its logo. */
+    readonly source?: string
     readonly color: string
     readonly title: string
     readonly sub: string
@@ -101,7 +104,7 @@ const renderers: ListRenderers<Rows> = {
     const t = item.data.dark ? DARK : LIGHT
     return (
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 20, paddingTop: 12 }}>
-        <Icon name="clock" size={14} color={t.primaryText} />
+        <Icon name="clock" size={17} color={t.primaryText} />
         <T size="footnote" weight="medium" color={t.primaryText}>{item.data.text}</T>
       </View>
     )
@@ -129,19 +132,14 @@ function dateLine(day: number, lang: Lang, primary: 'bs' | 'ad'): string {
 
 interface Mine {
   readonly reminders: readonly { id: string; title: string; at: number }[]
-  readonly notes: readonly { id: string; title: string; snippet: string; updated: number }[]
 }
 
-/** My reminders and notes whose text holds the query. Both lists are small and already in memory. */
+/** My reminders whose title holds the query. The list is small and already in memory. */
 function searchMine(raw: string): Mine {
   const q = raw.trim().toLowerCase()
-  if (q.length < 2) return { reminders: [], notes: [] }
+  if (q.length < 2) return { reminders: [] }
   const reminders = allReminders().filter((r) => !r.done && r.title.toLowerCase().includes(q)).slice(0, 20).map((r) => ({ id: r.id, title: r.title, at: r.at }))
-  const notes = allNotes().filter((n) => n.text.toLowerCase().includes(q)).slice(0, 20).map((n) => {
-    const lines = n.text.split('\n').filter((l) => l.trim() !== '')
-    return { id: n.id, title: lines[0] ?? '', snippet: lines.slice(1).join(' ').slice(0, 80), updated: n.updated }
-  })
-  return { reminders, notes }
+  return { reminders }
 }
 
 function rows(hits: ReturnType<typeof search>, mine: Mine, kind: Kind, q: string, lang: Lang, primary: 'bs' | 'ad', dark: boolean, today: number, past: boolean, tithiTitle?: string): ListItem<Rows>[] {
@@ -167,7 +165,7 @@ function rows(hits: ReturnType<typeof search>, mine: Mine, kind: Kind, q: string
         out.push({
           type: 'result',
           key: `e:${f.id ?? f.en}:${h.day}`,
-          data: { ...base, icon: iconOr(f.icon), color: eventTone(f, theme).fg, title: lang === 'ne' ? f.ne : f.en, sub: extra !== '' ? `${dateLine(h.day, lang, primary)} · ${extra}` : dateLine(h.day, lang, primary) },
+          data: { ...base, source: f.source, icon: festivalIcon(f), color: eventTone(f, theme).fg, title: lang === 'ne' ? f.ne : f.en, sub: extra !== '' ? `${dateLine(h.day, lang, primary)} · ${extra}` : dateLine(h.day, lang, primary) },
         })
       } else {
         const label = h.cal === 'bs' ? bsLabel(h.day, lang, true) : adLabel(h.day, lang, true)
@@ -191,13 +189,6 @@ function rows(hits: ReturnType<typeof search>, mine: Mine, kind: Kind, q: string
       out.push({ type: 'result', key: `r:${r.id}`, data: { day, open: `r:${r.id}`, dark, rel: rel(day), icon: 'bell', color: theme.primaryText, title: r.title, sub: dateLine(day, lang, primary) } })
     }
   }
-  if (show('mine') && mine.notes.length > 0) {
-    out.push({ type: 'header', key: 'h:notes', data: { title: tr('notes', lang), dark } })
-    for (const n of mine.notes) {
-      const day = dateToDay(new Date(n.updated))
-      out.push({ type: 'result', key: `n:${n.id}`, data: { day, open: `n:${n.id}`, dark, rel: '', icon: 'notes', color: theme.secondary, title: n.title, sub: n.snippet !== '' ? n.snippet : dateLine(day, lang, primary) } })
-    }
-  }
   if (!out.some((r) => r.type !== 'note')) {
     out.push({ type: 'empty', key: 'none', data: { title: tr('searchNone', lang), body: tr('searchHintBody', lang) } })
   }
@@ -211,7 +202,7 @@ export function SearchScreen() {
   // Both lists start filled, so the first frame already has its final layout (no empty-then-fill flash).
   const [source] = useState(() => {
     const s = createSource()
-    s.replaceData(rows(NO_RESULTS, { reminders: [], notes: [] }, 'all', '', lang, primary, t.dark, todayDay(), false))
+    s.replaceData(rows(NO_RESULTS, { reminders: [] }, 'all', '', lang, primary, t.dark, todayDay(), false))
     return s
   })
   const [query, setQuery] = useState('')
@@ -220,7 +211,6 @@ export function SearchScreen() {
 
   pick = (day, open) => {
     if (open?.startsWith('r:')) return once(() => nav.push('Reminder', { id: open.slice(2) }))
-    if (open?.startsWith('n:')) return once(() => nav.push('Note', { id: open.slice(2) }))
     requestJump(day)
     nav.goBack()
   }
@@ -253,7 +243,7 @@ export function SearchScreen() {
   const scope = useMemo(() => searchScope(today, primary, past), [today, primary, past])
   const typing = query.trim() !== ''
   const hits = useMemo(() => (typing ? timed(`search "${query}"`, () => search(query, today, scope)) : NO_RESULTS), [typing, query, today, scope])
-  const mine = useMemo(() => (typing ? searchMine(query) : { reminders: [], notes: [] }), [typing, query])
+  const mine = useMemo(() => (typing ? searchMine(query) : { reminders: [] }), [typing, query])
   useLayoutEffect(() => {
     source.replaceData(rows(hits, mine, kind, query, lang, primary, t.dark, today, past))
   }, [source, hits, mine, kind, lang, primary, t.dark, query, today, past])
@@ -267,22 +257,22 @@ export function SearchScreen() {
   }
 
   return (
-    <Page header={<Header title={tr('search', lang)} leading={<IconButton icon="arrow-left" onPress={() => nav.goBack()} />} actions={<IconButton icon="moon-stars" size={40} onPress={moon} />} />}>
+    <Page header={<Header title={tr('search', lang)} leading={<IconButton icon="arrow-left" onPress={() => nav.goBack()} />} actions={<IconButton icon="moon-stars" size={44} onPress={moon} />} />}>
       <View layout={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 }}>
         <View layout={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6, minHeight: 52, gap: 4 }} style={{ background: t.groupedCard, cornerRadius: 26 }}>
-          <Icon name="search" size={20} color={t.iconMuted} />
+          <Icon name="search" size={24} color={t.iconMuted} />
           <TextInput ref={input} placeholder={tr('searchPlaceholder', lang)} layout={{ flex: 1, height: 44, marginLeft: 6 }} onTextChanged={(c) => setQuery(c.text)} />
           {/* Clear sits just inside the clock and keeps its slot while hidden, so nothing moves as I type
               and the clock stays pinned to the edge. */}
           <View style={{ opacity: query !== '' ? 1 : 0 }}>
-            <IconButton icon="x" size={36} iconSize={18} color={t.iconMuted} keepKeyboard haptic={false} onPress={() => { input.current?.setText(''); setQuery('') }} />
+            <IconButton icon="x" size={42} iconSize={22} color={t.iconMuted} keepKeyboard haptic={false} onPress={() => { input.current?.setText(''); setQuery('') }} />
           </View>
           {/* Earlier years: off by default, so results start today and run a year ahead. */}
-          <IconButton icon="clock" size={40} iconSize={18} keepKeyboard haptic="light" color={past ? t.onPrimary : t.iconMuted} background={past ? t.primary : undefined} onPress={() => setPast(!past)} />
+          <IconButton icon="clock" size={44} iconSize={22} keepKeyboard haptic="light" color={past ? t.onPrimary : t.iconMuted} background={past ? t.primary : undefined} onPress={() => setPast(!past)} />
         </View>
       </View>
       {/* Kinds scroll sideways across the full width. */}
-      <List dataSource={kindSource} renderers={kindRenderers} horizontal layout={{ flex: 0, height: 34 }} contentPadding={{ left: 16, right: 8 }} showsHorizontalScrollIndicator={false} />
+      <List dataSource={kindSource} renderers={kindRenderers} horizontal layout={{ flex: 0, height: 40 }} contentPadding={{ left: 16, right: 8 }} showsHorizontalScrollIndicator={false} />
       <View layout={{ flex: 1 }}>
         <List dataSource={source} renderers={renderers} layout={{ flex: 1 }} contentPadding={{ bottom: 24 }} showsVerticalScrollIndicator={false} />
         <KeyboardDismissLayer />
@@ -291,13 +281,11 @@ export function SearchScreen() {
   )
 }
 
-function ResultRow({ day, open, rel, icon, color, title, sub, dark }: Rows['result']) {
+function ResultRow({ day, open, rel, icon, source, color, title, sub, dark }: Rows['result']) {
   const t = dark ? DARK : LIGHT
   return (
     <Pressable onPress={() => pick(day, open)} pressScale={0.985} layout={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10, minHeight: 64 }}>
-      <View layout={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.groupedCard, cornerRadius: 12 }}>
-        <Icon name={icon} size={20} color={color} />
-      </View>
+      <EventMark source={source} icon={icon} size={20} color={color} tile={{ size: 38, radius: 12, background: t.groupedCard }} />
       <View layout={{ flex: 1 }}>
         <T weight="medium" color={t.foreground} numberOfLines={1}>{title}</T>
         <T size="sm" color={t.secondary} numberOfLines={1}>{sub}</T>

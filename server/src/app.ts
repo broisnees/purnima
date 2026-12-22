@@ -1,6 +1,6 @@
 /**
  * The Bun server: bun:sqlite on disk, dashboard files read from the repo, bs.js bundled on first
- * request. The routes live in routes.ts; worker/index.ts runs the same routes in a Durable Object.
+ * request. The routes live in routes.ts; worker/index.ts runs the same routes on Cloudflare D1.
  */
 import { buildCalendar } from './calendar'
 import { type CoreData, loadCore } from './core'

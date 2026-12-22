@@ -5,10 +5,12 @@ import type { Festival } from '../lib/festivals'
 import { digits, tr, type Lang } from '../lib/i18n'
 import { rangeLabel, routineColor, tick, useDayProgress, useDoneOn, type Routine } from '../state/routines'
 import { orgProfile } from '../state/sync'
+import { toggleWorkDay } from '../state/workDays'
 import { Section, Separator } from './components'
 import { haptic } from './feedback'
 import { festivalIcon } from '../lib/festivalIcons'
 import { canExplain, explain } from './ExplainSheet'
+import { EventMark } from './EventMark'
 import { Icon } from './Icon'
 import { Pressable } from './Pressable'
 import { T } from './T'
@@ -44,7 +46,7 @@ export function EventPill({ f, lang }: { f: Festival; lang: Lang }) {
       layout={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingHorizontal: 12, minHeight: 30, maxWidth: '100%' }}
       style={{ background: tone.bg, cornerRadius: 15 }}
     >
-      <Icon name={festivalIcon(f)} size={16} color={tone.fg} />
+      <EventMark source={f.source} icon={festivalIcon(f)} size={16} color={tone.fg} />
       <T size="sm" weight="semibold" color={tone.fg} numberOfLines={1} layout={{ flexShrink: 1 }}>
         {org !== undefined ? `${eventText(f, lang)} · ${org}` : eventText(f, lang)}
       </T>
@@ -63,7 +65,7 @@ export function EventLine({ f, lang }: { f: Festival; lang: Lang }) {
       pressScale={0.98}
       layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}
     >
-      <Icon name={festivalIcon(f)} size={18} color={t.iconMuted} />
+      <EventMark source={f.source} icon={festivalIcon(f)} size={18} color={t.iconMuted} />
       <View layout={{ flex: 1 }}>
         <T weight="medium" color={t.foreground} numberOfLines={2}>{lang === 'ne' ? f.ne : f.en}</T>
         {(org !== undefined || f.note !== undefined) && (
@@ -81,6 +83,29 @@ export function HolidayPill({ lang }: { lang: Lang }) {
     <View layout={{ paddingHorizontal: 8, height: 22, justifyContent: 'center' }} style={{ background: t.dangerSoft, cornerRadius: 11 }}>
       <T size="caption" weight="semibold" color={t.holiday} numberOfLines={1}>{tr('holiday', lang)}</T>
     </View>
+  )
+}
+
+/** Says a day off is a working day for me, in plain grey: nothing about it is special any more. */
+export function WorkingPill({ lang }: { lang: Lang }) {
+  const t = useTheme()
+  return (
+    <View layout={{ paddingHorizontal: 8, height: 22, justifyContent: 'center' }} style={{ background: `${t.secondary}26`, cornerRadius: 11 }}>
+      <T size="caption" weight="semibold" color={t.secondary} numberOfLines={1}>{tr('workingDay', lang)}</T>
+    </View>
+  )
+}
+
+/** On a day off: turns it into a working day for me, and back. */
+export function WorkDayButton({ day, status, lang }: { day: number; status: 'off' | 'worked'; lang: Lang }) {
+  const t = useTheme()
+  return (
+    <Pressable onPress={() => toggleWorkDay(day, lang)} haptic="light" pressScale={0.97}
+      layout={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16 }}
+      style={{ background: t.card, cornerRadius: 14 }}>
+      <Icon name={status === 'off' ? 'briefcase' : 'calendar-event'} size={20} color={t.primaryText} />
+      <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{tr(status === 'off' ? 'markWorking' : 'markHoliday', lang)}</T>
+    </Pressable>
   )
 }
 
@@ -102,7 +127,7 @@ export function RoutineSection({ routines, day, lang, onOpen }: { routines: read
             {/* Sibling hit areas: the circle ticks, the rest opens. */}
             <View layout={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, minHeight: 56 }}>
               <Pressable onPress={() => haptic(tick(r, day) ? 'success' : 'selection')} pressScale={0.8} layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={done ? 'circle-check' : 'circle'} size={22} color={done ? c : t.iconMuted} />
+                <Icon name={done ? 'circle-check' : 'circle'} size={26} color={done ? c : t.iconMuted} />
               </Pressable>
               <Pressable onPress={() => onOpen(r.id)} pressScale={0.98} layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4, paddingRight: 16, minHeight: 56 }}>
                 <T weight="medium" color={done ? t.secondary : t.foreground} numberOfLines={1} layout={{ flex: 1 }} style={{ opacity: done ? 0.6 : 1 }}>{r.title}</T>

@@ -108,15 +108,26 @@ platform :android do
     File.open(ENV['GITHUB_OUTPUT'], 'a') { |f| f.puts("code=#{code}") } if ENV['GITHUB_OUTPUT']
   end
 
-  desc 'Promote a specified internal testing version to production'
-  lane :production do |options|
+  # Moves a build that is on internal testing to another track, unchanged and with the same notes.
+  private_lane :promote do |options|
     code = Integer(options.fetch(:code))
     key = env!('PLAY_JSON_KEY_PATH')
     codes = google_play_track_version_codes(track: 'internal', json_key: key, package_name: BUNDLE_ID)
     UI.user_error!('Version is not on internal testing') unless codes.include?(code)
     upload_to_play_store(json_key: key, package_name: BUNDLE_ID, track: 'internal',
-                         version_code: code, track_promote_to: 'production', track_promote_release_status: 'completed',
+                         version_code: code, track_promote_to: options.fetch(:to), track_promote_release_status: 'completed',
                          skip_upload_apk: true, skip_upload_aab: true, skip_upload_metadata: true,
                          skip_upload_images: true, skip_upload_screenshots: true, skip_upload_changelogs: true)
+  end
+
+  desc 'Promote a specified internal testing version to closed testing'
+  lane :closed do |options|
+    # Play's API name for the default closed testing track.
+    promote(code: options.fetch(:code), to: 'alpha')
+  end
+
+  desc 'Promote a specified internal testing version to production'
+  lane :production do |options|
+    promote(code: options.fetch(:code), to: 'production')
   end
 end

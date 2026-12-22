@@ -14,9 +14,11 @@
   "preview_urls": false,
   "build": { "command": "bun scripts/build-assets.ts" },
   "assets": { "directory": "./dist" },
-  "durable_objects": {
-    "bindings": [{ "name": "THITHI", "class_name": "Thithi" }]
-  },
+  // Users, calendars and events. Tables: `wrangler d1 migrations apply purnima --remote` before a deploy that needs them.
+  "d1_databases": [{ "binding": "DB", "database_name": "purnima", "database_id": "8f014ee2-72b5-4fb6-a00a-d25282456bf7", "migrations_dir": "migrations" }],
+  // Run next to the database (Seoul): a request makes a few trips to it and only one to the phone.
+  "placement": { "region": "aws:ap-northeast-2" },
+  // The Durable Object that held the data before D1. No binding: only its class and data remain.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Thithi"] }],
   "vars": {
     "THITHI_PUBLIC_URL": "https://purnima.safis.fyi"

@@ -4,8 +4,9 @@ const app = createApp({ dbPath: process.env.THITHI_DB ?? './data/thithi.db', adm
 // Behind a TLS proxy every request comes from the proxy; trust its X-Forwarded-For only when told to.
 const trustProxy = process.env.THITHI_TRUST_PROXY === '1'
 
-if (app.createdAdminToken !== undefined) {
-  console.log(`\nSuper admin token (shown once, only its hash is stored):\n\n  ${app.createdAdminToken}\n`)
+const { createdAdminToken } = await app.start()
+if (createdAdminToken !== undefined) {
+  console.log(`\nSuper admin token (shown once, only its hash is stored):\n\n  ${createdAdminToken}\n`)
 }
 
 const server = Bun.serve({

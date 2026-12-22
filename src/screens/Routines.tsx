@@ -9,6 +9,7 @@ import {
   tick, getRoutine, targetOf, useCountsOn, dayProgress, useDayProgress, useDoneOn, useJournal, useRoutinesOn, useRoutinesVersion, type Routine,
 } from '../state/routines'
 import { useSettings } from '../state/settings'
+import { useCalendarDataVersion } from '../state/sync'
 import { isWeekend, useWeek, weekOf } from '../state/week'
 import { Chip, Empty, Header, IconButton, KeyboardDismissLayer, Page, Section, useKeyboardLiftInTab, useKeyboardUp, TodayPill } from '../ui/components'
 import { haptic } from '../ui/feedback'
@@ -77,6 +78,7 @@ export function RoutinesScreen() {
   const w = useWeek()
   // The strip redraws its dots when any tick or item changes.
   const routinesVer = useRoutinesVersion()
+  const dataVersion = useCalendarDataVersion()
   // Store hooks: each hands back a new value exactly when that data changes, so a tick, a new item
   // or a deleted one shows at once. Cached per day in the store: a tick recomputes only its day.
   const list = useRoutinesOn(day)
@@ -109,7 +111,7 @@ export function RoutinesScreen() {
       subtitle={`${weekdayName(day, lang)} · ${primary === 'bs' ? bsLabel(day, lang) : adLabel(day, lang)}`}
       actions={
         <>
-          <IconButton icon="plus" onPress={() => actions.open()} background={t.primary} color={t.onPrimary} size={40} iconSize={20} />
+          <IconButton icon="plus" onPress={() => actions.open()} background={t.primary} color={t.onPrimary} size={44} iconSize={24} />
         </>
       }
     />
@@ -128,7 +130,7 @@ export function RoutinesScreen() {
               const p = dayProgress(d)
               return p.total === 0 ? undefined : p.done === p.total ? t.success : p.done > 0 ? t.primary : d === day ? `${t.screen}99` : t.iconMuted
             }}
-            dotKey={`${routinesVer}:${JSON.stringify(w)}`}
+            dotKey={`${routinesVer}:${dataVersion}:${JSON.stringify(w)}`}
             onPick={setDay}
           />
 
@@ -181,7 +183,7 @@ function ProgressCard({ done, total, lang }: { done: number; total: number; lang
   return (
     <View layout={{ paddingHorizontal: 16, paddingVertical: 14, gap: 10 }} style={{ background: t.groupedCard, cornerRadius: 18 }}>
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {all && <Icon name="circle-check" size={18} color={t.success} />}
+        {all && <Icon name="circle-check" size={22} color={t.success} />}
         <T weight="semibold" color={all ? t.success : t.foreground} layout={{ flex: 1 }}>{label}</T>
         <T size="sm" weight="medium" color={t.secondary}>{`${digits(Math.round(share * 100), lang)}%`}</T>
       </View>
@@ -231,7 +233,7 @@ const ItemRow = memo(function ItemRow({ r, day, done, count, live, lang, actions
               <T size="caption" weight="bold" color={count > 0 ? c : t.secondary}>{digits(count, lang)}</T>
             </View>
           ) : (
-            <Icon name={done ? 'circle-check' : 'circle'} size={26} color={done ? c : t.iconMuted} />
+            <Icon name={done ? 'circle-check' : 'circle'} size={30} color={done ? c : t.iconMuted} />
           )}
         </Pressable>
         <Pressable onPress={() => actions.open(r.id)} pressScale={0.985} layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 2, paddingRight: 16, minHeight: 64 }}>
@@ -243,12 +245,12 @@ const ItemRow = memo(function ItemRow({ r, day, done, count, live, lang, actions
             {live && <T size="sm" weight="semibold" color={c}>{tr('nowLabel', lang)}</T>}
             <T size="sm" color={t.secondary} numberOfLines={1} layout={{ flexShrink: 1 }}>{rangeLabel(r, lang)}</T>
             {target > 1 && <T size="sm" weight="semibold" color={c}>{`${digits(Math.min(count, target), lang)}/${digits(target, lang)}`}</T>}
-            {repeating && <Icon name="repeat" size={13} color={t.iconMuted} />}
-            {r.remind && r.anytime !== true && <Icon name="alarm" size={13} color={t.iconMuted} />}
+            {repeating && <Icon name="repeat" size={16} color={t.iconMuted} />}
+            {r.remind && r.anytime !== true && <Icon name="alarm" size={16} color={t.iconMuted} />}
           </View>
         </View>
-        <View layout={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center' }} style={{ background: `${c}1f`, cornerRadius: 10, opacity: done ? 0.5 : 1 }}>
-          <Icon name={iconOr(r.icon, 'clock')} size={18} color={c} />
+        <View layout={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }} style={{ background: `${c}1f`, cornerRadius: 10, opacity: done ? 0.5 : 1 }}>
+          <Icon name={iconOr(r.icon, 'clock')} size={22} color={c} />
         </View>
         </Pressable>
       </View>
@@ -291,7 +293,7 @@ function Composer({ day, isToday, lang }: { day: number; isToday: boolean; lang:
 
   return (
     <View layout={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6, minHeight: 52, gap: 8 }} style={{ background: t.groupedCard, cornerRadius: 26 }}>
-      <Icon name="plus" size={20} color={t.iconMuted} />
+      <Icon name="plus" size={24} color={t.iconMuted} />
       <TextInput
         ref={input}
         // Single line, like the reminder field: it centres on the icons. (A multiline field draws
@@ -310,14 +312,14 @@ function Composer({ day, isToday, lang }: { day: number; isToday: boolean; lang:
       {at >= 0 ? (
         <Pressable onPress={() => setAt(-1)} haptic="light" keepKeyboard layout={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 32 }} style={{ background: t.primarySoft, cornerRadius: 16 }}>
           <T size="sm" weight="semibold" color={t.primaryText}>{formatTime(dayToMs(day) + at * 60_000, lang)}</T>
-          <Icon name="x" size={14} color={t.primaryText} />
+          <Icon name="x" size={17} color={t.primaryText} />
         </Pressable>
       ) : (
-        <IconButton icon="clock" onPress={chooseTime} color={t.iconMuted} size={40} iconSize={20} />
+        <IconButton icon="clock" onPress={chooseTime} color={t.iconMuted} size={44} iconSize={24} />
       )}
       {/* Always in place; dimmed while empty, so the field never resizes as I type. */}
       <View style={{ opacity: text.trim() === '' ? 0.35 : 1 }}>
-        <IconButton icon="arrow-up" onPress={() => { if (text.trim() !== '') submit(text) }} background={text.trim() === '' ? t.separator : t.primary} color={text.trim() === '' ? t.iconMuted : t.onPrimary} size={40} iconSize={20} keepKeyboard haptic={text.trim() === '' ? false : undefined} />
+        <IconButton icon="arrow-up" onPress={() => { if (text.trim() !== '') submit(text) }} background={text.trim() === '' ? t.separator : t.primary} color={text.trim() === '' ? t.iconMuted : t.onPrimary} size={44} iconSize={24} keepKeyboard haptic={text.trim() === '' ? false : undefined} />
       </View>
     </View>
   )
@@ -335,7 +337,7 @@ function JournalCard({ day, isToday, lang, writing, onWrite }: { day: number; is
         {empty ? (
           <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View layout={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.primarySoft, cornerRadius: 20 }}>
-              <Icon name="pencil" size={18} color={t.primaryText} />
+              <Icon name="pencil" size={22} color={t.primaryText} />
             </View>
             <View layout={{ flex: 1, gap: 2 }}>
               <T weight="medium" color={t.foreground}>{tr(isToday ? 'howDidItGo' : 'howDidDayGo', lang)}</T>
@@ -346,7 +348,7 @@ function JournalCard({ day, isToday, lang, writing, onWrite }: { day: number; is
           <>
             <T color={t.foreground} numberOfLines={8}>{text}</T>
             <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Icon name="pencil" size={14} color={t.iconMuted} />
+              <Icon name="pencil" size={17} color={t.iconMuted} />
               <T size="caption" weight="medium" color={t.muted} layout={{ flex: 1 }}>{tr('tapToEdit', lang)}</T>
               <T size="caption" color={t.muted}>{`${digits(words, lang)} ${tr(words === 1 ? 'word' : 'words', lang)}`}</T>
             </View>

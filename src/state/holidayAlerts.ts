@@ -10,6 +10,7 @@ import { eventsOn } from '../lib/remote'
 import { tr } from '../lib/i18n'
 import { nativeAlarms, registerAlarmOwner, rescheduleAll } from './reminders'
 import { getSettings } from './settings'
+import { subscribeSync } from './sync'
 
 export type HolidayAlerts = 'off' | 'holidays' | 'all'
 
@@ -39,6 +40,8 @@ function armAll(): string[] {
 }
 
 registerAlarmOwner(armAll)
+// A holiday moved, added or removed by a sync moves its alert too.
+subscribeSync(() => { if (getSettings().holidayAlerts !== 'off') rescheduleAll() })
 
 /** Re-arms after the setting changes; switching off clears them (retainOnly drops unlisted ids). */
 export function applyHolidayAlerts() {

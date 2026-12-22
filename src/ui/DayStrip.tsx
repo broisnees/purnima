@@ -9,7 +9,8 @@ import { DARK, LIGHT } from './theme'
 /** Days the strip spans around today: four months back, a year ahead. */
 const BACK = 120
 const AHEAD = 365
-const CELL = 46
+const CELL = 52
+const HEIGHT = 74
 
 type Rows = {
   day: {
@@ -31,17 +32,17 @@ const renderers: ListRenderers<Rows> = {
     const { d, wd, num, on, red, dot, dark, pick } = item.data
     const t = dark ? DARK : LIGHT
     return (
-      <View layout={{ paddingRight: 6, height: 62 }}>
+      <View layout={{ paddingRight: 6, height: HEIGHT }}>
         <Pressable
           onPress={() => pick.current(d)}
           haptic="selection"
           pressScale={0.9}
-          layout={{ width: CELL, height: 62, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+          layout={{ width: CELL, height: HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2 }}
           style={{ background: on ? t.foreground : t.groupedCard, cornerRadius: 16 }}
         >
           <T size="caption" weight="medium" color={on ? t.screen : red ? t.holiday : t.secondary} numberOfLines={1}>{wd}</T>
-          <T size="body" weight="bold" color={on ? t.screen : red ? t.holiday : t.foreground}>{num}</T>
-          <View layout={{ position: 'absolute', bottom: 6, width: 5, height: 5 }} style={{ background: dot, cornerRadius: 2.5 }} />
+          <T size="headline" weight="bold" color={on ? t.screen : red ? t.holiday : t.foreground}>{num}</T>
+          <View layout={{ position: 'absolute', bottom: 5, width: 6, height: 6 }} style={{ background: dot, cornerRadius: 3 }} />
         </Pressable>
       </View>
     )
@@ -97,7 +98,7 @@ export function DayStrip({ day, today, lang, primary, dark, isRed, dot, dotKey, 
       renderers={renderers}
       horizontal
       anchorItem={{ type: 'day', key: String(day), alignment: 0.5 }}
-      layout={{ flex: 0, height: 62, marginHorizontal: -16 }}
+      layout={{ flex: 0, height: HEIGHT, marginHorizontal: -16 }}
       contentPadding={{ left: 16, right: 10 }}
       showsHorizontalScrollIndicator={false}
     />

@@ -5,7 +5,7 @@
  * creating native views. Rows are prepared once per month or data change.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { List, ListDataSource, View, type ListItem, type ListRenderers } from 'nitro-ui-renderer'
 import { tithiName } from '../lib/astro'
 import { dayToBs } from '../lib/bs'
@@ -20,9 +20,10 @@ import { useSettings, type TimelinePrefs } from '../state/settings'
 import { useTabReselect } from '../state/tabs'
 import { orgProfile } from '../state/sync'
 import { festivalIcon } from '../lib/festivalIcons'
-import { HolidayPill } from '../ui/CalendarBits'
+import { HolidayPill, WorkingPill } from '../ui/CalendarBits'
 import { canExplain, explain } from '../ui/ExplainSheet'
-import { Icon, type IconName } from '../ui/Icon'
+import { EventMark } from '../ui/EventMark'
+import type { IconName } from '../ui/Icon'
 import { Pressable } from '../ui/Pressable'
 import { T } from '../ui/T'
 import { DARK, LIGHT, useTheme } from '../ui/theme'
@@ -61,6 +62,7 @@ interface DayData {
   readonly red: boolean
   /** A public holiday: tagged on the day itself, not on each event. */
   readonly holiday: boolean
+  readonly worked: boolean
   readonly today: boolean
   readonly selected: boolean
   /** Before today, drawn faded. */
@@ -120,9 +122,7 @@ export interface BuildInput {
   selected: number
   lang: Lang
   primary: 'bs' | 'ad'
-  weekend: number
   agendaDays: ReadonlyMap<number, readonly AgendaItem[]>
-  dataKey: string
   prefs: TimelinePrefs
   dark: boolean
   inert?: boolean
@@ -132,7 +132,7 @@ export interface BuildInput {
 
 /** Every row of the timeline for a month (or a slice of it), shaped by the Timeline preferences. */
 export function buildRows(input: BuildInput): ListItem<Rows>[] {
-  const { model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs: p, dark } = input
+  const { model, today, selected, lang, primary, agendaDays, prefs: p, dark } = input
   const inert = input.inert === true
   const from = Math.max(model.first, input.from ?? model.first)
   const to = Math.min(model.last, input.to ?? model.last)
@@ -142,7 +142,9 @@ export function buildRows(input: BuildInput): ListItem<Rows>[] {
     key: `${p.side}${p.density}${p.tile}${p.large}${dark}`,
   }
   const out: ListItem<Rows>[] = []
-  const base = `${model.key}|${dataKey}|${lang}|${look.key}|${p.other}${p.tithi}${p.paksha}`
+  // Rows compare by what they draw, never by a data version: after a sync only the rows whose text
+  // changed bind again, so the rest of the list stays still.
+  const base = `${model.id}|${lang}|${look.key}|${p.other}${p.tithi}${p.paksha}`
   for (const c of model.cells) {
     if (!c.inMonth || c.day < from || c.day > to) continue
     const day = c.day
@@ -175,29 +177,32 @@ export function buildRows(input: BuildInput): ListItem<Rows>[] {
         : p.paksha ? tr(c.tithi < 15 ? 'shukla' : 'krishna', lang) : '',
       other,
     ].filter((x) => x !== '').join(' · ')
+    const title = `${WEEKDAYS_SHORT[lang][wd]!} · ${primary === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true)}`
+    const red = c.weekend || c.holiday
     out.push({
       type: sub === '' ? 'day1' : 'day',
       key: String(day),
       data: {
         day,
         num: digits(c.num, lang),
-        title: `${WEEKDAYS_SHORT[lang][wd]!} · ${primary === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true)}`,
+        title,
         sub,
-        red: (weekend & (1 << wd)) !== 0 || c.holiday,
+        red,
         holiday: c.holiday,
+        worked: c.worked,
         today: isToday,
         selected: isSel,
         past,
         look,
         inert,
-        sig: `${base}|${sub}|${c.holiday}|${isToday}|${isSel}|${past}`,
+        sig: `${base}|${title}|${sub}|${red}|${c.holiday}|${c.worked}|${isToday}|${isSel}|${past}`,
       },
     })
     const rows = events.length + its.length
     events.forEach((e, i) => {
       const text = e.sub !== '' ? `${e.text}  ·  ${e.sub}` : e.text
       const last = i === rows - 1
-      out.push({ type: 'event', key: `${day}:e${i}`, data: { day, f: e.f, text, icon: e.icon, color: e.color, holiday: e.holiday, last, past, look, inert, sig: `${base}|${text}|${e.icon}|${e.color}|${e.holiday}|${last}|${past}` } })
+      out.push({ type: 'event', key: `${day}:e:${e.f?.source ?? 'local'}:${e.f?.id ?? e.f?.en}`, data: { day, f: e.f, text, icon: e.icon, color: e.color, holiday: e.holiday, last, past, look, inert, sig: `${base}|${e.f?.source ?? ''}|${text}|${e.icon}|${e.color}|${e.holiday}|${last}|${past}` } })
     })
     its.forEach((it, i) => {
       const last = events.length + i === rows - 1
@@ -224,15 +229,21 @@ export function TimelinePreview(input: BuildInput) {
   )
 }
 
+/** Asks a list to scroll to a day; a new object asks again. */
+export interface Landing {
+  readonly day: number
+  readonly n: number
+}
+
 export function Timeline({
-  model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs, onPick, onOpen, onLong,
+  model, today, selected, land, lang, primary, agendaDays, dataKey, prefs, onPick, onOpen, onLong,
 }: {
   model: MonthModel
   today: number
   selected: number
+  land: Landing | null
   lang: Lang
   primary: 'bs' | 'ad'
-  weekend: number
   agendaDays: ReadonlyMap<number, readonly AgendaItem[]>
   /** Changes when reminders, routines or synced calendars change. */
   dataKey: string
@@ -249,8 +260,8 @@ export function Timeline({
   actions.long = onLong ?? (() => {})
 
   const items = useMemo(
-    () => buildRows({ model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs, dark: t.dark, fadePast }),
-    [model, today, selected, lang, primary, weekend, agendaDays, dataKey, prefs, t.dark, fadePast],
+    () => buildRows({ model, today, selected, lang, primary, agendaDays, prefs, dark: t.dark, fadePast }),
+    [model, today, selected, lang, primary, agendaDays, dataKey, prefs, t.dark, fadePast],
   )
   const [source] = useState(() => {
     const s = createSource()
@@ -258,7 +269,8 @@ export function Timeline({
     return s
   })
   const firstSync = useRef(true)
-  useEffect(() => {
+  // Layout effect: rows change in the same frame as the header, not one frame later.
+  useLayoutEffect(() => {
     if (firstSync.current) {
       firstSync.current = false
       return
@@ -270,19 +282,34 @@ export function Timeline({
   // when the month changes: tapping a day selects it in place and never scrolls the list.
   const inMonth = (d: number) => d >= model.first && d <= model.last
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const opening = useMemo(() => (inMonth(selected) ? selected : inMonth(today) ? today : model.first), [model.key])
+  const opening = useMemo(() => (inMonth(selected) ? selected : inMonth(today) ? today : model.first), [model.id])
   // Tapping the Calendar tab again puts the list back where it opens: today at the top (or the 1st),
   // without changing the month or the selection. The list re-anchors only when the anchor changes,
   // so the alignment flips by a hair to ask again.
-  const [reset, setReset] = useState<{ day: number; n: number } | null>(null)
-  useEffect(() => setReset(null), [model.key])
-  useTabReselect('calendar', () => setReset((r) => ({ day: inMonth(today) ? today : model.first, n: (r?.n ?? 0) + 1 })))
-  const anchor = reset?.day ?? opening
+  const [asked, setAsked] = useState<{ id: string; day: number; n: number } | null>(null)
+  const ask = (day: number) => setAsked((r) => ({ id: model.id, day, n: (r?.n ?? 0) + 1 }))
+  useTabReselect('calendar', () => ask(inMonth(today) ? today : model.first))
+  const landed = useRef(land)
+  useLayoutEffect(() => {
+    if (land === null || land === landed.current) return
+    landed.current = land
+    ask(land.day)
+  }, [land])
+  // Tied to its month, so turning the page never aims one frame at a day of the month before.
+  const reset = asked?.id === model.id ? asked : null
+  // The row itself, since a day is `day` or `day1` by its second line and "busy days only" may hide it
+  // (then the next day shown). Settled once per month or request: a tap that hides that row never scrolls.
+  const anchor = useMemo(() => {
+    const day = reset?.day ?? opening
+    const row = items.find((i) => (i.type === 'day' || i.type === 'day1') && i.data.day >= day) ?? items[0]
+    return row === undefined ? undefined : { type: row.type, key: row.key, alignment: reset !== null && reset.n % 2 === 1 ? 0.000001 : 0 }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model.id, reset])
   return (
     <List
       dataSource={source}
       renderers={renderers}
-      anchorItem={{ type: 'day', key: String(anchor), alignment: reset !== null && reset.n % 2 === 1 ? 0.000001 : 0 }}
+      anchorItem={anchor}
       estimatedItemSize={prefs.density === 'compact' ? 40 : 52}
       layout={{ flex: 1 }}
       contentPadding={{ top: 8, bottom: 32 }}
@@ -301,7 +328,7 @@ function metrics(look: Look) {
   return { tile, indent: 12 + 10 + tile + 14 }
 }
 
-function DayRow({ day, num, title, sub, red, holiday, today, selected, past, look, inert, two }: DayData & { two: boolean }) {
+function DayRow({ day, num, title, sub, red, holiday, worked, today, selected, past, look, inert, two }: DayData & { two: boolean }) {
   const t = look.dark ? DARK : LIGHT
   const { tile } = metrics(look)
   const filled = today || look.tile
@@ -326,6 +353,7 @@ function DayRow({ day, num, title, sub, red, holiday, today, selected, past, loo
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <T size={look.large ? 'headline' : 'body'} weight="semibold" color={red && !today ? t.holiday : t.foreground} numberOfLines={1} iosRenderer="core-text" layout={{ flexShrink: 1 }}>{title}</T>
           {holiday && <HolidayPill lang={actions.lang} />}
+          {worked && <WorkingPill lang={actions.lang} />}
         </View>
         {two && <T size={look.large ? 'body' : 'sm'} color={t.secondary} numberOfLines={look.large ? 2 : 1} iosRenderer="core-text">{sub}</T>}
       </View>
@@ -355,7 +383,7 @@ function EventRow({ day, f, text, icon, color, last, past, look, inert }: Rows['
       else actions.pick(day)
     }} pressScale={0.98}
       layout={{ ...lineLayout(look, last), flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: 8 }} style={{ opacity: past ? 0.45 : 1 }}>
-      <Icon name={icon} size={look.large ? 20 : 17} color={color} />
+      <EventMark source={f?.source} icon={icon} size={look.large ? 20 : 17} color={color} />
       <T size={look.large ? 'headline' : 'body'} weight="medium" color={t.foreground} layout={{ flexShrink: 1 }}>{text}</T>
     </Pressable>
   )

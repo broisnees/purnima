@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Image, View } from 'nitro-ui-renderer'
 import { AppIcons } from 'app-appicons'
 import Ink from '../assets/launcher/Ink.png'
@@ -10,12 +10,21 @@ import Vermilion from '../assets/launcher/Vermilion.png'
 import Shell from '../assets/launcher/Shell.png'
 import Dawn from '../assets/launcher/Dawn.png'
 import Lagoon from '../assets/launcher/Lagoon.png'
-import Today from '../assets/launcher/TodaySprite.png'
-import TodayL from '../assets/launcher/TodaySprite-L.png'
-import TodayS from '../assets/launcher/TodaySprite-S.png'
-import TodaySL from '../assets/launcher/TodaySprite-SL.png'
-import TodayM from '../assets/launcher/TodaySprite-M.png'
-import TodayML from '../assets/launcher/TodaySprite-ML.png'
+import Day from '../assets/launcher/Day.png'
+import DayL from '../assets/launcher/DayL.png'
+import DayS from '../assets/launcher/DayS.png'
+import DaySL from '../assets/launcher/DaySL.png'
+import DayM from '../assets/launcher/DayM.png'
+import DayML from '../assets/launcher/DayML.png'
+import DayWhite from '../assets/launcher/DayWhite.png'
+import DayWhiteL from '../assets/launcher/DayWhiteL.png'
+import GroundW from '../assets/launcher/GroundW.png'
+import GroundN from '../assets/launcher/GroundN.png'
+import GroundC from '../assets/launcher/GroundC.png'
+import GroundB from '../assets/launcher/GroundB.png'
+import GroundG from '../assets/launcher/GroundG.png'
+import GroundY from '../assets/launcher/GroundY.png'
+import GroundP from '../assets/launcher/GroundP.png'
 import { dayToBs } from '../lib/bs'
 import { useToday } from '../state/today'
 import { tr, type Lang } from '../lib/i18n'
@@ -26,22 +35,27 @@ import { T } from './T'
 import { useTheme } from './theme'
 import { showToast } from './toast'
 
-// Today shows the day's BS date and turns over at midnight; Android only, since iOS asks before every icon change.
-const choices = Object.entries({ ...(isIOS() ? {} : { Today }), Ink, Porcelain, Midnight, Orbit, Cobalt, Vermilion, Shell, Dawn, Lagoon })
-const rows = Array.from({ length: Math.ceil(choices.length / 3) }, (_, i) => i * 3)
+const choices = Object.entries({ Ink, Porcelain, Midnight, Orbit, Cobalt, Vermilion, Shell, Dawn, Lagoon })
 
-/** The Today icon's looks: a font, each with Nepali or English digits. The id is the native style. */
-const FONTS = [
-  { key: 'round', label: 'iconFontRound', ne: { id: '', image: Today }, en: { id: 'L', image: TodayL } },
-  { key: 'classic', label: 'iconFontClassic', ne: { id: 'S', image: TodayS }, en: { id: 'SL', image: TodaySL } },
-  { key: 'clean', label: 'iconFontClean', ne: { id: 'M', image: TodayM }, en: { id: 'ML', image: TodayML } },
+/**
+ * The Today icon's looks: a ground and the day's number in Nepali or English digits. The id is the
+ * native style; English digits add an L to it. scripts/day-looks.py draws the images and the icons.
+ */
+const LOOKS = [
+  { id: '', label: 'iconFontRound', ground: GroundW, ne: Day, en: DayL },
+  { id: 'S', label: 'iconFontClassic', ground: GroundW, ne: DayS, en: DaySL },
+  { id: 'M', label: 'iconFontClean', ground: GroundW, ne: DayM, en: DayML },
+  { id: 'N', label: 'iconNight', ground: GroundN, ne: DayWhite, en: DayWhiteL },
+  { id: 'C', label: 'iconCrimson', ground: GroundC, ne: DayWhite, en: DayWhiteL },
+  { id: 'B', label: 'iconBlue', ground: GroundB, ne: DayWhite, en: DayWhiteL },
+  { id: 'G', label: 'iconForest', ground: GroundG, ne: DayWhite, en: DayWhiteL },
+  { id: 'Y', label: 'iconMarigold', ground: GroundY, ne: Day, en: DayL },
+  { id: 'P', label: 'iconFullMoon', ground: GroundP, ne: Day, en: DayL, scale: 0.78 },
 ] as const
-const styleOf = (name: string) => (name.startsWith('Today:') ? name.slice(6) : '')
-const nameOf = (id: string) => (id === '' ? 'Today' : `Today:${id}`)
-const imageOf = (id: string) => FONTS.flatMap((f) => [f.ne, f.en]).find((x) => x.id === id)?.image ?? Today
+const nameOf = (id: string, english: boolean) => (id === '' && !english ? 'Today' : `Today:${id}${english ? 'L' : ''}`)
+const SIZE = 62
 
 export function AppIconPicker({ lang }: { lang: Lang }) {
-  const theme = useTheme()
   const icons = useMemo(() => new AppIcons(), [])
   const [selected, setSelected] = useState('')
   const [pending, setPending] = useState(false)
@@ -67,89 +81,83 @@ export function AppIconPicker({ lang }: { lang: Lang }) {
   }
 
   return (
-    <Section title={tr('appIcon', lang)}>
-      <View layout={{ paddingVertical: 18, gap: 16 }}>
-        {rows.map(start => (
-          <View key={start} layout={{ flexDirection: 'row' }}>
-            {choices.slice(start, start + 3).map(([name, plain]) => {
-              const today = name === 'Today'
-              const active = today ? selected.startsWith('Today') : selected === name
-              // Today shows the chosen style; tapping it keeps that style.
-              const image = today && active ? imageOf(styleOf(selected)) : plain
-              return (
-                <Pressable key={name} haptic="selection" onPress={() => void choose(today ? nameOf(styleOf(selected)) : name)}
-                  disabled={pending || active} layout={{ flex: 1, alignItems: 'center', gap: 5 }}>
-                  <View layout={{ padding: 4, borderWidth: 2 }} style={{ cornerRadius: 21,
-                    borderColor: active ? theme.foreground : theme.card }}>
-                    {today ? <DayThumb sprite={image} /> : <Image image={image} resizeMode="contain" layout={{ width: 62, height: 62 }} />}
-                  </View>
-                  <T size="footnote" weight={active ? 'bold' : 'medium'} color={active ? theme.foreground : theme.secondary}>
-                    {active ? '✓ ' + name : name}
-                  </T>
-                </Pressable>
-              )
-            })}
-            {Array.from({ length: 3 - choices.slice(start, start + 3).length }, (_, i) => (
-              <View key={'gap' + i} layout={{ flex: 1 }} />
-            ))}
-          </View>
-        ))}
-      </View>
-      {selected.startsWith('Today') && <TodayStyle lang={lang} current={styleOf(selected)} onPick={(id) => void choose(nameOf(id))} />}
-    </Section>
-  )
-}
-
-/** Digits and font for the Today icon, shown while it is the chosen icon. */
-function TodayStyle({ lang, current, onPick }: { lang: Lang; current: string; onPick: (id: string) => void }) {
-  const theme = useTheme()
-  const english = current.endsWith('L')
-  return (
     <>
-      <Separator />
-      <View layout={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 18, gap: 14 }}>
-        <T size="footnote" weight="semibold" color={theme.secondary}>{tr('todayIconStyle', lang)}</T>
-        <Segmented
-          options={[{ value: 'ne', label: 'नेपाली  १२' }, { value: 'en', label: 'English  12' }] as const}
-          value={english ? 'en' : 'ne'}
-          onChange={(v) => {
-            const font = FONTS.find((f) => f.ne.id === current || f.en.id === current) ?? FONTS[0]
-            onPick(v === 'en' ? font.en.id : font.ne.id)
-          }}
-        />
-        <View layout={{ flexDirection: 'row' }}>
-          {FONTS.map((f) => {
-            const option = english ? f.en : f.ne
-            const active = option.id === current
-            return (
-              <Pressable key={f.key} haptic="selection" onPress={() => onPick(option.id)} disabled={active}
-                layout={{ flex: 1, alignItems: 'center', gap: 5 }}>
-                <View layout={{ padding: 4, borderWidth: 2 }} style={{ cornerRadius: 21, borderColor: active ? theme.foreground : theme.card }}>
-                  <DayThumb sprite={option.image} />
-                </View>
-                <T size="footnote" weight={active ? 'bold' : 'medium'} color={active ? theme.foreground : theme.secondary}>
-                  {active ? '✓ ' + tr(f.label, lang) : tr(f.label, lang)}
-                </T>
-              </Pressable>
-            )
-          })}
-        </View>
-      </View>
+      {/* Android only: iOS asks before every icon change, so it can't turn over at midnight. */}
+      {!isIOS() && <TodayLooks lang={lang} selected={selected} disabled={pending} onPick={(name) => void choose(name)} />}
+      <Section title={tr('appIcon', lang)}>
+        <Grid items={choices} render={([name, image]) => (
+          <Choice key={name} label={name} active={selected === name} disabled={pending} onPress={() => void choose(name)}>
+            <Image image={image} resizeMode="contain" layout={{ width: SIZE, height: SIZE }} />
+          </Choice>
+        )} />
+      </Section>
     </>
   )
 }
 
-/**
- * The Today icon as it looks today: a 62 pt window onto the style's sprite of all 32 days (8 by 4),
- * moved to today's Bikram Sambat day. Turns over at midnight with the launcher icon.
- */
-function DayThumb({ sprite }: { sprite: typeof Today }) {
-  const today = useToday()
-  const n = (dayToBs(today)?.d ?? 1) - 1
-  const size = 62
+/** Three to a row. */
+function Grid<Item>({ items, render }: { items: readonly Item[]; render: (item: Item) => ReactNode }) {
   return (
-    <View layout={{ width: size, height: size, overflow: 'hidden' }}>
-      <Image image={sprite} resizeMode="stretch" layout={{ position: 'absolute', left: -(n % 8) * size, top: -Math.floor(n / 8) * size, width: size * 8, height: size * 4 }} />
+    <View layout={{ paddingVertical: 18, gap: 16 }}>
+      {Array.from({ length: Math.ceil(items.length / 3) }, (_, i) => (
+        <View key={i} layout={{ flexDirection: 'row' }}>{items.slice(i * 3, i * 3 + 3).map(render)}</View>
+      ))}
+    </View>
+  )
+}
+
+function Choice({ label, active, disabled, onPress, children }: { label: string; active: boolean; disabled: boolean; onPress: () => void; children: ReactNode }) {
+  const theme = useTheme()
+  return (
+    <Pressable haptic="selection" onPress={onPress} disabled={disabled || active} layout={{ flex: 1, alignItems: 'center', gap: 5 }}>
+      <View layout={{ padding: 4, borderWidth: 2 }} style={{ cornerRadius: 21, borderColor: active ? theme.foreground : theme.card }}>
+        {children}
+      </View>
+      <T size="footnote" weight={active ? 'bold' : 'medium'} color={active ? theme.foreground : theme.secondary}>
+        {active ? '✓ ' + label : label}
+      </T>
+    </Pressable>
+  )
+}
+
+/** The icon that shows today's date: digits and look. Digits apply at once when Today is already the icon. */
+function TodayLooks({ lang, selected, disabled, onPick }: { lang: Lang; selected: string; disabled: boolean; onPick: (name: string) => void }) {
+  const on = selected.startsWith('Today')
+  const [digits, setDigits] = useState<'ne' | 'en'>('ne')
+  const english = on ? selected.endsWith('L') : digits === 'en'
+  const current = on ? selected.slice(6).replace('L', '') : null
+  const day = dayToBs(useToday())?.d ?? 1
+  return (
+    <Section title={tr('todayIcon', lang)} footer={tr('todayIconHint', lang)}>
+      <View layout={{ padding: 8 }}>
+        <Segmented options={[{ value: 'ne', label: 'नेपाली  १२' }, { value: 'en', label: 'English  12' }] as const}
+          value={english ? 'en' : 'ne'}
+          onChange={(v) => {
+            setDigits(v)
+            if (current !== null) onPick(nameOf(current, v === 'en'))
+          }} />
+      </View>
+      <Separator />
+      <Grid items={LOOKS} render={(look) => (
+        <Choice key={look.id} label={tr(look.label, lang)} active={current === look.id} disabled={disabled} onPress={() => onPick(nameOf(look.id, english))}>
+          <DayThumb ground={look.ground} sprite={english ? look.en : look.ne} day={day} scale={'scale' in look ? look.scale : 1} />
+        </Choice>
+      )} />
+    </Section>
+  )
+}
+
+/** One look as the launcher shows it today: its ground under a window onto the 32 numbers (8 by 4). */
+function DayThumb({ ground, sprite, day, scale }: { ground: typeof Day; sprite: typeof Day; day: number; scale: number }) {
+  const n = day - 1
+  const cell = SIZE * scale
+  const inset = (SIZE - cell) / 2
+  return (
+    <View layout={{ width: SIZE, height: SIZE }}>
+      <Image image={ground} resizeMode="contain" layout={{ width: SIZE, height: SIZE }} />
+      <View layout={{ position: 'absolute', left: inset, top: inset, width: cell, height: cell, overflow: 'hidden' }}>
+        <Image image={sprite} resizeMode="stretch" layout={{ position: 'absolute', left: -(n % 8) * cell, top: -Math.floor(n / 8) * cell, width: cell * 8, height: cell * 4 }} />
+      </View>
     </View>
   )
 }

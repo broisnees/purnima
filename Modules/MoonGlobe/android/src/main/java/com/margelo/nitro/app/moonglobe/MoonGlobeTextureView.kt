@@ -15,10 +15,14 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.round
+import kotlin.math.sin
 
 /**
  * Hosts the GL moon and owns its motion: finger drag, momentum, double tap reset and the light animation.
  * All motion runs on Choreographer frames, and only while something moves. When still, nothing is scheduled.
+ *
+ * [ambient] is the screensaver: the globe also sways by itself, the way libration rocks the real moon, at
+ * 30 frames a second and only while its window shows. After a finger lets go it drifts home.
  */
 @SuppressLint("ViewConstructor")
 class MoonGlobeTextureView(context: Context) :
@@ -28,6 +32,15 @@ class MoonGlobeTextureView(context: Context) :
   var tapListener: (() -> Unit)? = null
 
   private var renderer: MoonGlobeRenderer? = null
+
+  var ambient = false
+    set(value) {
+      field = value
+      if (value) scheduleFrame() else pushState()
+    }
+  private var swaySeconds = 0.0
+  private var swayNanos = 0L
+  private var untouchedSeconds = 0.0
 
   // Rotation state in radians. Yaw turns the globe on its own axis, pitch tilts it toward me.
   private var yaw = 0.0
@@ -87,7 +100,11 @@ class MoonGlobeTextureView(context: Context) :
       post { setTithi(tithi) }
       return
     }
-    val target = elongationFor(tithi)
+    setElongation(elongationFor(tithi))
+  }
+
+  /** The sun's angle in degrees: 0 new, 180 full. UI thread only. */
+  fun setElongation(target: Double) {
     // Turn the light the short way round, so 29 to 0 is a small step and not a full lap.
     var delta = (target - elongation) % 360.0
     if (delta > 180.0) delta -= 360.0
@@ -112,6 +129,7 @@ class MoonGlobeTextureView(context: Context) :
     renderer = r
     r.start()
     pushState()
+    if (ambient) scheduleFrame()
   }
 
   override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
@@ -133,6 +151,12 @@ class MoonGlobeTextureView(context: Context) :
     super.onDetachedFromWindow()
   }
 
+  override fun onWindowVisibilityChanged(visibility: Int) {
+    super.onWindowVisibilityChanged(visibility)
+    if (!ambient) return
+    if (visibility == VISIBLE) scheduleFrame() else stopFrames()
+  }
+
   // MARK: Touch
 
   @SuppressLint("ClickableViewAccessibility")
@@ -151,6 +175,7 @@ class MoonGlobeTextureView(context: Context) :
         yawVelocity = 0.0
         pitchVelocity = 0.0
         resetting = false
+        untouchedSeconds = 0.0
         dragging = false
         spinStarted = false
         downX = event.x
@@ -222,6 +247,7 @@ class MoonGlobeTextureView(context: Context) :
     if (frameScheduled) return
     frameScheduled = true
     lastFrameNanos = 0L
+    swayNanos = 0L
     Choreographer.getInstance().postFrameCallback(this)
   }
 
@@ -275,15 +301,33 @@ class MoonGlobeTextureView(context: Context) :
       moving = yawVelocity != 0.0 || pitchVelocity != 0.0
     }
 
+    if (ambient) {
+      if (swayNanos != 0L) {
+        val passed = min((frameTimeNanos - swayNanos) / 1e9, 0.1)
+        swaySeconds += passed
+        untouchedSeconds = if (dragging || moving) 0.0 else untouchedSeconds + passed
+      }
+      swayNanos = frameTimeNanos
+      if (untouchedSeconds > HOME_AFTER && !resetting && (yaw != 0.0 || pitch != 0.0)) startReset()
+    }
+
     pushState()
+    if (frameScheduled) return
     if (moving) {
       frameScheduled = true
       Choreographer.getInstance().postFrameCallback(this)
+    } else if (ambient && renderer != null && windowVisibility == VISIBLE) {
+      frameScheduled = true
+      Choreographer.getInstance().postFrameCallbackDelayed(this, AMBIENT_FRAME_MS)
     }
   }
 
   private fun pushState() {
-    renderer?.requestRender(yaw.toFloat(), pitch.toFloat(), Math.toRadians(elongation).toFloat())
+    val swayYaw = if (ambient) SWAY_YAW * sin(swaySeconds * 2 * PI / 70) else 0.0
+    val swayPitch = if (ambient) SWAY_PITCH * sin(swaySeconds * 2 * PI / 97) else 0.0
+    renderer?.requestRender(
+      yaw.toFloat(), pitch.toFloat(), Math.toRadians(elongation).toFloat(), swayYaw.toFloat(), swayPitch.toFloat(),
+    )
   }
 
   private fun radiusPx(): Float = (min(width, height) / 2f).coerceAtLeast(1f)
@@ -295,6 +339,13 @@ class MoonGlobeTextureView(context: Context) :
     private const val RESET_DURATION = 0.6
     private const val FRICTION = 2.0
     private const val MIN_VELOCITY = 0.02
+    /** Seconds without a touch before the screensaver's moon turns its near side back. */
+    private const val HOME_AFTER = 5.0
+    /** A vsync less than 33 ms, so the next frame lands on 30 fps rather than 20. */
+    private const val AMBIENT_FRAME_MS = 20L
+    /** About twice the real libration (8 and 7 degrees), enough to see the globe is round. */
+    private val SWAY_YAW = Math.toRadians(16.0)
+    private val SWAY_PITCH = Math.toRadians(6.0)
     private val MAX_PITCH = Math.toRadians(60.0)
 
     fun elongationFor(tithi: Double) = (tithi + 1.0) * 12.0

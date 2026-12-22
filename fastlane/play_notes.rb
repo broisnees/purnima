@@ -9,7 +9,6 @@ module PlayNotes
     /moon|lunar|panchang|tithi/i => 'Panchang and moon phases',
     /reminder|alarm/i => 'reminders',
     /routine|journal/i => 'routines and journal',
-    /note/i => 'notes',
     /weather|location/i => 'local weather',
     /sync/i => 'calendar sync',
     /widget/i => 'widgets',

@@ -12,7 +12,7 @@ import { T } from './T'
 import { useTheme } from './theme'
 
 /** What happened, which picks the toast's icon and tint. */
-export type ToastKind = 'done' | 'delete' | 'skip' | 'pin' | 'moved' | 'follow' | 'info'
+export type ToastKind = 'done' | 'delete' | 'skip' | 'moved' | 'follow' | 'info'
 
 interface Toast {
   readonly id: number
@@ -47,7 +47,6 @@ const KIND: Record<ToastKind, { icon: IconName; tint: 'success' | 'danger' | 'ac
   done: { icon: 'circle-check', tint: 'success' },
   delete: { icon: 'trash', tint: 'danger' },
   skip: { icon: 'x', tint: 'plain' },
-  pin: { icon: 'pinned', tint: 'accent' },
   moved: { icon: 'repeat', tint: 'accent' },
   follow: { icon: 'building-community', tint: 'accent' },
   info: { icon: 'check', tint: 'plain' },
@@ -155,7 +154,7 @@ export function ToastHost({ bottom }: { bottom: number }) {
           boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 12, color: t.dark ? '#00000066' : '#0000001f' }],
         }}
       >
-        <Icon name={k.icon} size={16} color={tint} />
+        <Icon name={k.icon} size={20} color={tint} />
         <T size="footnote" weight="semibold" color="#fafafa" numberOfLines={1} layout={{ flexShrink: 1, paddingVertical: 10 }}>{toast.text}</T>
         {toast.action !== undefined && (
           <Pressable

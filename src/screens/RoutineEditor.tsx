@@ -112,7 +112,7 @@ export function RoutineEditor({ route }: { route: { params: RootRoutes['Routine'
     <Header
       title={existing === undefined ? tr('newRoutine', lang) : tr('editRoutine', lang)}
       leading={<IconButton icon="arrow-left" onPress={() => nav.goBack()} />}
-      actions={<IconButton icon="check" onPress={save} haptic={false} background={accent} color="#ffffff" size={40} iconSize={20} />}
+      actions={<IconButton icon="check" onPress={save} haptic={false} background={accent} color="#ffffff" size={44} iconSize={24} />}
     />
   )
 
@@ -123,7 +123,7 @@ export function RoutineEditor({ route }: { route: { params: RootRoutes['Routine'
           {/* Name, with the chosen icon as its badge. */}
           <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 10, paddingRight: 16, minHeight: 64 }} style={{ background: t.groupedCard, cornerRadius: 20 }}>
             <View layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} style={{ background: `${accent}1f`, cornerRadius: 14 }}>
-              <Icon name={iconOr(icon, 'clock')} size={24} color={accent} />
+              <Icon name={iconOr(icon, 'clock')} size={28} color={accent} />
             </View>
             <TextInput ref={input} defaultValue={title} placeholder={tr('routineName', lang)} onTextChanged={(c) => setTitle(c.text)} layout={{ flex: 1, height: 48 }} />
           </View>
@@ -162,9 +162,9 @@ export function RoutineEditor({ route }: { route: { params: RootRoutes['Routine'
 
           <Section title={tr('timesADay', lang)} footer={tr('timesADayHint', lang)}>
             <View layout={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, gap: 12 }}>
-              <IconButton icon="minus" size={40} iconSize={20} background={t.screen} color={times > 1 ? t.foreground : t.iconMuted} onPress={() => setTimes(Math.max(1, times - 1))} />
+              <IconButton icon="minus" size={44} iconSize={24} background={t.screen} color={times > 1 ? t.foreground : t.iconMuted} onPress={() => setTimes(Math.max(1, times - 1))} />
               <T size="headline" weight="bold" color={t.foreground} textAlign="center" layout={{ flex: 1 }}>{digits(times, lang)}</T>
-              <IconButton icon="plus" size={40} iconSize={20} background={t.screen} color={times < 24 ? t.foreground : t.iconMuted} onPress={() => setTimes(Math.min(24, times + 1))} />
+              <IconButton icon="plus" size={44} iconSize={24} background={t.screen} color={times < 24 ? t.foreground : t.iconMuted} onPress={() => setTimes(Math.min(24, times + 1))} />
             </View>
           </Section>
 
@@ -210,7 +210,7 @@ export function RoutineEditor({ route }: { route: { params: RootRoutes['Routine'
                 return (
                   <Pressable key={name} onPress={() => setIcon(name)} haptic="selection" pressScale={0.86} layout={{ width: '12.5%', height: 48, padding: 2 }}>
                     <View layout={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} style={{ background: on ? `${accent}26` : undefined, cornerRadius: 12 }}>
-                      <Icon name={name} size={22} color={on ? accent : t.iconMuted} />
+                      <Icon name={name} size={26} color={on ? accent : t.iconMuted} />
                     </View>
                   </Pressable>
                 )
@@ -221,7 +221,7 @@ export function RoutineEditor({ route }: { route: { params: RootRoutes['Routine'
               {ROUTINE_COLORS.map((c, i) => (
                 <Pressable key={c} onPress={() => setColor(i)} haptic="selection" pressScale={0.86} layout={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
                   <View layout={{ width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }} style={{ background: c, cornerRadius: 15 }}>
-                    {i === color && <Icon name="check" size={18} color="#ffffff" />}
+                    {i === color && <Icon name="check" size={22} color="#ffffff" />}
                   </View>
                 </Pressable>
               ))}
@@ -230,7 +230,7 @@ export function RoutineEditor({ route }: { route: { params: RootRoutes['Routine'
 
           {!anytime && <Section>
             <Pressable onPress={() => setRemind(!remind)} haptic="selection" pressScale={0.99} layout={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 56 }}>
-              <Icon name="alarm" size={20} color={t.iconMuted} />
+              <Icon name="alarm" size={24} color={t.iconMuted} />
               <T weight="medium" color={t.foreground} layout={{ flex: 1 }}>{tr('notifyAtStart', lang)}</T>
               <Toggle on={remind} color={accent} />
             </Pressable>
@@ -252,10 +252,10 @@ function TimeRow({ label, value, onPress, muted, onClear }: { label: string; val
       <Pressable onPress={onPress} haptic="light" pressScale={0.98} layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: onClear !== undefined ? 4 : 16, minHeight: 60 }}>
         <T weight="medium" color={t.secondary} layout={{ flex: 1 }}>{label}</T>
         <T size="headline" weight="bold" color={muted === true ? t.muted : t.foreground}>{value}</T>
-        <Icon name="chevron-right" size={18} color={t.iconMuted} />
+        <Icon name="chevron-right" size={22} color={t.iconMuted} />
       </Pressable>
       {/* Clears the end: a moment, not a block. A sibling, so it never opens the picker. */}
-      {onClear !== undefined && <IconButton icon="x" size={40} iconSize={16} color={t.iconMuted} onPress={onClear} />}
+      {onClear !== undefined && <IconButton icon="x" size={44} iconSize={20} color={t.iconMuted} onPress={onClear} />}
     </View>
   )
 }
@@ -264,8 +264,8 @@ function TimeRow({ label, value, onPress, muted, onClear }: { label: string; val
 function Toggle({ on, color }: { on: boolean; color: string }) {
   const t = useTheme()
   return (
-    <View layout={{ width: 50, height: 30, padding: 3, alignItems: on ? 'flex-end' : 'flex-start' }} style={{ background: on ? color : t.selected, cornerRadius: 15 }}>
-      <View layout={{ width: 24, height: 24 }} style={{ background: '#ffffff', cornerRadius: 12, boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 3, color: '#0000002e' }] }} />
+    <View layout={{ width: 58, height: 34, padding: 3, alignItems: on ? 'flex-end' : 'flex-start' }} style={{ background: on ? color : t.toggleOff, cornerRadius: 17 }}>
+      <View layout={{ width: 28, height: 28 }} style={{ background: '#ffffff', cornerRadius: 14, boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 3, color: '#0000002e' }] }} />
     </View>
   )
 }

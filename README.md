@@ -2,7 +2,7 @@
 
 # Purnima
 
-A Nepali calendar for phones. Bikram Sambat and Gregorian dates side by side, tithi, sunrise and sunset, festivals and public holidays, plus reminders, notes and a daily routine. Schools, offices, government bodies and communities can publish their own holidays and events, and people follow them with a join code.
+A Nepali calendar for phones. Bikram Sambat and Gregorian dates side by side, tithi, sunrise and sunset, festivals and public holidays, plus reminders and a daily routine. Tonight's moon runs as a full-screen screensaver, upright or sideways, and as Android's own screen saver. Schools, offices, government bodies and communities can publish their own holidays and events, and people follow them with a join code.
 
 Built with [NitroUI](https://nitro-ui.dev) (React on Hermes, native views on iOS and Android).
 
@@ -19,15 +19,15 @@ The phone keeps everything it has synced in MMKV. On launch and when the app com
 
 Nobody can edit `core` over the API, not even the server's super token. The server reads `core/core.json` at start, checks it (`bun run core:check` lists every problem), and publishes only what changed.
 
-Notes, reminders and routines stay on the phone. The only thing the app downloads is the calendars you follow, and it sends nothing about you.
+Reminders and routines stay on the phone. The only thing the app downloads is the calendars you follow, and it sends nothing about you.
 
 ## Layout
 
 ```
 src/            the app
   lib/          dates, astronomy, festivals, recurrence (pure TypeScript, no UI)
-  state/        local stores: settings, reminders, notes, routines, sync
-  screens/      Calendar, Today, Routine, Reminders, Notes, Calendars, editors
+  state/        local stores: settings, reminders, routines, sync
+  screens/      Calendar, Today, Routine, Reminders, This month, Calendars, editors
   ui/           components, gestures, motion
   config.ts     default server and the calendars a fresh install follows
 shared/api.ts   the wire contract between app and server
@@ -72,6 +72,7 @@ Pull requests and pushes to main run type checks, JVM tests and an emulator test
 - **github** increments the latest stable Git tag's patch and publishes a release with the APK. Pushing a tag such as `v1.2.3` publishes that version directly. Both binaries are available as workflow artifacts.
 - **internal** uploads the signed bundle to Google Play internal testing. Use the local draft lane for an app awaiting its initial review.
   Fastlane generates en-GB notes from feature files changed since the last reachable play-build tag (initial baseline v1.0.0). The workflow records the version code and notes in the run summary, saves the notes with the binaries and tags the uploaded commit. Production promotion keeps the tested notes. For the first manual upload use [the initial notes](fastlane/first-release-en-GB.txt).
+- **closed** runs from main. Enter the version code of an internal release to promote it to closed testing without rebuilding.
 - **production** runs from main. Enter the version code of a tested internal release to promote it without rebuilding.
 
 CI uses the release workflow run number plus one as the version code. Play uploads also check the four standard tracks and increment the highest code if necessary. For local builds, set `VERSION_CODE` and `VERSION_NAME` to override the defaults of code 1 and name 1.0.(code minus one). The Play lane treats the requested code as a minimum.

@@ -5,6 +5,7 @@ import android.app.ActivityManager
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import java.time.LocalDate
@@ -29,11 +30,13 @@ object DayIcon {
   val fixed = listOf("Ink", "Porcelain", "Midnight", "Orbit", "Cobalt", "Vermilion", "Shell", "Dawn", "Lagoon")
 
   /**
-   * Today's looks: "" Nepali Round (the original set), "L" English Round, "S"/"SL" Classic serif,
-   * "M"/"ML" Clean. The picker names one as "Today" or "Today:<style>".
+   * Today's looks, each with Nepali digits or, with an "L" added, English ones: "" Round (the original
+   * set), "S" Classic serif, "M" Clean, then the colours "N" Night, "C" Crimson, "B" Blue, "G" Forest,
+   * "Y" Marigold and "P" Full moon. The picker names one as "Today" or "Today:<style>".
+   * scripts/day-looks.py draws them.
    */
-  val styles = listOf("", "L", "S", "SL", "M", "ML")
-  private val aliases = fixed + styles.flatMap { st -> (1..32).map { "Day$st$it" } }
+  val styles = listOf("", "S", "M", "N", "C", "B", "G", "Y", "P").flatMap { listOf(it, it + "L") }
+  private val aliases = (fixed + styles.flatMap { st -> (1..32).map { "Day$st$it" } }).toSet()
 
   private fun style(ctx: Context): String =
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("style", "")?.takeIf { it in styles } ?: ""
@@ -44,8 +47,7 @@ object DayIcon {
   /** The chosen icon's name as the picker knows it: a fixed choice, "Today" or "Today:<style>". */
   fun current(ctx: Context): String {
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("choice", null)?.let { return it }
-    val pm = ctx.packageManager
-    val on = aliases.firstOrNull { enabled(ctx, pm, it) } ?: "Ink"
+    val on = enabled(ctx).firstOrNull() ?: "Ink"
     if (!on.startsWith("Day")) return on
     val st = style(ctx)
     return if (st.isEmpty()) TODAY else "$TODAY:$st"
@@ -120,11 +122,12 @@ object DayIcon {
 
   private fun show(ctx: Context, name: String) {
     val pm = ctx.packageManager
-    if (!enabled(ctx, pm, name)) {
+    val on = enabled(ctx)
+    if (name !in on) {
       pm.setComponentEnabledSetting(component(ctx, name), PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
         PackageManager.DONT_KILL_APP)
     }
-    for (other in aliases) if (other != name && enabled(ctx, pm, other)) {
+    for (other in on) if (other != name) {
       pm.setComponentEnabledSetting(component(ctx, other), PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
         PackageManager.DONT_KILL_APP)
     }
@@ -132,10 +135,10 @@ object DayIcon {
 
   private fun component(ctx: Context, name: String) = ComponentName(ctx.packageName, "${ctx.packageName}.Icon$name")
 
-  private fun enabled(ctx: Context, pm: PackageManager, name: String) =
-    when (pm.getComponentEnabledSetting(component(ctx, name))) {
-      PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> name == "Ink"
-      PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-      else -> false
-    }
+  /** The launcher aliases that are on. One query: asking about each of the hundreds of aliases takes far longer. */
+  private fun enabled(ctx: Context): List<String> {
+    val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(ctx.packageName)
+    val prefix = "${ctx.packageName}.Icon"
+    return ctx.packageManager.queryIntentActivities(launcher, 0).map { it.activityInfo.name.removePrefix(prefix) }.filter { it in aliases }
+  }
 }

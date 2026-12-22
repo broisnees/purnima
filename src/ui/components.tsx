@@ -49,7 +49,7 @@ export function Header({
       {onTitlePress ? (
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <T size="title" weight="bold" color={t.foreground} numberOfLines={1}>{title}</T>
-          <Icon name="chevron-down" size={18} color={t.iconMuted} />
+          <Icon name="chevron-down" size={22} color={t.iconMuted} />
         </View>
       ) : (
         <T size="title" weight="bold" color={t.foreground} numberOfLines={1}>{title}</T>
@@ -76,7 +76,7 @@ export function Header({
 }
 
 export function IconButton({
-  icon, onPress, color, size = 44, iconSize = 22, background, haptic, keepKeyboard,
+  icon, onPress, color, size = 48, iconSize = 26, background, haptic, keepKeyboard,
 }: {
   icon: IconName
   onPress: () => void
@@ -88,9 +88,9 @@ export function IconButton({
   background?: string
 }) {
   const t = useTheme()
-  // Hit area at least 44 × 44 (Apple's minimum touch target) even when the visible circle is
+  // Hit area at least 48 × 48 (Android's minimum touch target) even when the visible circle is
   // smaller; the negative margin keeps the layout footprint at `size`, so nothing moves.
-  const hit = Math.max(44, size)
+  const hit = Math.max(48, size)
   const out = (hit - size) / 2
   return (
     <Pressable
@@ -131,8 +131,8 @@ export function Separator({ inset = 16 }: { inset?: number }) {
 
 export function RowIcon({ icon, color, background }: { icon: IconName; color: string; background: string }) {
   return (
-    <View layout={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }} style={{ background, cornerRadius: 11 }}>
-      <Icon name={icon} size={20} color={color} />
+    <View layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} style={{ background, cornerRadius: 14 }}>
+      <Icon name={icon} size={24} color={color} />
     </View>
   )
 }
@@ -159,10 +159,15 @@ export function Row({
         {description !== undefined && <T size="sm" color={t.secondary}>{description}</T>}
       </View>
       {trailing}
-      {chevron === true && <Icon name="chevron-right" size={18} color={t.iconMuted} />}
+      {chevron === true && <Icon name="chevron-right" size={22} color={t.iconMuted} />}
     </View>
   )
   return onPress ? <Pressable onPress={onPress} pressScale={0.985}>{body}</Pressable> : body
+}
+
+/** A setting that is on or off. The whole row flips it, so a tap beside the small switch still counts. */
+export function SwitchRow({ value, onChange, ...row }: { label: string; description?: string; icon?: IconName; value: boolean; onChange: (v: boolean) => void }) {
+  return <Row {...row} trailing={<Toggle value={value} onChange={onChange} />} onPress={() => { feel('selection'); onChange(!value) }} />
 }
 
 /** Equal-width options on a pill track; the selected one sits on a raised thumb. */
@@ -175,7 +180,7 @@ export function Segmented<V extends string | number>({
 }) {
   const t = useTheme()
   return (
-    <View layout={{ flexDirection: 'row', padding: 4, minHeight: 48 }} style={{ background: t.groupedCard, cornerRadius: 24 }}>
+    <View layout={{ flexDirection: 'row', padding: 4, minHeight: 52 }} style={{ background: t.groupedCard, cornerRadius: 26 }}>
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -183,8 +188,8 @@ export function Segmented<V extends string | number>({
             key={String(o.value)}
             onPress={() => onChange(o.value)}
             haptic="selection"
-            layout={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 40, paddingHorizontal: 6 }}
-            style={{ background: on ? (t.dark ? '#55565a' : '#ffffff') : undefined, cornerRadius: 20 }}
+            layout={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 6 }}
+            style={{ background: on ? (t.dark ? '#55565a' : '#ffffff') : undefined, cornerRadius: 22 }}
           >
             <T size="sm" weight={on ? 'bold' : 'medium'} color={on ? t.foreground : t.secondary} numberOfLines={1}>{o.label}</T>
           </Pressable>
@@ -202,10 +207,10 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
       onPress={() => onChange(!value)}
       haptic="selection"
       pressScale={0.94}
-      layout={{ width: 50, height: 30, padding: 3, alignItems: value ? 'flex-end' : 'flex-start', justifyContent: 'center' }}
-      style={{ background: value ? t.primary : t.selected, cornerRadius: 15 }}
+      layout={{ width: 58, height: 34, padding: 3, alignItems: value ? 'flex-end' : 'flex-start', justifyContent: 'center' }}
+      style={{ background: value ? t.primary : t.toggleOff, cornerRadius: 17 }}
     >
-      <View layout={{ width: 24, height: 24 }} style={{ background: '#ffffff', cornerRadius: 12 }} />
+      <View layout={{ width: 28, height: 28 }} style={{ background: '#ffffff', cornerRadius: 14 }} />
     </Pressable>
   )
 }
@@ -217,10 +222,10 @@ export function Chip({ label, onPress, active, icon, surface, compact }: { label
       onPress={onPress}
       haptic="light"
       pressScale={0.93}
-      layout={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: compact ? 34 : 40, paddingHorizontal: compact ? 14 : 16, flexShrink: 0 }}
-      style={{ background: active ? t.foreground : surface ?? t.groupedCard, cornerRadius: compact ? 17 : 20 }}
+      layout={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: compact ? 40 : 46, paddingHorizontal: compact ? 14 : 16, flexShrink: 0 }}
+      style={{ background: active ? t.foreground : surface ?? t.groupedCard, cornerRadius: compact ? 20 : 23 }}
     >
-      {icon !== undefined && <Icon name={icon} size={16} color={active ? t.screen : t.secondary} />}
+      {icon !== undefined && <Icon name={icon} size={20} color={active ? t.screen : t.secondary} />}
       <T size="sm" weight="medium" color={active ? t.screen : t.foreground} numberOfLines={1}>{label}</T>
     </Pressable>
   )
@@ -230,11 +235,11 @@ export function Empty({ icon, title, body }: { icon: IconName; title: string; bo
   const t = useTheme()
   return (
     <View layout={{ alignItems: 'center', paddingHorizontal: 32, paddingVertical: 48, gap: 10 }}>
-      <View layout={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.groupedCard, cornerRadius: 28 }}>
-        <Icon name={icon} size={26} color={t.iconMuted} />
+      <View layout={{ width: 76, height: 76, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.groupedCard, cornerRadius: 38 }}>
+        <Icon name={icon} size={38} color={t.iconMuted} />
       </View>
       <T size="headline" weight="semibold" color={t.foreground} textAlign="center">{title}</T>
-      <T size="sm" color={t.secondary} textAlign="center">{body}</T>
+      <T color={t.secondary} textAlign="center">{body}</T>
     </View>
   )
 }
@@ -249,17 +254,17 @@ export function Button({ label, onPress, tone = 'primary', icon }: { label: stri
       onPress={onPress}
       haptic="light"
       pressScale={0.97}
-      layout={{ flexDirection: 'row', minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }}
-      style={{ background: bg, cornerRadius: 26 }}
+      layout={{ flexDirection: 'row', minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }}
+      style={{ background: bg, cornerRadius: 28 }}
     >
-      {icon !== undefined && <Icon name={icon} size={20} color={fg} />}
+      {icon !== undefined && <Icon name={icon} size={24} color={fg} />}
       <T weight="semibold" color={fg}>{label}</T>
     </Pressable>
   )
 }
 
 /** Height of the Home tab bar above the bottom safe area; screens in a tab sit on top of it. */
-export const TAB_BAR_CONTENT = 74
+export const TAB_BAR_CONTENT = 81
 
 export function tabBarHeight(safeBottom: number): number {
   return TAB_BAR_CONTENT + safeBottom
@@ -392,10 +397,10 @@ export function TodayPill({ label, onPress }: { label: string; onPress: () => vo
         onPress={onPress}
         haptic="light"
         pressScale={0.92}
-        layout={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 16 }}
-        style={{ background: t.foreground, cornerRadius: 20, boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 12, color: t.dark ? '#00000066' : '#0000001f' }] }}
+        layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 20 }}
+        style={{ background: t.foreground, cornerRadius: 24, boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 12, color: t.dark ? '#00000066' : '#0000001f' }] }}
       >
-        <Icon name="calendar-event" size={16} color={t.screen} />
+        <Icon name="calendar-event" size={20} color={t.screen} />
         <T size="footnote" weight="semibold" color={t.screen}>{label}</T>
       </Pressable>
     </View>

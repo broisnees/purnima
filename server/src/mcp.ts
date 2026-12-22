@@ -43,7 +43,7 @@ const TOOLS = [
     description: 'Change some fields of one event. Send only the fields that change.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' }, changes: { ...EVENT_SCHEMA, required: [] } }, required: ['id', 'changes'] },
   },
-  { name: 'delete_events', description: 'Delete events by id.', inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' } } }, required: ['ids'] } },
+  { name: 'delete_events', description: 'Delete events by id. If any id is unknown nothing is deleted.', inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' } } }, required: ['ids'] } },
   {
     name: 'replace_all_events',
     description:
@@ -60,13 +60,13 @@ const TOOLS = [
 type Rpc = { jsonrpc: '2.0'; id?: string | number | null; method: string; params?: Record<string, unknown> }
 
 export function createMcp(store: Store) {
-  function call(slug: string, name: string, args: Record<string, unknown>): unknown {
+  async function call(slug: string, name: string, args: Record<string, unknown>): Promise<unknown> {
     switch (name) {
       case 'get_calendar_info': {
         const today = todayDay()
         const { min, max } = dayRange()
         return {
-          organisation: store.adminOrg(slug),
+          organisation: await store.adminOrg(slug),
           today: { bs: formatBs(today), ad: formatAd(today) },
           supportedRange: { from: formatBs(min), to: formatBs(max) },
           dates: 'Use "bs:YYYY-MM-DD" for Bikram Sambat (months 1 Baishakh to 12 Chaitra) or "ad:YYYY-MM-DD". Events are stored by day and shown in both calendars.',
@@ -78,26 +78,24 @@ export function createMcp(store: Store) {
         const { min, max } = dayRange()
         const from = args.from === undefined ? min : parseDay(args.from, 'from')
         const to = args.to === undefined ? max : parseDay(args.to, 'to')
-        return { events: store.listEvents(slug, from, to).map(toJson) }
+        return { events: (await store.listEvents(slug, from, to)).map(toJson) }
       }
       case 'add_events': {
         const events = parseJsonEvents(args.events, 500).map(({ id: _, ...e }) => e)
-        return { added: store.insertEvents(slug, events).map(toJson) }
+        return { added: (await store.insertEvents(slug, events)).map(toJson) }
       }
       case 'update_event': {
         const id = String(args.id ?? '')
         const changes = (args.changes ?? {}) as Record<string, unknown>
         if ('id' in changes) throw new HttpError(400, 'id cannot change')
-        const merged = { ...eventInput(store.getEvent(slug, id)), ...changes }
-        return { updated: toJson(store.updateEvent(slug, id, parseEvent(merged, false))) }
+        return { updated: toJson(await store.changeEvent(slug, id, (cur) => parseEvent({ ...eventInput(cur), ...changes }, false))) }
       }
       case 'delete_events': {
         if (!Array.isArray(args.ids)) throw new HttpError(400, 'ids must be a list')
-        for (const id of args.ids) store.deleteEvent(slug, String(id))
-        return { deleted: args.ids.length }
+        return { deleted: await store.deleteEvents(slug, args.ids.map(String)) }
       }
       case 'replace_all_events':
-        return { dryRun: args.dry_run === true, ...store.replaceEvents(slug, parseJsonEvents(args.events), args.dry_run === true) }
+        return { dryRun: args.dry_run === true, ...(await store.replaceEvents(slug, parseJsonEvents(args.events), args.dry_run === true)) }
       case 'convert_date': {
         const day = parseDay(args.date, 'date')
         const bs = dayToBs(day)
@@ -108,7 +106,7 @@ export function createMcp(store: Store) {
     }
   }
 
-  function handle(slug: string, msg: Rpc): object | null {
+  async function handle(slug: string, msg: Rpc): Promise<object | null> {
     const reply = (result: unknown) => ({ jsonrpc: '2.0', id: msg.id ?? null, result })
     switch (msg.method) {
       case 'initialize': {
@@ -127,7 +125,7 @@ export function createMcp(store: Store) {
       case 'tools/call': {
         const name = String(msg.params?.name ?? '')
         try {
-          const out = call(slug, name, (msg.params?.arguments ?? {}) as Record<string, unknown>)
+          const out = await call(slug, name, (msg.params?.arguments ?? {}) as Record<string, unknown>)
           return reply({ content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out })
         } catch (e) {
           if (!(e instanceof HttpError)) throw e
@@ -142,9 +140,14 @@ export function createMcp(store: Store) {
 
   return {
     /** One message or a batch; null when every message was a notification (the reply is 202). */
-    handle(slug: string, body: unknown): object | null {
+    async handle(slug: string, body: unknown): Promise<object | null> {
       if (Array.isArray(body)) {
-        const out = body.map((m) => handle(slug, m as Rpc)).filter((r) => r !== null)
+        // One after the other, in the order the agent sent them.
+        const out: object[] = []
+        for (const m of body) {
+          const r = await handle(slug, m as Rpc)
+          if (r !== null) out.push(r)
+        }
         return out.length > 0 ? out : null
       }
       if (typeof body !== 'object' || body === null || typeof (body as Rpc).method !== 'string') {

@@ -7,7 +7,7 @@ import { parseCsv } from './csv'
 import { newToken, sameHash, sha256 } from './crypto'
 import { dayRange, festivalKeys } from './dates'
 import { getMeta, setMeta } from './schema'
-import type { Sql } from './sql'
+import { first, query, type Sql } from './sql'
 import { ADMIN_PAGE_HEADERS, CORS, LEGAL_PAGES, errorResponse, HttpError, json, readBody, readJson, WEB_FILE_HEADERS } from './http'
 import { createStore, eventInput, type Store } from './store'
 import { type EventInput, parseEvent, parseOrgFields, parseSlug } from './validate'
@@ -35,15 +35,15 @@ const CSV_COLUMNS: Record<string, string> = {
 /** The web files: `landing.html`, the legal pages, `icon.svg`, `admin.html`, `bs.js`, `icons/<name>.svg`, `shots/<name>.webp`, the web calendar (`calendar.html`, `calendar/<file>`, `calendar-sw.js`) and `fonts/<file>`. Null when there is no such file. */
 export type StaticFiles = (path: string) => Promise<BodyInit | null>
 
-/** Everything that differs between Bun and a Durable Object is passed in here. */
+/** Everything that differs between Bun and Cloudflare is passed in here. */
 export interface HandlerOptions {
-  /** bun:sqlite locally, the Durable Object's SQLite on Cloudflare. The schema must already exist. */
+  /** bun:sqlite locally, D1 on Cloudflare. The schema must already exist. */
   readonly db: Sql
   /** The super token. When absent, its hash is read from the database or a new one is made. */
   readonly adminToken?: string
   /** The core calendar, from core/core.json. */
   readonly core: CoreData
-  /** Logs how many core rows changed on start. */
+  /** Logs how many core rows changed. */
   readonly logCore?: boolean
   /** Base for invite links and the MCP address. Defaults to the request's origin. */
   readonly publicUrl?: string
@@ -61,8 +61,12 @@ export interface App {
   readonly fetch: (req: Request, ip?: string) => Promise<Response>
   readonly db: Sql
   readonly store: Store
-  /** Set when this start generated the super token: print it once, it is not stored. */
-  readonly createdAdminToken?: string
+  /**
+   * Publishes core.json into the database and settles the super token. The first request does it
+   * too; call it to have it done before then. `createdAdminToken` is set when this start generated
+   * the super token: print it once, it is not stored.
+   */
+  readonly start: () => Promise<{ createdAdminToken?: string }>
   readonly close: () => void
 }
 
@@ -88,12 +92,12 @@ type Handler = (c: Ctx) => Response | Promise<Response>
 type AdminHandler = (c: Ctx, auth: Auth) => Response | Promise<Response>
 
 /** Super token hash: from the env token, or the one stored on first start, or a new one. */
-function superTokenHash(db: Sql, envToken: string | undefined): { hash: string; created?: string } {
+async function superTokenHash(db: Sql, envToken: string | undefined): Promise<{ hash: string; created?: string }> {
   if (envToken) return { hash: sha256(envToken) }
-  const stored = getMeta(db, 'admin_token_hash')
+  const stored = await getMeta(db, 'admin_token_hash')
   if (stored !== null) return { hash: stored }
   const created = newToken()
-  setMeta(db, 'admin_token_hash', sha256(created))
+  await db.batch([setMeta('admin_token_hash', sha256(created))])
   return { hash: sha256(created), created }
 }
 
@@ -163,50 +167,65 @@ function gzipped(body: string, req: Request, headers: Record<string, string>, gz
 export function createHandler(opts: HandlerOptions): App {
   const db = opts.db
   const store = createStore(db)
-  const admin = superTokenHash(db, opts.adminToken)
-  // core.json is the only way core changes. Its BS years apply first, so its dates parse.
-  const coreChanged = store.syncCore(opts.core)
-  if (coreChanged > 0 && opts.logCore) console.log(`core: ${coreChanged} change(s) from core.json`)
-  applyBsYears(store.listBsYears())
   const mcp = createMcp(store)
   const accounts: Accounts = createAccounts(db)
   const google = opts.google === undefined ? googleConfig() : opts.google
   const exchange = opts.googleExchange ?? googleExchange
-  const googleFlow = createGoogleFlow()
+  const googleFlow = createGoogleFlow(db)
   const publicUrl = (c: Ctx) => (opts.publicUrl || c.url.origin).replace(/\/+$/, '')
-  const fails = new Map<string, { n: number; until: number }>()
 
-  function failedAuth(ip: string): never {
+  let adminHash: string | null = null
+
+  // Only finished work is remembered, never the promise: on Cloudflare one request must not wait on
+  // another's I/O. Requests that arrive together repeat the check, and the database keeps that safe.
+  async function start(): Promise<{ createdAdminToken?: string }> {
+    if (adminHash !== null) return {}
+    const admin = await superTokenHash(db, opts.adminToken)
+    // core.json is the only way core changes. Its hash says whether this copy is in already.
+    const version = sha256(JSON.stringify(opts.core))
+    if ((await getMeta(db, 'core_hash')) !== version) {
+      const changed = await store.syncCore(opts.core, setMeta('core_hash', version))
+      if (changed > 0 && opts.logCore) console.log(`core: ${changed} change(s) from core.json`)
+    }
+    applyBsYears(opts.core.bsYears)
+    adminHash = admin.hash
+    return { createdAdminToken: admin.created }
+  }
+
+  // Counted in the database so the limit holds across every copy of the server. The address is kept
+  // only as a keyed hash, and only until the minute is over.
+  const visitor = (ip: string) => sha256(`${adminHash}|${ip}`)
+
+  async function failedAuth(ip: string): Promise<never> {
     const now = Date.now()
-    const f = fails.get(ip)
-    if (f === undefined || f.until <= now) fails.set(ip, { n: 1, until: now + AUTH_WINDOW_MS })
-    else f.n++
-    if (fails.size > 10_000) for (const [k, v] of fails) if (v.until <= now) fails.delete(k)
+    await db.batch([
+      query('DELETE FROM auth_fails WHERE expires <= ?', now),
+      query('INSERT INTO auth_fails (who, n, expires) VALUES (?, 1, ?) ON CONFLICT (who) DO UPDATE SET n = n + 1', visitor(ip), now + AUTH_WINDOW_MS),
+    ])
     throw new HttpError(401, 'invalid or missing token')
   }
 
-  function authenticate(c: Ctx): Auth {
-    const f = fails.get(c.ip)
-    if (f !== undefined && f.until > Date.now() && f.n >= AUTH_FAILS) {
-      throw new HttpError(429, 'too many failed sign-ins; try again in a minute')
-    }
+  async function authenticate(c: Ctx): Promise<Auth> {
     const m = /^Bearer\s+(\S+)$/i.exec(c.req.headers.get('authorization') ?? '')
-    if (m === null) {
-      const session = sessionCookie(c.req)
-      // No credentials at all is a visitor, not a guess: it does not count toward the lockout.
-      if (session === null) throw new HttpError(401, 'sign in first')
-      const user = accounts.userBySession(session)
-      if (user === null) failedAuth(c.ip)
-      return { role: 'user', user }
-    }
-    const hash = sha256(m[1]!)
-    if (sameHash(hash, admin.hash)) return { role: 'super' }
-    // Indexed lookups on the SHA-256 of a 256-bit random token: timing reveals nothing usable.
-    const slug = store.orgSlugByTokenHash(hash)
-    if (slug !== null) return { role: 'org', slug, level: 'owner' }
-    const agentSlug = accounts.slugByApiKeyHash(hash)
-    if (agentSlug === null || store.visibility(agentSlug) === null) failedAuth(c.ip)
-    return { role: 'org', slug: agentSlug, level: 'editor' }
+    const session = m === null ? sessionCookie(c.req) : null
+    // No credentials at all is a visitor, not a guess: it does not count toward the lockout.
+    if (m === null && session === null) throw new HttpError(401, 'sign in first')
+    const hash = sha256(m === null ? session! : m[1]!)
+    // One round trip: is this address locked out, and whose credential is it? Indexed lookups on the
+    // SHA-256 of a 256-bit random token: timing reveals nothing usable.
+    const r = (await first<{ fails: number | null; slug: string | null; id: number | null; email: string; name: string; picture: string | null }>(
+      db,
+      `SELECT (SELECT n FROM auth_fails WHERE who = ?1 AND expires > ?2) AS fails,
+         (SELECT slug FROM orgs WHERE token_hash = ?3 AND deleted = 0) AS slug, u.id, u.email, u.name, u.picture
+       FROM (SELECT 1) LEFT JOIN sessions s ON s.hash = ?3 AND s.expires > ?2 LEFT JOIN users u ON u.id = s.user_id`,
+      visitor(c.ip), Date.now(), hash,
+    ))!
+    if ((r.fails ?? 0) >= AUTH_FAILS) throw new HttpError(429, 'too many failed sign-ins; try again in a minute')
+    if (m === null) return r.id === null ? failedAuth(c.ip) : { role: 'user', user: { id: r.id, email: r.email, name: r.name, picture: r.picture } }
+    if (sameHash(hash, adminHash!)) return { role: 'super' }
+    if (r.slug !== null) return { role: 'org', slug: r.slug, level: 'owner' }
+    const agentSlug = await accounts.slugByApiKeyHash(hash)
+    return agentSlug === null ? failedAuth(c.ip) : { role: 'org', slug: agentSlug, level: 'editor' }
   }
 
   function requireSuper(auth: Auth): void {
@@ -214,16 +233,16 @@ export function createHandler(opts: HandlerOptions): App {
   }
 
   /** Super may manage any org; an org token only its own; a user what their membership allows. */
-  function requireOrg(auth: Auth, slug: string, need: Level = 'editor'): void {
+  async function requireOrg(auth: Auth, slug: string, need: Level = 'editor'): Promise<void> {
     if (auth.role === 'org') {
       if (auth.slug !== slug) throw new HttpError(403, 'this token belongs to another organisation')
       if (need === 'owner' && auth.level !== 'owner') throw new HttpError(403, 'agent keys can edit events, not manage the calendar')
     } else if (auth.role === 'user') {
-      const role = accounts.role(slug, auth.user.id)
+      const role = await accounts.role(slug, auth.user.id)
       if (role === null) throw new HttpError(404, `no organisation "${slug}"`)
       if (need === 'owner' && role !== 'owner') throw new HttpError(403, 'only an owner can do this')
     }
-    store.adminOrg(slug)
+    await store.adminOrg(slug)
   }
 
   function requireUser(auth: Auth): User {
@@ -231,27 +250,22 @@ export function createHandler(opts: HandlerOptions): App {
     return auth.user
   }
 
-  /** The calendars a user belongs to, with their role. */
-  function userOrgs(user: User) {
-    return accounts.orgsOf(user.id).flatMap(({ slug, role }) => (store.visibility(slug) === null ? [] : [{ ...store.adminOrg(slug), role }]))
-  }
-
   /** Reading `core` needs the super token; an org slug is that org or super. 404 for an unknown org. */
-  function requireSource(auth: Auth, source: string): void {
+  async function requireSource(auth: Auth, source: string): Promise<void> {
     if (source === 'core') requireSuper(auth)
-    else requireOrg(auth, source)
+    else await requireOrg(auth, source)
   }
 
   /** Writes: core is read-only for everyone, it comes from core/core.json. */
-  function requireWritable(auth: Auth, source: string): void {
+  async function requireWritable(auth: Auth, source: string): Promise<void> {
     if (source === 'core') throw new HttpError(403, 'the core calendar is read-only: it is published from core/core.json')
-    requireOrg(auth, source)
+    await requireOrg(auth, source)
   }
 
   const guarded =
     (h: AdminHandler): Handler =>
-    (c) =>
-      h(c, authenticate(c))
+    async (c) =>
+      h(c, await authenticate(c))
 
   /** CSV rows to events; every row is checked before anything is written. */
   function csvEvents(csv: string): EventInput[] {
@@ -298,18 +312,21 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'GET',
       /^\/v1\/sync$/,
-      (c) => {
+      async (c) => {
         const cursors = parseCursors(c.url.searchParams.get('c'))
         // Invite-only calendars sync only with a follower key from an invite link or join.
         const keys = parseKeys(c.req.headers.get('x-thithi-keys'))
-        const locked = new Set(cursors.filter(([s]) => s !== 'core' && store.visibility(s) === 'invite' && !(keys.has(s) && accounts.followKeyValid(s, keys.get(s)!))).map(([s]) => s))
-        // Cheap: one indexed lookup per source. The event tables are read only on a miss.
-        const tag = `W/"${sha256(`${API_VERSION}|${CORE_EDITION}|${cursors.map(([s, n]) => `${s}:${n}:${locked.has(s) ? 'L' : store.sourceRev(s)}`).join(',')}`).slice(0, 16)}"`
+        const heads = await store.heads(cursors.map(([s]) => s), new Map([...keys].map(([s, k]) => [s, sha256(k)])))
+        const head = (s: string) => heads.get(s) ?? { rev: 0, locked: false }
+        // Cheap: that one query is the whole cost when nothing changed. The event tables are read only on a miss.
+        const tag = `W/"${sha256(`${API_VERSION}|${CORE_EDITION}|${cursors.map(([s, n]) => `${s}:${n}:${head(s).locked ? 'L' : head(s).rev}`).join(',')}`).slice(0, 16)}"`
         const inm = c.req.headers.get('if-none-match')
         if (inm !== null && inm.split(',').some((t) => t.trim() === tag || t.trim() === '*')) {
           return new Response(null, { status: 304, headers: { ...CORS, ETag: tag, Vary: 'Accept-Encoding' } })
         }
-        const body: SyncResponse = { coreEdition: CORE_EDITION, sources: cursors.map(([s, n]) => (locked.has(s) ? { source: s, rev: 0, full: true, gone: true, locked: true, events: [], deleted: [] } : store.delta(s, n))), now: Date.now() }
+        const deltas = await store.deltas(cursors.flatMap(([s, n]) => (head(s).locked ? [] : [[s, n, head(s).rev] as const])))
+        const open = new Map(deltas.map((d) => [d.source, d]))
+        const body: SyncResponse = { coreEdition: CORE_EDITION, sources: cursors.map(([s]) => open.get(s) ?? { source: s, rev: 0, full: true, gone: true, locked: true, events: [], deleted: [] }), now: Date.now() }
         return gzipped(JSON.stringify(body), c.req, { ETag: tag, 'Cache-Control': 'no-cache' }, opts.gzip)
       },
     ],
@@ -317,42 +334,42 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'GET',
       /^\/v1\/join\/([^/]+)$/,
-      (c) => {
-        const org = store.orgByJoinCode(decodeURIComponent(c.params[0]!))
+      async (c) => {
+        const org = await store.orgByJoinCode(decodeURIComponent(c.params[0]!))
         if (org === null) throw new HttpError(404, 'no organisation has that join code')
         // A key per join: if the calendar later turns invite-only, people who joined keep it.
-        return json({ org, key: accounts.issueFollowKey(org.slug) } satisfies JoinResponse)
+        return json({ org, key: await accounts.issueFollowKey(org.slug) } satisfies JoinResponse)
       },
     ],
 
     [
       'POST',
       /^\/v1\/orgs\/([^/]+)\/follow$/,
-      (c) => {
+      async (c) => {
         // Following from the directory: a random key per phone, so the organisation sees how many phones follow and never who.
-        const org = store.orgBySlug(c.params[0]!)
+        const org = await store.orgBySlug(c.params[0]!)
         if (!org.public) throw new HttpError(404, `no organisation "${c.params[0]}"`)
-        return json({ org, key: accounts.issueFollowKey(org.slug) } satisfies JoinResponse, 201)
+        return json({ org, key: await accounts.issueFollowKey(org.slug) } satisfies JoinResponse, 201)
       },
     ],
 
     [
       'DELETE',
       /^\/v1\/orgs\/([^/]+)\/follow$/,
-      (c) => {
+      async (c) => {
         const key = c.req.headers.get('x-thithi-key') ?? ''
         if (!/^thk_[\w-]{10,100}$/.test(key)) throw new HttpError(400, 'send the follower key in X-Thithi-Key')
-        return accounts.dropFollowKey(c.params[0]!, key) ? new Response(null, { status: 204, headers: CORS }) : json({ ok: false }, 404)
+        return (await accounts.dropFollowKey(c.params[0]!, key)) ? new Response(null, { status: 204, headers: CORS }) : json({ ok: false }, 404)
       },
     ],
 
-    ['GET', /^\/v1\/orgs$/, (c) => json({ orgs: store.directory(c.url.searchParams.get('q')?.trim() ?? '') } satisfies DirectoryResponse, 200, { 'Cache-Control': 'public, max-age=60' })],
+    ['GET', /^\/v1\/orgs$/, async (c) => json({ orgs: await store.directory(c.url.searchParams.get('q')?.trim() ?? '') } satisfies DirectoryResponse, 200, { 'Cache-Control': 'public, max-age=60' })],
 
     [
       'GET',
       /^\/v1\/orgs\/([^/]+)$/,
-      (c) => {
-        const org = store.orgBySlug(c.params[0]!)
+      async (c) => {
+        const org = await store.orgBySlug(c.params[0]!)
         // Private orgs are unlisted: reachable through their join code, not by guessing slugs here.
         if (!org.public) throw new HttpError(404, `no organisation "${c.params[0]}"`)
         return json(org)
@@ -362,8 +379,8 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'GET',
       /^\/v1\/orgs\/([^/]+)\/logo\/([0-9a-f]{16})\.png$/,
-      (c) => {
-        const png = store.logo(c.params[0]!, c.params[1]!)
+      async (c) => {
+        const png = await store.logo(c.params[0]!, c.params[1]!)
         if (png === null) throw new HttpError(404, 'no such logo')
         return new Response(png as Uint8Array<ArrayBuffer>, { headers: { ...CORS, 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } })
       },
@@ -376,11 +393,11 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'GET',
       /^\/v1\/admin\/me$/,
-      guarded((_, auth) =>
+      guarded(async (_, auth) =>
         json(
           auth.role === 'super' ? { role: 'super' }
-          : auth.role === 'user' ? { role: 'user', user: auth.user, orgs: userOrgs(auth.user) }
-          : { role: 'org', org: store.adminOrg(auth.slug), level: auth.level },
+          : auth.role === 'user' ? { role: 'user', user: auth.user, orgs: await store.orgsOf(auth.user.id) }
+          : { role: 'org', org: await store.adminOrg(auth.slug), level: auth.level },
         ),
       ),
     ],
@@ -388,10 +405,10 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'GET',
       /^\/v1\/admin\/orgs$/,
-      guarded((_, auth) => {
-        if (auth.role === 'user') return json({ orgs: userOrgs(auth.user) })
+      guarded(async (_, auth) => {
+        if (auth.role === 'user') return json({ orgs: await store.orgsOf(auth.user.id) })
         requireSuper(auth)
-        return json({ orgs: store.listOrgs() })
+        return json({ orgs: await store.listOrgs() })
       }),
     ],
 
@@ -403,7 +420,7 @@ export function createHandler(opts: HandlerOptions): App {
         const url = c.url.searchParams.get('url')?.trim() ?? ''
         if (url === '' || url.length > 300) throw new HttpError(400, 'give a website address')
         const result = await unfurl(url)
-        const taken = store.slugTaken(result.slug)
+        const taken = await store.slugTaken(result.slug)
         return json({ ...result, slugTaken: taken })
       }),
     ],
@@ -414,14 +431,12 @@ export function createHandler(opts: HandlerOptions): App {
       guarded(async (c, auth) => {
         // Anyone signed in can make calendars; they own what they make.
         if (auth.role === 'user') {
-          if (!accounts.canOwnAnother(auth.user.id)) throw new HttpError(409, 'you own the most calendars one account can; delete one first')
+          if (!await accounts.canOwnAnother(auth.user.id)) throw new HttpError(409, 'you own the most calendars one account can; delete one first')
         } else requireSuper(auth)
         const body = await readJson(c.req, MAX_BODY)
         const slug = parseSlug(body.slug)
         const f = parseOrgFields(body, true) as Parameters<Store['createOrg']>[1]
-        const out = store.createOrg(slug, f, auth.role === 'super')
-        if (auth.role === 'user') accounts.addMember(slug, auth.user.id, 'owner')
-        return json(out, 201)
+        return json(await store.createOrg(slug, f, auth.role === 'super', auth.role === 'user' ? auth.user.id : undefined), 201)
       }),
     ],
 
@@ -431,8 +446,8 @@ export function createHandler(opts: HandlerOptions): App {
       guarded(async (c, auth) => {
         const f = parseOrgFields(await readJson(c.req, MAX_BODY), false)
         // Who can see the calendar is an owner's call; the profile is any editor's.
-        requireOrg(auth, c.params[0]!, f.visibility === undefined ? 'editor' : 'owner')
-        return json(store.updateOrg(c.params[0]!, f, auth.role === 'super' && f.visibility !== undefined))
+        await requireOrg(auth, c.params[0]!, f.visibility === undefined ? 'editor' : 'owner')
+        return json(await store.updateOrg(c.params[0]!, f, auth.role === 'super' && f.visibility !== undefined))
       }),
     ],
 
@@ -446,18 +461,17 @@ export function createHandler(opts: HandlerOptions): App {
         if (typeof body.approve !== 'boolean') throw new HttpError(400, 'approve must be true or false')
         const note = body.note === undefined || body.note === null ? '' : body.note
         if (typeof note !== 'string' || note.trim().length > 500) throw new HttpError(400, 'note must be text up to 500 characters')
-        return json(store.reviewOrg(c.params[0]!, body.approve, note.trim() || null))
+        return json(await store.reviewOrg(c.params[0]!, body.approve, note.trim() || null))
       }),
     ],
 
     [
       'DELETE',
       /^\/v1\/admin\/orgs\/([^/]+)$/,
-      guarded((c, auth) => {
+      guarded(async (c, auth) => {
         // Owners, the operator and the calendar's own admin token; agent keys are editors and cannot.
-        requireOrg(auth, c.params[0]!, 'owner')
-        store.deleteOrg(c.params[0]!)
-        accounts.dropOrg(c.params[0]!)
+        await requireOrg(auth, c.params[0]!, 'owner')
+        await store.deleteOrg(c.params[0]!)
         return json({ ok: true })
       }),
     ],
@@ -466,31 +480,31 @@ export function createHandler(opts: HandlerOptions): App {
       'PUT',
       /^\/v1\/admin\/orgs\/([^/]+)\/logo$/,
       guarded(async (c, auth) => {
-        requireOrg(auth, c.params[0]!)
+        await requireOrg(auth, c.params[0]!)
         const png = await readBody(c.req, MAX_LOGO)
         if (png.length < 8 || PNG_SIGNATURE.some((b, i) => png[i] !== b)) throw new HttpError(415, 'logo must be a PNG')
-        return json(store.setLogo(c.params[0]!, png))
+        return json(await store.setLogo(c.params[0]!, png))
       }),
     ],
 
-    ['DELETE', /^\/v1\/admin\/orgs\/([^/]+)\/logo$/, guarded((c, auth) => (requireOrg(auth, c.params[0]!), json(store.setLogo(c.params[0]!, null))))],
+    ['DELETE', /^\/v1\/admin\/orgs\/([^/]+)\/logo$/, guarded(async (c, auth) => (await requireOrg(auth, c.params[0]!), json(await store.setLogo(c.params[0]!, null))))],
 
-    ['POST', /^\/v1\/admin\/orgs\/([^/]+)\/token$/, guarded((c, auth) => (requireOrg(auth, c.params[0]!, 'owner'), json({ token: store.rotateToken(c.params[0]!) })))],
+    ['POST', /^\/v1\/admin\/orgs\/([^/]+)\/token$/, guarded(async (c, auth) => (await requireOrg(auth, c.params[0]!, 'owner'), json({ token: await store.rotateToken(c.params[0]!) })))],
 
-    ['GET', /^\/v1\/admin\/orgs\/([^/]+)\/join-code$/, guarded((c, auth) => (requireOrg(auth, c.params[0]!), json({ joinCode: store.joinCode(c.params[0]!) })))],
+    ['GET', /^\/v1\/admin\/orgs\/([^/]+)\/join-code$/, guarded(async (c, auth) => (await requireOrg(auth, c.params[0]!), json({ joinCode: await store.joinCode(c.params[0]!) })))],
 
-    ['POST', /^\/v1\/admin\/orgs\/([^/]+)\/join-code$/, guarded((c, auth) => (requireOrg(auth, c.params[0]!, 'owner'), json({ joinCode: store.rotateJoinCode(c.params[0]!) })))],
+    ['POST', /^\/v1\/admin\/orgs\/([^/]+)\/join-code$/, guarded(async (c, auth) => (await requireOrg(auth, c.params[0]!, 'owner'), json({ joinCode: await store.rotateJoinCode(c.params[0]!) })))],
 
     [
       'GET',
       /^\/v1\/admin\/sources\/([^/]+)\/events$/,
-      guarded((c, auth) => {
+      guarded(async (c, auth) => {
         const source = c.params[0]!
-        requireSource(auth, source)
+        await requireSource(auth, source)
         const { min, max } = dayRange()
         const from = intParam(c.url.searchParams.get('from'), 'from', min)
         const to = intParam(c.url.searchParams.get('to'), 'to', max)
-        return json({ events: store.listEvents(source, from, to) })
+        return json({ events: await store.listEvents(source, from, to) })
       }),
     ],
 
@@ -499,8 +513,8 @@ export function createHandler(opts: HandlerOptions): App {
       /^\/v1\/admin\/sources\/([^/]+)\/events$/,
       guarded(async (c, auth) => {
         const source = c.params[0]!
-        requireWritable(auth, source)
-        const [event] = store.insertEvents(source, [parseEvent(await readJson(c.req, MAX_BODY), false)])
+        await requireWritable(auth, source)
+        const [event] = await store.insertEvents(source, [parseEvent(await readJson(c.req, MAX_BODY), false)])
         return json(event, 201)
       }),
     ],
@@ -510,10 +524,10 @@ export function createHandler(opts: HandlerOptions): App {
       /^\/v1\/admin\/sources\/([^/]+)\/events\/import$/,
       guarded(async (c, auth) => {
         const source = c.params[0]!
-        requireWritable(auth, source)
+        await requireWritable(auth, source)
         const body = await readJson(c.req, MAX_BODY)
         if (typeof body.csv !== 'string') throw new HttpError(400, 'csv must be a string')
-        const events = store.insertEvents(source, csvEvents(body.csv))
+        const events = await store.insertEvents(source, csvEvents(body.csv))
         return json({ imported: events.length, events }, 201)
       }),
     ],
@@ -523,28 +537,27 @@ export function createHandler(opts: HandlerOptions): App {
       /^\/v1\/admin\/sources\/([^/]+)\/events\/([^/]+)$/,
       guarded(async (c, auth) => {
         const [source, id] = [c.params[0]!, c.params[1]!]
-        requireWritable(auth, source)
+        await requireWritable(auth, source)
         const patch = await readJson(c.req, MAX_BODY)
         if ('id' in patch) throw new HttpError(400, 'id cannot change')
-        const merged = { ...eventInput(store.getEvent(source, id)), ...patch }
-        return json(store.updateEvent(source, id, parseEvent(merged, false)))
+        return json(await store.changeEvent(source, id, (cur) => parseEvent({ ...eventInput(cur), ...patch }, false)))
       }),
     ],
 
     [
       'DELETE',
       /^\/v1\/admin\/sources\/([^/]+)\/events\/([^/]+)$/,
-      guarded((c, auth) => {
-        requireWritable(auth, c.params[0]!)
-        store.deleteEvent(c.params[0]!, c.params[1]!)
+      guarded(async (c, auth) => {
+        await requireWritable(auth, c.params[0]!)
+        await store.deleteEvents(c.params[0]!, [c.params[1]!])
         return json({ ok: true })
       }),
     ],
 
     // Any token: the dashboard needs published years to convert dates, and sync makes them public anyway.
-    ['GET', /^\/v1\/admin\/core\/bs-years$/, guarded(() => json({ years: store.listBsYears() }))],
+    ['GET', /^\/v1\/admin\/core\/bs-years$/, guarded(async () => json({ years: await store.listBsYears() }))],
 
-    ['GET', /^\/v1\/admin\/core\/tithis$/, guarded((_, auth) => (requireSuper(auth), json({ tithis: store.listTithis() })))],
+    ['GET', /^\/v1\/admin\/core\/tithis$/, guarded(async (_, auth) => (requireSuper(auth), json({ tithis: await store.listTithis() })))],
 
     // What this server can do, so the dashboard shows only working features.
     ['GET', /^\/v1\/admin\/features$/, guarded((c) => json({ ai: aiEnabled(), google: google !== null, publicUrl: publicUrl(c), mcp: `${publicUrl(c)}/mcp` }))],
@@ -553,10 +566,10 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'GET',
       /^\/v1\/admin\/sources\/([^/]+)\/events\.json$/,
-      guarded((c, auth) => {
-        requireSource(auth, c.params[0]!)
+      guarded(async (c, auth) => {
+        await requireSource(auth, c.params[0]!)
         const { min, max } = dayRange()
-        return json({ source: c.params[0], events: store.listEvents(c.params[0]!, min, max).map(toJson) })
+        return json({ source: c.params[0], events: (await store.listEvents(c.params[0]!, min, max)).map(toJson) })
       }),
     ],
 
@@ -564,10 +577,10 @@ export function createHandler(opts: HandlerOptions): App {
       'PUT',
       /^\/v1\/admin\/sources\/([^/]+)\/events\.json$/,
       guarded(async (c, auth) => {
-        requireWritable(auth, c.params[0]!)
+        await requireWritable(auth, c.params[0]!)
         const body = await readJson(c.req, MAX_BODY)
         const dry = c.url.searchParams.get('dry') === '1'
-        return json({ dryRun: dry, ...store.replaceEvents(c.params[0]!, parseJsonEvents(body.events), dry) })
+        return json({ dryRun: dry, ...(await store.replaceEvents(c.params[0]!, parseJsonEvents(body.events), dry)) })
       }),
     ],
 
@@ -576,9 +589,9 @@ export function createHandler(opts: HandlerOptions): App {
       'POST',
       /^\/v1\/admin\/sources\/([^/]+)\/extract$/,
       guarded(async (c, auth) => {
-        requireWritable(auth, c.params[0]!)
+        await requireWritable(auth, c.params[0]!)
         if (!aiEnabled()) throw new HttpError(503, 'AI import is turned off on this server')
-        const org = store.adminOrg(c.params[0]!)
+        const org = await store.adminOrg(c.params[0]!)
         const type = (c.req.headers.get('content-type') ?? '').split(';')[0]!.trim()
         const file = await readBody(c.req, MAX_UPLOAD)
         const out = await extractEvents(file, type, org, todayDay(), (c.url.searchParams.get('hint') ?? '').slice(0, 500))
@@ -601,31 +614,31 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'GET',
       /^\/v1\/admin\/orgs\/([^/]+)\/members$/,
-      guarded((c, auth) => (requireOrg(auth, c.params[0]!), json({ members: accounts.members(c.params[0]!) }))),
+      guarded(async (c, auth) => (await requireOrg(auth, c.params[0]!), json({ members: await accounts.members(c.params[0]!) }))),
     ],
 
     [
       'PATCH',
       /^\/v1\/admin\/orgs\/([^/]+)\/members\/(\d+)$/,
       guarded(async (c, auth) => {
-        requireOrg(auth, c.params[0]!, 'owner')
+        await requireOrg(auth, c.params[0]!, 'owner')
         const { role } = await readJson(c.req, MAX_BODY)
         if (role !== 'owner' && role !== 'editor') throw new HttpError(400, 'role must be owner or editor')
-        accounts.setRole(c.params[0]!, Number(c.params[1]), role)
-        return json({ members: accounts.members(c.params[0]!) })
+        await accounts.setRole(c.params[0]!, Number(c.params[1]), role)
+        return json({ members: await accounts.members(c.params[0]!) })
       }),
     ],
 
     [
       'DELETE',
       /^\/v1\/admin\/orgs\/([^/]+)\/members\/(\d+)$/,
-      guarded((c, auth) => {
+      guarded(async (c, auth) => {
         const slug = c.params[0]!
         const id = Number(c.params[1])
         // Anyone may leave; removing someone else is an owner's call.
-        requireOrg(auth, slug, auth.role === 'user' && auth.user.id === id ? 'editor' : 'owner')
-        accounts.removeMember(slug, id)
-        return json({ members: accounts.members(slug) })
+        await requireOrg(auth, slug, auth.role === 'user' && auth.user.id === id ? 'editor' : 'owner')
+        await accounts.removeMember(slug, id)
+        return json({ members: await accounts.members(slug) })
       }),
     ],
 
@@ -633,7 +646,7 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'GET',
       /^\/v1\/admin\/orgs\/([^/]+)\/invites$/,
-      guarded((c, auth) => (requireOrg(auth, c.params[0]!), json({ invites: accounts.invites(c.params[0]!), followers: accounts.followers(c.params[0]!) }))),
+      guarded(async (c, auth) => (await requireOrg(auth, c.params[0]!), json({ invites: await accounts.invites(c.params[0]!), followers: await accounts.followers(c.params[0]!) }))),
     ],
 
     [
@@ -644,16 +657,14 @@ export function createHandler(opts: HandlerOptions): App {
         const body = await readJson(c.req, MAX_BODY)
         const kind: InviteKind = body.kind === 'editor' ? 'editor' : 'follow'
         if (body.kind !== undefined && body.kind !== 'follow' && body.kind !== 'editor') throw new HttpError(400, 'kind must be follow or editor')
-        requireOrg(auth, slug, kind === 'editor' ? 'owner' : 'editor')
+        await requireOrg(auth, slug, kind === 'editor' ? 'owner' : 'editor')
         const days = body.days === undefined ? 7 : Number(body.days)
         if (!Number.isInteger(days) || days < 1 || days > 30) throw new HttpError(400, 'days must be 1 to 30')
         const count = body.count === undefined ? 1 : Number(body.count)
         if (!Number.isInteger(count) || count < 1 || count > 50) throw new HttpError(400, 'count must be 1 to 50')
         const label = typeof body.label === 'string' && body.label.trim() !== '' ? body.label.trim().slice(0, 60) : null
-        const links = Array.from({ length: count }, () => {
-          const inv = accounts.createInvite(slug, kind, days, label)
-          return { id: inv.id, kind, label, expires: inv.expires, url: `${publicUrl(c)}/i/${inv.token}` }
-        })
+        const links = (await accounts.createInvites(slug, kind, days, label, count)).map((inv) => (
+          { id: inv.id, kind, label, expires: inv.expires, url: `${publicUrl(c)}/i/${inv.token}` }))
         return json({ links }, 201)
       }),
     ],
@@ -661,14 +672,14 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'DELETE',
       /^\/v1\/admin\/orgs\/([^/]+)\/invites\/(\d+)$/,
-      guarded((c, auth) => (requireOrg(auth, c.params[0]!), accounts.revokeInvite(c.params[0]!, Number(c.params[1])), json({ ok: true }))),
+      guarded(async (c, auth) => (await requireOrg(auth, c.params[0]!), await accounts.revokeInvite(c.params[0]!, Number(c.params[1])), json({ ok: true }))),
     ],
 
     // Everyone who follows has to be invited again (people who left a team, a leaked link).
     [
       'DELETE',
       /^\/v1\/admin\/orgs\/([^/]+)\/followers$/,
-      guarded((c, auth) => (requireOrg(auth, c.params[0]!, 'owner'), json({ removed: accounts.revokeFollowers(c.params[0]!) }))),
+      guarded(async (c, auth) => (await requireOrg(auth, c.params[0]!, 'owner'), json({ removed: await accounts.revokeFollowers(c.params[0]!) }))),
     ],
 
     [
@@ -678,10 +689,9 @@ export function createHandler(opts: HandlerOptions): App {
         const user = requireUser(auth)
         const { token } = await readJson(c.req, MAX_BODY)
         if (typeof token !== 'string') throw new HttpError(400, 'token is required')
-        const { slug } = accounts.takeInvite(token, 'editor')
-        if (store.visibility(slug) === null) throw new HttpError(404, 'this calendar was deleted')
-        accounts.addMember(slug, user.id, 'editor')
-        return json({ org: { ...store.adminOrg(slug), role: accounts.role(slug, user.id) } })
+        // Deleting a calendar drops its links, so a link that works leads to a live one.
+        const slug = await accounts.acceptInvite(token, user.id)
+        return json({ org: { ...await store.adminOrg(slug), role: await accounts.role(slug, user.id) } })
       }),
     ],
 
@@ -689,44 +699,44 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'GET',
       /^\/v1\/admin\/orgs\/([^/]+)\/keys$/,
-      guarded((c, auth) => (requireOrg(auth, c.params[0]!, 'owner'), json({ keys: accounts.apiKeys(c.params[0]!) }))),
+      guarded(async (c, auth) => (await requireOrg(auth, c.params[0]!, 'owner'), json({ keys: await accounts.apiKeys(c.params[0]!) }))),
     ],
 
     [
       'POST',
       /^\/v1\/admin\/orgs\/([^/]+)\/keys$/,
       guarded(async (c, auth) => {
-        requireOrg(auth, c.params[0]!, 'owner')
+        await requireOrg(auth, c.params[0]!, 'owner')
         const { label } = await readJson(c.req, MAX_BODY)
         if (typeof label !== 'string' || label.trim() === '') throw new HttpError(400, 'give the key a name, like "Claude" or "timetable script"')
-        return json(accounts.createApiKey(c.params[0]!, label.trim().slice(0, 60)), 201)
+        return json(await accounts.createApiKey(c.params[0]!, label.trim().slice(0, 60)), 201)
       }),
     ],
 
     [
       'DELETE',
       /^\/v1\/admin\/orgs\/([^/]+)\/keys\/(\d+)$/,
-      guarded((c, auth) => (requireOrg(auth, c.params[0]!, 'owner'), accounts.revokeApiKey(c.params[0]!, Number(c.params[1])), json({ ok: true }))),
+      guarded(async (c, auth) => (await requireOrg(auth, c.params[0]!, 'owner'), await accounts.revokeApiKey(c.params[0]!, Number(c.params[1])), json({ ok: true }))),
     ],
 
     // The app follows through a one-time link. GET only looks, so a link preview does not use it up.
     [
       'GET',
       /^\/v1\/invite\/([\w-]{10,80})$/,
-      (c) => {
-        const inv = accounts.peekInvite(c.params[0]!)
-        if (inv === null || inv.kind !== 'follow' || store.visibility(inv.slug) === null) throw new HttpError(404, 'this link is not valid, or was already used')
-        return json({ org: store.orgBySlug(inv.slug) })
+      async (c) => {
+        const inv = await accounts.peekInvite(c.params[0]!)
+        const org = inv?.kind === 'follow' ? await store.findOrg(inv.slug) : null
+        if (org === null) throw new HttpError(404, 'this link is not valid, or was already used')
+        return json({ org })
       },
     ],
 
     [
       'POST',
       /^\/v1\/invite\/([\w-]{10,80})$/,
-      (c) => {
-        const { slug } = accounts.takeInvite(c.params[0]!, 'follow')
-        if (store.visibility(slug) === null) throw new HttpError(404, 'this calendar was deleted')
-        return json({ org: store.orgBySlug(slug), key: accounts.issueFollowKey(slug) } satisfies JoinResponse)
+      async (c) => {
+        const { slug, key } = await accounts.followInvite(c.params[0]!)
+        return json({ org: await store.orgBySlug(slug), key } satisfies JoinResponse)
       },
     ],
 
@@ -734,11 +744,11 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'GET',
       /^\/i\/([\w-]{10,80})$/,
-      (c) => {
+      async (c) => {
         const token = c.params[0]!
-        const inv = accounts.peekInvite(token)
+        const inv = await accounts.peekInvite(token)
         if (inv?.kind === 'editor') return new Response(null, { status: 302, headers: { Location: `/admin#/accept/${token}` } })
-        const org = inv === null || store.visibility(inv.slug) === null ? null : store.orgBySlug(inv.slug)
+        const org = inv === null ? null : await store.findOrg(inv.slug)
         return new Response(invitePage(org, `${publicUrl(c)}/i/${token}`), { status: org === null ? 404 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
       },
     ],
@@ -749,9 +759,9 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'GET',
       /^\/auth\/google$/,
-      (c) => {
+      async (c) => {
         if (google === null) throw new HttpError(503, 'Google sign-in is not set up on this server (THITHI_GOOGLE_CLIENT_ID and THITHI_GOOGLE_CLIENT_SECRET)')
-        const url = googleFlow.start(google, `${publicUrl(c)}/auth/google/callback`, safeNext(c.url.searchParams.get('next')))
+        const url = await googleFlow.start(google, `${publicUrl(c)}/auth/google/callback`, safeNext(c.url.searchParams.get('next')))
         return new Response(null, { status: 302, headers: { Location: url, 'Cache-Control': 'no-store' } })
       },
     ],
@@ -763,11 +773,11 @@ export function createHandler(opts: HandlerOptions): App {
         if (google === null) throw new HttpError(503, 'Google sign-in is not set up on this server')
         const state = c.url.searchParams.get('state') ?? ''
         const code = c.url.searchParams.get('code')
-        const { verifier, next } = googleFlow.finish(state)
+        const { verifier, next } = await googleFlow.finish(state)
         if (code === null) return new Response(null, { status: 302, headers: { Location: '/admin#/signin' } })
         const profile = await exchange(code, verifier, `${publicUrl(c)}/auth/google/callback`, google)
-        const user = accounts.upsertGoogleUser(profile)
-        const { token, maxAge } = accounts.createSession(user.id)
+        const user = await accounts.upsertGoogleUser(profile)
+        const { token, maxAge } = await accounts.createSession(user.id)
         const secure = publicUrl(c).startsWith('https://') ? '; Secure' : ''
         return new Response(null, {
           status: 302,
@@ -779,9 +789,9 @@ export function createHandler(opts: HandlerOptions): App {
     [
       'POST',
       /^\/auth\/logout$/,
-      (c) => {
+      async (c) => {
         const session = sessionCookie(c.req)
-        if (session !== null) accounts.endSession(session)
+        if (session !== null) await accounts.endSession(session)
         return json({ ok: true }, 200, { 'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` })
       },
     ],
@@ -792,7 +802,7 @@ export function createHandler(opts: HandlerOptions): App {
       /^\/mcp$/,
       guarded(async (c, auth) => {
         if (auth.role !== 'org') throw new HttpError(403, 'connect with an organisation token; the core calendar is read-only')
-        const out = mcp.handle(auth.slug, await readJson(c.req, MAX_BODY, true))
+        const out = await mcp.handle(auth.slug, await readJson(c.req, MAX_BODY, true))
         return out === null ? new Response(null, { status: 202, headers: CORS }) : json(out)
       }),
     ],
@@ -905,6 +915,7 @@ export function createHandler(opts: HandlerOptions): App {
         if (m === null) continue
         pathMatched = true
         if (method !== req.method && !(method === 'GET' && req.method === 'HEAD')) continue
+        await start()
         return await handler({ req, url, params: m.slice(1), ip })
       }
       throw pathMatched ? new HttpError(405, `${req.method} is not allowed here`) : new HttpError(404, 'not found')
@@ -915,7 +926,7 @@ export function createHandler(opts: HandlerOptions): App {
     }
   }
 
-  return { fetch, db, store, createdAdminToken: admin.created, close: () => db.close() }
+  return { fetch, db, store, start, close: () => db.close() }
 }
 
 

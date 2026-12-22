@@ -5,7 +5,7 @@ import { adMonthLength, adToDay, bsMonthLength, bsToDay, dayToAd, dayToBs, weekd
 import { BoundedCache } from './cache'
 import { cacheStore } from '../state/storage'
 import type { Festival } from './festivals'
-import { eventsOn, remoteVersion, tithiOverride } from './remote'
+import { eventsOn, isWorked, remoteVersion, tithiOverride } from './remote'
 
 export interface Cell {
   readonly day: number
@@ -24,10 +24,15 @@ export interface Cell {
   readonly events: readonly Festival[]
   /** Any event that day is a public holiday or day off. */
   readonly holiday: boolean
+  /** It would be a day off, but I marked it as a working day. */
+  readonly worked: boolean
 }
 
 export interface MonthModel {
+  /** Changes with the data too; for caches. */
   readonly key: string
+  /** Which month this is, whatever its data: a sync does not change it. */
+  readonly id: string
   readonly year: number
   /** 1–12 in the primary calendar. */
   readonly month: number
@@ -114,6 +119,8 @@ export function monthModel(ref: MonthRef, primary: 'bs' | 'ad', weekStart: numbe
     const num = primary === 'bs' ? (bs?.d ?? 0) : ad.d
     const other = primary === 'bs' ? ad.d : (bs?.d ?? 0)
     const events = eventsOn(day)
+    const weekly = (weekend & (1 << weekday(day))) !== 0
+    const mine = isWorked(day)
     if (day >= first && day <= last) {
       for (const f of events) {
         // List multi-day events once in the month summary.
@@ -130,12 +137,13 @@ export function monthModel(ref: MonthRef, primary: 'bs' | 'ad', weekStart: numbe
       otherFirst: other === 1,
       otherMonth: primary === 'bs' ? ad.m : (bs?.m ?? 1),
       tithi: tithiOverride(day) ?? tithis[i]!,
-      weekend: (weekend & (1 << weekday(day))) !== 0,
+      weekend: weekly && !mine,
       events,
       holiday: events.some(f => f.holiday),
+      worked: mine && (weekly || events.some(f => f.worked)),
     })
   }
-  const model: MonthModel = { key, year: ref.y, month: ref.m, first, last, cells, festivals: monthFestivals }
+  const model: MonthModel = { key, id: `${primary}:${ref.y}:${ref.m}`, year: ref.y, month: ref.m, first, last, cells, festivals: monthFestivals }
   cache.set(key, model)
   return model
 }

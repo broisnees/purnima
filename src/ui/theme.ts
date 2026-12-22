@@ -31,6 +31,8 @@ export interface Theme {
   readonly warningSoft: string
   readonly success: string
   readonly successSoft: string
+  /** A switch that is off: darker than `selected`, so its shape reads at a glance. */
+  readonly toggleOff: string
   readonly holiday: string
   readonly scrim: string
 }
@@ -43,10 +45,10 @@ const BASE_LIGHT: Theme = {
   card: '#ffffff',
   groupedCard: '#f4f4f5',
   foreground: '#27272a',
-  secondary: '#6f6f79',
-  muted: '#a1a1aa',
+  secondary: '#5b5b65',
+  muted: '#71717b',
   icon: '#27272a',
-  iconMuted: '#71717b',
+  iconMuted: '#5b5b65',
   border: '#e4e4e7',
   separator: '#e4e4e78c',
   primary: '#1b4ed8',
@@ -59,6 +61,7 @@ const BASE_LIGHT: Theme = {
   warningSoft: '#fcf4e8',
   success: '#00803c',
   successSoft: '#e6f4ea',
+  toggleOff: '#b9b9c1',
   holiday: '#d4183d',
   scrim: '#00000052',
 }
@@ -72,10 +75,10 @@ const BASE_DARK: Theme = {
   card: '#17171a',
   groupedCard: '#1d1d20',
   foreground: '#f4f4f5',
-  secondary: '#a0a0a8',
-  muted: '#6b6b73',
+  secondary: '#b6b6be',
+  muted: '#93939b',
   icon: '#f4f4f5',
-  iconMuted: '#8e8e96',
+  iconMuted: '#aaaab2',
   border: '#27272b',
   separator: '#2e2e338c',
   primary: '#3b6ff2',
@@ -88,6 +91,7 @@ const BASE_DARK: Theme = {
   warningSoft: '#312108',
   success: '#4ade80',
   successSoft: '#0d2618',
+  toggleOff: '#55555c',
   holiday: '#ff6b7f',
   scrim: '#000000a6',
 }
@@ -256,4 +260,4 @@ export function currentTheme(): Theme {
 
 /** Grouped card corner radius and row height (T3 mobile's Android shape tokens). */
 export const RADIUS = { group: 24, card: 20, pill: 999, cell: 14 } as const
-export const ROW = 56
+export const ROW = 60

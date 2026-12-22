@@ -1,18 +1,18 @@
-import { Database } from 'bun:sqlite'
-import type { Sql, SqlValue } from './sql'
+import type { Database } from 'bun:sqlite'
+import type { Sql } from './sql'
 
 export function bunSql(db: Database): Sql {
-  return {
-    query(sql) {
+  const all = db.transaction((queries: Parameters<Sql['batch']>[0]) =>
+    queries.map(({ sql, params }) => {
       const s = db.query(sql)
-      return {
-        get: (...p: SqlValue[]) => s.get(...(p as never[])) as never,
-        all: (...p: SqlValue[]) => s.all(...(p as never[])) as never,
-        run: (...p: SqlValue[]) => ({ changes: s.run(...(p as never[])).changes }),
-      }
-    },
-    exec: (sql) => db.exec(sql),
-    transaction: (fn) => db.transaction(fn)(),
+      // A statement with columns returns rows (SELECT or RETURNING); the others report their changes.
+      if (s.columnNames.length === 0) return { rows: [], changes: s.run(...(params as never[])).changes }
+      const rows = s.all(...(params as never[])) as Record<string, unknown>[]
+      return { rows, changes: /^\s*SELECT\b/i.test(sql) ? 0 : rows.length }
+    }),
+  )
+  return {
+    batch: async (queries) => all.immediate(queries),
     close: () => db.close(),
   }
 }

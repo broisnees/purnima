@@ -68,10 +68,10 @@ export function WeatherCard({ lang, radius = 20 }: { lang: Lang; radius?: number
       <Pressable onPress={() => fixWeather(w, lang)} haptic="light" pressScale={0.98}
         layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 16, paddingVertical: 10 }}
         style={{ background: inner ? t.card : t.groupedCard, cornerRadius: radius }}>
-        <Icon name="cloud" size={16} color={warn ? t.warning : t.iconMuted} />
+        <Icon name="cloud" size={20} color={warn ? t.warning : t.iconMuted} />
         <T size="sm" weight="semibold" color={t.secondary} numberOfLines={1}>{tr('weather', lang)}</T>
         <T size="sm" color={warn ? t.warning : t.secondary} numberOfLines={2} layout={{ flex: 1 }}>{`· ${emptyText(w, lang)}`}</T>
-        {!w.busy && <Icon name="chevron-right" size={16} color={t.iconMuted} />}
+        {!w.busy && <Icon name="chevron-right" size={20} color={t.iconMuted} />}
       </Pressable>
     )
   }
@@ -89,14 +89,14 @@ export function WeatherCard({ lang, radius = 20 }: { lang: Lang; radius?: number
   return (
     <View layout={{ padding: 16, gap: 12 }} style={{ background: inner ? t.card : t.groupedCard, cornerRadius: radius }}>
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Icon name="world" size={16} color={t.iconMuted} />
+        <Icon name="world" size={20} color={t.iconMuted} />
         <T size="caption" weight="semibold" color={t.secondary} numberOfLines={1} layout={{ flex: 1 }}>
           {w.place !== '' ? `${tr('weather', lang)} · ${w.place}` : tr('weather', lang)}
         </T>
         <T size="caption" color={w.offline ? t.warning : stale ? t.secondary : t.muted} numberOfLines={1}>{statusTag}</T>
         {/* Refresh now: location and forecast. A sibling of the card's tap, dimmed while it runs. */}
         <View style={{ opacity: w.busy ? 0.4 : 1 }}>
-          <IconButton icon="refresh" size={32} iconSize={16} color={t.secondary} background={inner ? t.groupedCard : t.card} onPress={() => { if (!w.busy) void refresh(lang, true) }} />
+          <IconButton icon="refresh" size={40} iconSize={20} color={t.secondary} background={inner ? t.groupedCard : t.card} onPress={() => { if (!w.busy) void refresh(lang, true) }} />
         </View>
       </View>
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -129,7 +129,7 @@ function Cell({ icon, label, value }: { icon: IconName; label: string; value: st
   return (
     <View layout={{ flex: 1, paddingVertical: 10, paddingHorizontal: 10, gap: 2 }} style={{ background: t.card, cornerRadius: 14 }}>
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <Icon name={icon} size={12} color={t.iconMuted} />
+        <Icon name={icon} size={15} color={t.iconMuted} />
         <T size="caption" color={t.secondary} numberOfLines={1}>{label}</T>
       </View>
       <T weight="semibold" numberOfLines={1}>{value}</T>
@@ -160,7 +160,7 @@ export function WeatherChip({ lang }: { lang: Lang }) {
     <Pressable onPress={() => (f === null ? fixWeather(w, lang) : presentSheet(<WeatherSheet lang={lang} />))} haptic="light" pressScale={0.98}
       layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, minHeight: 40 }}
       style={{ background: t.groupedCard, cornerRadius: 12 }}>
-      <Icon name={f !== null ? weatherIcon(f.code, f.isDay) : 'cloud'} size={18} color={warn ? t.warning : t.icon} />
+      <Icon name={f !== null ? weatherIcon(f.code, f.isDay) : 'cloud'} size={22} color={warn ? t.warning : t.icon} />
       {f !== null ? (
         <>
           <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{deg(f.temp, lang)}</T>
@@ -175,7 +175,7 @@ export function WeatherChip({ lang }: { lang: Lang }) {
           {emptyText(w, lang)}
         </T>
       )}
-      <Icon name="chevron-right" size={16} color={t.iconMuted} />
+      <Icon name="chevron-right" size={20} color={t.iconMuted} />
     </Pressable>
   )
 }

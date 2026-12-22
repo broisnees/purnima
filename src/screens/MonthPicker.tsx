@@ -64,7 +64,7 @@ export function MonthPicker({
           <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <T size="headline" weight="bold" color={years ? t.primaryText : t.foreground}>{digits(year, lang)}</T>
             <View style={{ rotate: years ? 180 : 0 }}>
-              <Icon name="chevron-down" size={18} color={t.iconMuted} />
+              <Icon name="chevron-down" size={22} color={t.iconMuted} />
             </View>
           </View>
         </Pressable>

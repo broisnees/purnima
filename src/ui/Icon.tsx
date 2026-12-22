@@ -2,6 +2,7 @@ import { Image } from 'nitro-ui-renderer'
 import type { Image as Decoded, ImageLoader } from 'nitro-ui-renderer/hybrids'
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import { SheetSettled } from './Sheet'
+import { TypeContext } from './T'
 import hAlarm from '../assets/icons/huge/alarm.svg'
 import hArrowLeft from '../assets/icons/huge/arrow-left.svg'
 import hArrowUp from '../assets/icons/huge/arrow-up.svg'
@@ -65,11 +66,8 @@ import hMoon from '../assets/icons/huge/moon.svg'
 import hMoonStars from '../assets/icons/huge/moon-stars.svg'
 import hMountain from '../assets/icons/huge/mountain.svg'
 import hMusic from '../assets/icons/huge/music.svg'
-import hNotes from '../assets/icons/huge/notes.svg'
 import hPalette from '../assets/icons/huge/palette.svg'
 import hPencil from '../assets/icons/huge/pencil.svg'
-import hPin from '../assets/icons/huge/pin.svg'
-import hPinned from '../assets/icons/huge/pinned.svg'
 import hPlane from '../assets/icons/huge/plane.svg'
 import hPlant from '../assets/icons/huge/plant.svg'
 import hPlant2 from '../assets/icons/huge/plant-2.svg'
@@ -100,6 +98,19 @@ import hWind from '../assets/icons/huge/wind.svg'
 import hWorld from '../assets/icons/huge/world.svg'
 import hX from '../assets/icons/huge/x.svg'
 import hYoga from '../assets/icons/huge/yoga.svg'
+import hKite from '../assets/icons/huge/kite.svg'
+import hHorse from '../assets/icons/huge/horse.svg'
+import hCoins from '../assets/icons/huge/coins.svg'
+import hWheat from '../assets/icons/huge/wheat.svg'
+import hSoup from '../assets/icons/huge/soup.svg'
+import hShirt from '../assets/icons/huge/shirt.svg'
+import hWriting from '../assets/icons/huge/writing.svg'
+import hBuildingPavilion from '../assets/icons/huge/building-pavilion.svg'
+import hCertificate from '../assets/icons/huge/certificate.svg'
+import hBallFootball from '../assets/icons/huge/ball-football.svg'
+import hBus from '../assets/icons/huge/bus.svg'
+import hStethoscope from '../assets/icons/huge/stethoscope.svg'
+import hPray from '../assets/icons/huge/pray.svg'
 import alarm from '../assets/icons/alarm.svg'
 import arrowLeft from '../assets/icons/arrow-left.svg'
 import arrowUp from '../assets/icons/arrow-up.svg'
@@ -145,11 +156,7 @@ import listCheck from '../assets/icons/list-check.svg'
 import moon from '../assets/icons/moon.svg'
 import moonStars from '../assets/icons/moon-stars.svg'
 import music from '../assets/icons/music.svg'
-import notes from '../assets/icons/notes.svg'
-import notesFilled from '../assets/icons/notes-filled.svg'
 import pencil from '../assets/icons/pencil.svg'
-import pin from '../assets/icons/pin.svg'
-import pinned from '../assets/icons/pinned.svg'
 import plane from '../assets/icons/plane.svg'
 import plus from '../assets/icons/plus.svg'
 import minus from '../assets/icons/minus.svg'
@@ -223,10 +230,44 @@ import ghost2Icon from '../assets/icons/ghost-2.svg'
 import eggIcon from '../assets/icons/egg.svg'
 import butterflyIcon from '../assets/icons/butterfly.svg'
 
+import kiteIcon from '../assets/icons/kite.svg'
+import horseIcon from '../assets/icons/horse.svg'
+import coinsIcon from '../assets/icons/coins.svg'
+import wheatIcon from '../assets/icons/wheat.svg'
+import soupIcon from '../assets/icons/soup.svg'
+import prayIcon from '../assets/icons/pray.svg'
+import shirtIcon from '../assets/icons/shirt.svg'
+import writingIcon from '../assets/icons/writing.svg'
+import buildingPavilionIcon from '../assets/icons/building-pavilion.svg'
+import certificateIcon from '../assets/icons/certificate.svg'
+import ballFootballIcon from '../assets/icons/ball-football.svg'
+import busIcon from '../assets/icons/bus.svg'
+import stethoscopeIcon from '../assets/icons/stethoscope.svg'
+import diyoIcon from '../assets/icons/diyo.svg'
+import cowIcon from '../assets/icons/cow.svg'
+import snakeIcon from '../assets/icons/snake.svg'
+import topiIcon from '../assets/icons/topi.svg'
 import textSizeIcon from '../assets/icons/text-size.svg'
 
-/** Tabler icons (MIT), stroked at 1.8 like T3 Code's icon set. */
+/** Tabler icons (MIT), stroked at 1.8 like T3 Code's icon set. The kite, diyo, cow, snake and topi are my own, in the same style. */
 const ICONS = {
+  'kite': kiteIcon,
+  'horse': horseIcon,
+  'coins': coinsIcon,
+  'wheat': wheatIcon,
+  'soup': soupIcon,
+  'pray': prayIcon,
+  'shirt': shirtIcon,
+  'writing': writingIcon,
+  'building-pavilion': buildingPavilionIcon,
+  'certificate': certificateIcon,
+  'ball-football': ballFootballIcon,
+  'bus': busIcon,
+  'stethoscope': stethoscopeIcon,
+  'diyo': diyoIcon,
+  'cow': cowIcon,
+  'snake': snakeIcon,
+  'topi': topiIcon,
   'text-size': textSizeIcon,
   'heart-fill': heartFillIcon,
   'star-fill': starFillIcon,
@@ -292,11 +333,7 @@ const ICONS = {
   'moon': moon,
   'moon-stars': moonStars,
   'music': music,
-  'notes': notes,
-  'notes-filled': notesFilled,
   'pencil': pencil,
-  'pin': pin,
-  'pinned': pinned,
   'plane': plane,
   'plus': plus,
   'minus': minus,
@@ -418,11 +455,8 @@ const HUGE: Partial<Record<keyof typeof ICONS, typeof ICONS[keyof typeof ICONS]>
   'moon-stars': hMoonStars,
   'mountain': hMountain,
   'music': hMusic,
-  'notes': hNotes,
   'palette': hPalette,
   'pencil': hPencil,
-  'pin': hPin,
-  'pinned': hPinned,
   'plane': hPlane,
   'plant': hPlant,
   'plant-2': hPlant2,
@@ -453,6 +487,19 @@ const HUGE: Partial<Record<keyof typeof ICONS, typeof ICONS[keyof typeof ICONS]>
   'world': hWorld,
   'x': hX,
   'yoga': hYoga,
+  'kite': hKite,
+  'horse': hHorse,
+  'coins': hCoins,
+  'wheat': hWheat,
+  'soup': hSoup,
+  'shirt': hShirt,
+  'writing': hWriting,
+  'building-pavilion': hBuildingPavilion,
+  'certificate': hCertificate,
+  'ball-football': hBallFootball,
+  'bus': hBus,
+  'stethoscope': hStethoscope,
+  'pray': hPray,
 }
 
 export type IconSet = 'tabler' | 'huge'
@@ -488,8 +535,11 @@ export function preloadIcons(set: IconSet) {
   })
 }
 
-export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color: string }) {
+/** Grows with the text size, up to a fifth, so a large-text setup gets matching icons that still fit their tiles. */
+export function Icon({ name, size: base = 26, color }: { name: IconName; size?: number; color: string }) {
   const set = useContext(IconSetContext)
+  const { scale } = useContext(TypeContext)
+  const size = Math.round(base * Math.min(1.2, Math.max(1, scale)))
   const settled = useContext(SheetSettled)
   const ready = useSyncExternalStore(subscribe, readVersion)
   const loader = set === 'huge' ? (HUGE[name] ?? ICONS[name]) : ICONS[name]

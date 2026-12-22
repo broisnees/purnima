@@ -23,3 +23,5 @@ export const MoonGlobe = registerView('MoonGlobe', () => new NativeMoonGlobeView
   onSpinStart: (view, cb) => { view.onSpinStart = cb },
   onTap: (view, cb) => { view.onTap = cb },
 })
+
+export { MoonSaver } from './MoonSaver.nitro'

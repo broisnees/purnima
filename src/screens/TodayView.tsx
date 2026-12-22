@@ -14,10 +14,10 @@ import { ViewButton } from '../ui/ViewSwitch'
 import { TithiSchedule } from '../ui/TithiSchedule'
 import { WeatherChip } from '../ui/WeatherCard'
 import { useSettings } from '../state/settings'
-import { isWeekend, useWeek, weekOf } from '../state/week'
+import { dayStatus, isWeekend, useWeek, weekOf } from '../state/week'
 import { useRoutinesOn } from '../state/routines'
-import { useSyncVersion } from '../state/sync'
-import { EventPill, RoutineSection } from '../ui/CalendarBits'
+import { useCalendarDataVersion } from '../state/sync'
+import { EventPill, RoutineSection, WorkDayButton } from '../ui/CalendarBits'
 import { Celebration } from '../ui/Celebration'
 import { moodFor } from '../lib/season'
 import { occasionOn } from '../lib/occasions'
@@ -40,7 +40,7 @@ const FESTIVE_IDS = new Set(['dashain', 'tihar', 'newyear', 'holi', 'christmas']
 const played = new Set<string>()
 
 export function TodayView({
-  today, lang, primary, remindersVersion, onSearch, onSettings, onAdd, onNote, onRoutineNew, onOpen, onRoutine,
+  today, lang, primary, remindersVersion, onSearch, onSettings, onAdd, onRoutineNew, onOpen, onRoutine,
 }: {
   today: number
   lang: Lang
@@ -49,7 +49,6 @@ export function TodayView({
   onSearch: () => void
   onSettings: () => void
   onAdd: (day: number) => void
-  onNote: (day: number) => void
   onRoutineNew: (day: number) => void
   onOpen: (id: string) => void
   onRoutine: (id: string) => void
@@ -57,7 +56,7 @@ export function TodayView({
   const t = useTheme()
   const [day, setDay] = useState(today)
   const isToday = day === today
-  const syncVersion = useSyncVersion()
+  const syncVersion = useCalendarDataVersion()
 
   const festivals = useMemo(() => eventsOn(day), [day, syncVersion])
   const routines = useRoutinesOn(day)
@@ -80,6 +79,7 @@ export function TodayView({
   const holiday = festivals.some((f) => f.holiday)
   const w = useWeek()
   const dayOff = isWeekend(w, day)
+  const status = dayStatus(w, day)
   const accent = holiday || dayOff ? t.holiday : t.primary
   // The day's mood (a festival, else the season) marks the card's corner; tapping it lets the mood
   // drift across the card. A festival plays it once by itself per app session, unless turned off.
@@ -148,9 +148,9 @@ export function TodayView({
         actions={
           <>
             {!isToday && <Chip compact label={tr('today', lang)} onPress={() => step(today > day ? 1 : -1, today)} />}
-            <IconButton icon="search" size={40} onPress={onSearch} />
+            <IconButton icon="search" size={44} onPress={onSearch} />
             <ViewButton view="day" lang={lang} />
-            <IconButton icon="settings" size={40} onPress={onSettings} />
+            <IconButton icon="settings" size={44} onPress={onSettings} />
           </>
         }
       />
@@ -178,7 +178,7 @@ export function TodayView({
               {/* A wall-calendar leaf: the weekday in the day's colour, then the date. */}
               <View layout={{ alignItems: 'center', paddingTop: 22, paddingBottom: 24, paddingHorizontal: 20 }}>
                 <T size="sm" weight="semibold" color={accent} numberOfLines={1}>
-                  {isToday ? `${weekdayName(day, lang)} · ${tr('today', lang)}` : weekdayName(day, lang)}
+                  {[weekdayName(day, lang), isToday ? tr('today', lang) : '', status === 'worked' ? tr('workingDay', lang) : ''].filter(Boolean).join(' · ')}
                 </T>
                 <T size={112} weight="bold" color={holiday || dayOff ? t.holiday : t.foreground} textAlign="center" numberOfLines={1}>
                   {digits(big, lang)}
@@ -186,18 +186,19 @@ export function TodayView({
                 <T size="headline" weight="semibold" color={t.foreground} textAlign="center">{monthYear}</T>
                 <T size="sm" color={t.secondary} textAlign="center" layout={{ marginTop: 2 }}>{other}</T>
                 {festivals.map((f) => <EventPill key={f.id ?? f.en} f={f} lang={lang} />)}
+                {status !== 'normal' && <View layout={{ marginTop: 14 }}><WorkDayButton day={day} status={status} lang={lang} /></View>}
               </View>
               {occasion?.effect !== undefined ? (
                 <Pressable onPress={() => { if (celebrate) playEffect(occasion, lang) }} haptic="light" pressScale={0.85}
                   layout={{ position: 'absolute', top: 6, right: 6, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name={occasion.icon} size={20} color={occasion.color} />
+                  <Icon name={occasion.icon} size={24} color={occasion.color} />
                 </Pressable>
               ) : mood !== undefined && (
                 <>
                   <Celebration icon={mood.icon} color={mood.color} play={play} />
                   <Pressable onPress={() => { if (celebrate) setPlay((n) => n + 1) }} haptic="light" pressScale={0.85}
                     layout={{ position: 'absolute', top: 6, right: 6, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name={mood.icon} size={20} color={mood.color} />
+                    <Icon name={mood.icon} size={24} color={mood.color} />
                   </Pressable>
                 </>
               )}
@@ -209,13 +210,13 @@ export function TodayView({
             day={day} today={today} lang={lang} primary={primary} dark={t.dark}
             isRed={(d) => isWeekend(w, d)}
             dot={(d) => (d === today && d !== day ? t.primary : undefined)}
-            dotKey={w}
+            dotKey={`${syncVersion}:${JSON.stringify(w)}`}
             onPick={(d) => { if (d !== day) step(d > day ? 1 : -1, d) }}
           />
 
           <View layout={{ flexDirection: 'row', gap: 12 }}>
             <Tile onPress={() => explain({ kind: 'tithi', tithi: tithi }, lang)} icon="moon" label={`${tr('tithiLabel', lang)} · ${lunar}`} value={tithiName(tithi, lang === 'ne')} sub={`${paksha} ${tr('paksha', lang)}`} />
-            <Tile icon="sun" label={tr('sunLabel', lang)} value={formatTime(localSunriseMs(day), lang)} sub={`${tr('setsAt', lang)} ${formatTime(localSunsetMs(day), lang)}`} />
+            <Tile icon="sunrise" label={tr('sunLabel', lang)} value={formatTime(localSunriseMs(day), lang)} sub={`${tr('setsAt', lang)} ${formatTime(localSunsetMs(day), lang)}`} />
           </View>
 
           
@@ -232,7 +233,7 @@ export function TodayView({
                   {i > 0 && <Separator inset={58} />}
                   <Pressable onPress={() => onOpen(r.id)} pressScale={0.98} layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 16, minHeight: 56 }}>
                     <Pressable onPress={() => completeWithUndo(r.id, lang)} haptic="success" pressScale={0.8} layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name="circle" size={22} color={t.iconMuted} />
+                      <Icon name="circle" size={26} color={t.iconMuted} />
                     </Pressable>
                     <T weight="medium" color={t.foreground} numberOfLines={1} layout={{ flex: 1 }}>{r.title}</T>
                     <T size="sm" color={t.secondary}>{formatTime(r.at, lang)}</T>
@@ -250,18 +251,18 @@ export function TodayView({
               layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14 }}
               style={{ background: t.groupedCard, cornerRadius: 16 }}
             >
-              <Icon name="bell" size={18} color={t.primaryText} />
+              <Icon name="bell" size={22} color={t.primaryText} />
               <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{tr('addReminder', lang)}</T>
             </Pressable>
             <Pressable
-              onPress={() => onNote(day)}
+              onPress={() => onRoutineNew(day)}
               haptic="light"
               pressScale={0.97}
               layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14 }}
               style={{ background: t.groupedCard, cornerRadius: 16 }}
             >
-              <Icon name="notes" size={18} color={t.primaryText} />
-              <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{tr('addNote', lang)}</T>
+              <Icon name="alarm" size={22} color={t.primaryText} />
+              <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{tr('addRoutine', lang)}</T>
             </Pressable>
           </View>
 
@@ -278,7 +279,7 @@ function Tile({ icon, label, value, sub, sub2, onPress }: { icon: IconName; labe
   return (
     <Pressable onPress={onPress ?? (() => {})} disabled={onPress === undefined} pressScale={0.97} layout={{ flex: 1, padding: 16, gap: 4 }} style={{ background: t.groupedCard, cornerRadius: 20 }}>
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Icon name={icon} size={16} color={t.iconMuted} />
+        <Icon name={icon} size={20} color={t.iconMuted} />
         <T size="caption" weight="semibold" color={t.secondary} numberOfLines={1}>{label}</T>
       </View>
       <T size="headline" weight="bold" color={t.foreground} numberOfLines={1}>{value}</T>
@@ -301,7 +302,7 @@ function PanchangCard({ day, lang, line }: { day: number; lang: Lang; line: stri
   return (
     <View layout={{ padding: 16, gap: 12 }} style={{ background: t.groupedCard, cornerRadius: 20 }}>
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Icon name="sparkles" size={16} color={t.iconMuted} />
+        <Icon name="sparkles" size={20} color={t.iconMuted} />
         <T size="caption" weight="semibold" color={t.secondary}>{tr('panchang', lang)}</T>
       </View>
       <T size="headline" weight="bold">{line}</T>

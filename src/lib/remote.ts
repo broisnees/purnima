@@ -3,6 +3,7 @@
  *
  * - Core events from the server can hide a computed festival in a BS year and replace it.
  * - Followed organisations add their holidays and events, in their colour and icon.
+ * - Days I marked as working days lose their holiday, whoever published it.
  * - Tithi overrides replace the computed tithi on a day where the published panchang differs.
  *
  * Everything here is in memory and cached per Gregorian year; `setRemote` swaps it in one step
@@ -33,6 +34,7 @@ let sources: readonly SourceEvents[] = []
 /** `bsYear:key` of computed festivals replaced by core events. */
 let hidden = new Set<string>()
 let tithis = new Map<number, number>()
+let worked: ReadonlySet<number> = new Set()
 let version = 0
 const cache = new BoundedCache<number, readonly Festival[]>(16)
 const byDayCache = new BoundedCache<number, ReadonlyMap<number, readonly Festival[]>>(16)
@@ -70,6 +72,18 @@ export function setRemote(next: readonly SourceEvents[], tithiRows: ReadonlyMap<
   cache.clear()
   byDayCache.clear()
   version++
+}
+
+/** Replaces the days I work whatever the calendar says. */
+export function setWorked(days: ReadonlySet<number>) {
+  worked = days
+  cache.clear()
+  byDayCache.clear()
+  version++
+}
+
+export function isWorked(day: number): boolean {
+  return worked.has(day)
 }
 
 /** The published tithi for a day, when it differs from the computed one. */
@@ -119,6 +133,12 @@ export function eventsForYear(year: number): readonly Festival[] {
           })
         }
       }
+    }
+  }
+  if (worked.size > 0) {
+    for (let i = 0; i < out.length; i++) {
+      const f = out[i]!
+      if (f.holiday && worked.has(f.day)) out[i] = { ...f, holiday: false, worked: true }
     }
   }
   out.sort((a, b) => a.day - b.day)

@@ -41,7 +41,7 @@ function FontSheet({ lang, nepali }: { lang: Lang; nepali: boolean }) {
       <T size="headline" weight="bold" layout={{ paddingHorizontal: 4 }}>{tr(nepali ? 'fontNe' : 'fontEn', lang)}</T>
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, minHeight: 46 }}
         style={{ background: t.groupedCard, cornerRadius: RADIUS.card - 6 }}>
-        <Icon name="search" size={18} color={t.iconMuted} />
+        <Icon name="search" size={22} color={t.iconMuted} />
         <TextInput placeholder={tr('fontSearch', lang)} onTextChanged={(c) => setQuery(c.text)} layout={{ flex: 1, height: 44 }} />
       </View>
       <ScrollView layout={{ height: 470, flex: 0 }} showsVerticalScrollIndicator={false}>
@@ -51,7 +51,7 @@ function FontSheet({ lang, nepali }: { lang: Lang; nepali: boolean }) {
               layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 }}
               style={{ background: t.groupedCard, cornerRadius: RADIUS.card - 6 }}>
               <T weight="medium" layout={{ flex: 1 }}>{tr('fontNeSame', lang)}</T>
-              {fontNe === 'same' && <Icon name="check" size={20} color={t.primaryText} />}
+              {fontNe === 'same' && <Icon name="check" size={24} color={t.primaryText} />}
             </Pressable>
           )}
           {groups.length === 0 && <T color={t.secondary} layout={{ padding: 16 }}>{tr('fontNone', lang)}</T>}
@@ -68,7 +68,7 @@ function FontSheet({ lang, nepali }: { lang: Lang; nepali: boolean }) {
                         <T family={f} weight="medium" numberOfLines={1}>{FONT_NAMES[f]}</T>
                         <T family={f} size="sm" color={t.secondary} numberOfLines={1}>{f === 'system' ? tr('fontSystemHint', lang) : nepali ? 'नमस्ते · पुस ५, २०८३' : tr('fontSample', lang)}</T>
                       </View>
-                      {font === f && <Icon name="check" size={20} color={t.primaryText} />}
+                      {font === f && <Icon name="check" size={24} color={t.primaryText} />}
                     </Pressable>
                   </View>
                 ))}
