@@ -3,6 +3,7 @@
  *
  * - Core events from the server can hide a computed festival in a BS year and replace it.
  * - Followed organisations add their holidays and events, in their colour and icon.
+ * - Days I marked myself (an exam, leave) come first on their day.
  * - Days I marked as working days lose their holiday, whoever published it.
  * - Tithi overrides replace the computed tithi on a day where the published panchang differs.
  *
@@ -35,6 +36,8 @@ let sources: readonly SourceEvents[] = []
 let hidden = new Set<string>()
 let tithis = new Map<number, number>()
 let worked: ReadonlySet<number> = new Set()
+/** Days I marked myself, by day. */
+let mine: ReadonlyMap<number, readonly Festival[]> = new Map()
 let version = 0
 const cache = new BoundedCache<number, readonly Festival[]>(16)
 const byDayCache = new BoundedCache<number, ReadonlyMap<number, readonly Festival[]>>(16)
@@ -69,6 +72,14 @@ export function setRemote(next: readonly SourceEvents[], tithiRows: ReadonlyMap<
   tithis = new Map()
   if (offline) for (const [date, t] of Object.entries(core.tithis)) tithis.set(bundledDay(date), t)
   for (const [day, value] of tithiRows) tithis.set(day, value)
+  cache.clear()
+  byDayCache.clear()
+  version++
+}
+
+/** Replaces the days I marked myself. */
+export function setMine(days: ReadonlyMap<number, readonly Festival[]>) {
+  mine = days
   cache.clear()
   byDayCache.clear()
   version++
@@ -135,6 +146,7 @@ export function eventsForYear(year: number): readonly Festival[] {
       }
     }
   }
+  for (const [day, list] of mine) if (day >= first && day <= last) out.push(...list)
   if (worked.size > 0) {
     for (let i = 0; i < out.length; i++) {
       const f = out[i]!
@@ -156,7 +168,7 @@ function dayIndexForYear(year: number): ReadonlyMap<number, readonly Festival[]>
     else list.push(f)
   }
   for (const list of map.values()) {
-    if (list.length > 1) list.sort((a, b) => Number(b.holiday) - Number(a.holiday))
+    if (list.length > 1) list.sort((a, b) => Number(b.source === 'mine') - Number(a.source === 'mine') || Number(b.holiday) - Number(a.holiday))
   }
   byDayCache.set(year, map)
   return map
@@ -164,7 +176,7 @@ function dayIndexForYear(year: number): ReadonlyMap<number, readonly Festival[]>
 
 const EMPTY_FESTIVALS: readonly Festival[] = []
 
-/** Events on one day, holidays first. O(1) via the per-year day index. */
+/** Events on one day, my own first, then holidays. O(1) via the per-year day index. */
 export function eventsOn(day: number): readonly Festival[] {
   return dayIndexForYear(dayToAd(day).y).get(day) ?? EMPTY_FESTIVALS
 }

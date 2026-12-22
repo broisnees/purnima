@@ -66,7 +66,7 @@ export type LocationProblem = 'denied' | 'blocked' | 'off' | 'nofix'
 export type LocationAccess = 'granted' | 'ask' | 'blocked' | 'off'
 
 export interface WeatherState {
-  /** The Settings switch. On by default; the tile still asks before it uses location. */
+  /** The Settings switch. Off until chosen, except where a location was already in use. */
   readonly enabled: boolean
   readonly coords: Coords | null
   readonly forecast: Forecast | null
@@ -92,7 +92,7 @@ function read<V>(key: string): V | null {
 }
 
 let state: WeatherState = {
-  enabled: store.getBoolean('enabled') ?? true,
+  enabled: store.getBoolean('enabled') ?? store.getString('coords') !== undefined,
   coords: read<Coords>('coords'),
   forecast: read<Forecast>('forecast'),
   place: store.getString('place') ?? '',
