@@ -1,8 +1,8 @@
 /**
  * Search the calendar and my own things: tithis ("shukla ekadashi", "poush purnima", "next aunsi",
  * "ekadashi saturday"), festivals, holidays ("holidays in magh"), dates in BS or AD, relative days
- * ("in 100 days") and my reminders and notes. Chips narrow it to one kind. A calendar result opens
- * the month on that day; a reminder or note opens it.
+ * ("in 100 days") and my reminders. Chips narrow it to one kind. A calendar result opens
+ * the month on that day; a reminder opens it.
  */
 
 import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
@@ -12,7 +12,6 @@ import { dateToDay, dayToAd, todayDay } from '../lib/bs'
 import { adLabel, bsLabel, weekdayName } from '../lib/format'
 import { relativeDays, tr, type Lang, type StringKey } from '../lib/i18n'
 import { allReminders } from '../state/reminders'
-import { allNotes } from '../state/notes'
 import { once } from '../lib/once'
 import { timed } from '../lib/perf'
 import { NO_RESULTS, isIndexed, search, searchScope, yearIndex, type Hit } from '../lib/search'
@@ -34,7 +33,7 @@ type Rows = {
   header: { readonly title: string; readonly dark: boolean }
   result: {
     readonly day: number
-    /** Opens this instead of the day: `r:<id>` a reminder, `n:<id>` a note. */
+    /** Opens this instead of the day: `r:<id>` a reminder. */
     readonly open?: string
     /** "In 5 days", "Today": how far the day is. */
     readonly rel: string
@@ -133,19 +132,14 @@ function dateLine(day: number, lang: Lang, primary: 'bs' | 'ad'): string {
 
 interface Mine {
   readonly reminders: readonly { id: string; title: string; at: number }[]
-  readonly notes: readonly { id: string; title: string; snippet: string; updated: number }[]
 }
 
-/** My reminders and notes whose text holds the query. Both lists are small and already in memory. */
+/** My reminders whose title holds the query. The list is small and already in memory. */
 function searchMine(raw: string): Mine {
   const q = raw.trim().toLowerCase()
-  if (q.length < 2) return { reminders: [], notes: [] }
+  if (q.length < 2) return { reminders: [] }
   const reminders = allReminders().filter((r) => !r.done && r.title.toLowerCase().includes(q)).slice(0, 20).map((r) => ({ id: r.id, title: r.title, at: r.at }))
-  const notes = allNotes().filter((n) => n.text.toLowerCase().includes(q)).slice(0, 20).map((n) => {
-    const lines = n.text.split('\n').filter((l) => l.trim() !== '')
-    return { id: n.id, title: lines[0] ?? '', snippet: lines.slice(1).join(' ').slice(0, 80), updated: n.updated }
-  })
-  return { reminders, notes }
+  return { reminders }
 }
 
 function rows(hits: ReturnType<typeof search>, mine: Mine, kind: Kind, q: string, lang: Lang, primary: 'bs' | 'ad', dark: boolean, today: number, past: boolean, tithiTitle?: string): ListItem<Rows>[] {
@@ -195,13 +189,6 @@ function rows(hits: ReturnType<typeof search>, mine: Mine, kind: Kind, q: string
       out.push({ type: 'result', key: `r:${r.id}`, data: { day, open: `r:${r.id}`, dark, rel: rel(day), icon: 'bell', color: theme.primaryText, title: r.title, sub: dateLine(day, lang, primary) } })
     }
   }
-  if (show('mine') && mine.notes.length > 0) {
-    out.push({ type: 'header', key: 'h:notes', data: { title: tr('notes', lang), dark } })
-    for (const n of mine.notes) {
-      const day = dateToDay(new Date(n.updated))
-      out.push({ type: 'result', key: `n:${n.id}`, data: { day, open: `n:${n.id}`, dark, rel: '', icon: 'notes', color: theme.secondary, title: n.title, sub: n.snippet !== '' ? n.snippet : dateLine(day, lang, primary) } })
-    }
-  }
   if (!out.some((r) => r.type !== 'note')) {
     out.push({ type: 'empty', key: 'none', data: { title: tr('searchNone', lang), body: tr('searchHintBody', lang) } })
   }
@@ -215,7 +202,7 @@ export function SearchScreen() {
   // Both lists start filled, so the first frame already has its final layout (no empty-then-fill flash).
   const [source] = useState(() => {
     const s = createSource()
-    s.replaceData(rows(NO_RESULTS, { reminders: [], notes: [] }, 'all', '', lang, primary, t.dark, todayDay(), false))
+    s.replaceData(rows(NO_RESULTS, { reminders: [] }, 'all', '', lang, primary, t.dark, todayDay(), false))
     return s
   })
   const [query, setQuery] = useState('')
@@ -224,7 +211,6 @@ export function SearchScreen() {
 
   pick = (day, open) => {
     if (open?.startsWith('r:')) return once(() => nav.push('Reminder', { id: open.slice(2) }))
-    if (open?.startsWith('n:')) return once(() => nav.push('Note', { id: open.slice(2) }))
     requestJump(day)
     nav.goBack()
   }
@@ -257,7 +243,7 @@ export function SearchScreen() {
   const scope = useMemo(() => searchScope(today, primary, past), [today, primary, past])
   const typing = query.trim() !== ''
   const hits = useMemo(() => (typing ? timed(`search "${query}"`, () => search(query, today, scope)) : NO_RESULTS), [typing, query, today, scope])
-  const mine = useMemo(() => (typing ? searchMine(query) : { reminders: [], notes: [] }), [typing, query])
+  const mine = useMemo(() => (typing ? searchMine(query) : { reminders: [] }), [typing, query])
   useLayoutEffect(() => {
     source.replaceData(rows(hits, mine, kind, query, lang, primary, t.dark, today, past))
   }, [source, hits, mine, kind, lang, primary, t.dark, query, today, past])
