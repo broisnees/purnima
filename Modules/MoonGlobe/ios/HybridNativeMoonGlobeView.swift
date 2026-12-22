@@ -28,6 +28,13 @@ final class HybridNativeMoonGlobeView: HybridNativeMoonGlobeViewSpec {
     }
   }
 
+  var ambient: Bool = false {
+    didSet {
+      let on = ambient
+      if Thread.isMainThread { view.ambient = on } else { DispatchQueue.main.async { [view] in view.ambient = on } }
+    }
+  }
+
   var onSpinStart: (any Callback<(), Void>)?
   var onTap: (any Callback<(), Void>)?
 }
