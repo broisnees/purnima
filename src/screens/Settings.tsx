@@ -1,6 +1,6 @@
 import { applyHolidayAlerts } from '../state/holidayAlerts'
 import { AppIconPicker } from '../ui/AppIconPicker'
-import { useMemo, type ReactNode } from 'react'
+import { useContext, useMemo, type ReactNode } from 'react'
 import { MoonGlobe } from 'app-moonglobe'
 import { ScrollView, ScrollViewContent, TextInput, View } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
@@ -10,32 +10,33 @@ import { WEEKDAYS, WEEKDAYS_SHORT, digits, plural, tr, type Lang, type StringKey
 import { monthModel, monthOf } from '../lib/month'
 import { agenda } from '../state/agenda'
 import {
-  allReminders, requestBatteryExemption, requestNotifications, sendTestReminder, useAlarmHealth,
+  allReminders, requestBatteryExemption, requestNotifications, sendTestReminder, useAlarmHealth, useRemindersVersion,
 } from '../state/reminders'
 import { presentExactAlarmSheet, presentNotificationSheet, presentUpdateReadySheet } from '../ui/PermissionSheet'
-import { allRoutines } from '../state/routines'
+import { allRoutines, useRoutineShown, useRoutinesVersion } from '../state/routines'
 import {
   DEFAULT_CELLS, DEFAULT_TIMELINE, getSettings, updateCells, updateSettings, updateTimeline, useSettings, type CellPrefs, type LabelStyle, type Settings,
 } from '../state/settings'
 import { publishesWeek, useWeek } from '../state/week'
 import { followedOrgs, getSyncStatus, resetCursors, serverUrl, syncNow, useSyncVersion } from '../state/sync'
-import { VIEWS } from '../ui/ViewSwitch'
+import { VIEWS, openViewSheet } from '../ui/ViewSwitch'
 import { TimelinePreview } from './Timeline'
 import { OccasionsPage } from './Occasions'
 import { WallpaperPicker } from '../ui/WallpaperPicker'
 import { Button, Header, IconButton, Page, Row, Section, Segmented, Separator, SwitchRow, StepSlider, Toggle } from '../ui/components'
-import { DayCell, decorate } from '../ui/DayCell'
-import { isIOS } from '../ui/feedback'
+import { DayCell, cellGrow, decorate, monthPrints, tileHeight } from '../ui/DayCell'
+import { haptic, isIOS } from '../ui/feedback'
 import { Pressable } from '../ui/Pressable'
-import { Icon, IconSetContext, type IconName, type IconSet } from '../ui/Icon'
-import { BODY_SIZES, FONT_NAMES, T } from '../ui/T'
+import { Icon, IconScaleContext, IconSetContext, type IconName, type IconSet } from '../ui/Icon'
+import { BODY_SIZES, FONT_NAMES, T, TypeContext } from '../ui/T'
 import { openFontSheet } from '../ui/FontSheet'
 import { SheetHost } from '../ui/Sheet'
 import { showToast } from '../ui/toast'
 import { PALETTES, RADIUS, useTheme, type PaletteId } from '../ui/theme'
 import type { RootNav, RootRoutes, SettingsPageId } from './routes'
-import { setWeatherEnabled, useWeather } from '../state/weather'
+import { askLocation, setWeatherEnabled, useWeather } from '../state/weather'
 import { moonNow, openSaverSettings, startMoonSaver } from '../state/moonSaver'
+import { useWindow } from '../ui/window'
 import { appVersion, checkForUpdateNow } from '../state/appUpdate'
 import { Platform } from 'nitro-ui-core'
 
@@ -43,74 +44,100 @@ import { Platform } from 'nitro-ui-core'
 /** A value at the end of a row, before its chevron. */
 function Value({ text, color }: { text: string; color?: string }) {
   const t = useTheme()
-  return <T size="sm" color={color ?? t.secondary} numberOfLines={1} layout={{ flexShrink: 1, maxWidth: 160 }}>{text}</T>
+  return <T size="sm" maxScale={1.1} color={color ?? t.secondary} numberOfLines={1} layout={{ flexShrink: 1, maxWidth: 160 }}>{text}</T>
 }
 
 function host(url: string): string {
   return url.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
 }
 
-/** Settings home: rounded groups of rows, each opening a page, as in T3 Code's mobile app. */
+function LinkRow({ icon, label, value, onPress }: { icon: IconName; label: string; value?: ReactNode; onPress: () => void }) {
+  const t = useTheme()
+  return <Row icon={icon} iconColor={t.foreground} iconBackground={NO_TILE} label={label} trailing={value} chevron onPress={onPress} />
+}
+
+/** The Settings tab: what everyone needs, with the rest behind More. Rounded groups of rows, each opening a page, as in T3 Code's mobile app. */
 export function SettingsScreen() {
   const t = useTheme()
   const nav = useNavigation<RootNav>()
   const s = useSettings()
-  const week = useWeek()
   const health = useAlarmHealth()
   const { lang } = s
   useSyncVersion()
+  useRemindersVersion()
+  useRoutinesVersion()
   const followed = followedOrgs()
   const ok = health.notifications && health.exact && health.unrestricted
   const open = (page: SettingsPageId) => nav.push('SettingsPage', { page })
-  const cellsDefault = JSON.stringify(s.cells) === JSON.stringify(DEFAULT_CELLS)
-  const offDays = week.order.filter((d) => (week.weekend & (1 << d)) !== 0).map((d) => WEEKDAYS_SHORT[lang][d]!).join(', ')
-
+  // Permissions are only a problem once a reminder or a routine is waiting on them.
+  const broken = !ok && (allReminders().some((r) => !r.done) || allRoutines().length > 0)
   const row = (page: SettingsPageId | (() => void), icon: IconName, label: string, value?: ReactNode) => (
-    <Row icon={icon} iconColor={t.foreground} iconBackground={NO_TILE} label={label} trailing={value} chevron
-      onPress={typeof page === 'function' ? page : () => open(page)} />
+    <LinkRow icon={icon} label={label} value={value} onPress={typeof page === 'function' ? page : () => open(page)} />
   )
 
   return (
-    <Page header={<Header title={tr('settings', lang)} leading={<IconButton icon="arrow-left" onPress={() => nav.goBack()} />} />}>
+    <Page header={<Header title={tr('settings', lang)} />}>
       <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         <ScrollViewContent layout={{ padding: 16, gap: 22, paddingBottom: 40 }}>
-          <Section title={tr('calendar', lang)}>
-            {row('calendarView', VIEWS.find((v) => v.value === s.calView)!.icon, tr('calendarView', lang), <Value text={tr(VIEWS.find((v) => v.value === s.calView)!.label, lang)} />)}
+          <Section>
+            {row('language', 'language', tr('language', lang), <Value text={lang === 'ne' ? 'नेपाली' : 'English'} />)}
             <Separator inset={74} />
-            {row('dayCells', 'layout-grid', tr('dayCells', lang), <Value text={tr(cellsDefault ? 'defaultValue' : 'custom', lang)} />)}
+            {row(() => openViewSheet(lang, true), VIEWS.find((v) => v.value === s.calView)!.icon, tr('calendarView', lang), <Value text={tr(VIEWS.find((v) => v.value === s.calView)!.label, lang)} />)}
             <Separator inset={74} />
-            {row('timeline', 'layout-list', tr('timelineLook', lang), <Value text={tr(JSON.stringify(s.timeline) === JSON.stringify(DEFAULT_TIMELINE) ? 'defaultValue' : 'custom', lang)} />)}
+            {row('appearance', 'palette', tr('appearance', lang), <Value text={tr(s.theme, lang)} />)}
             <Separator inset={74} />
-            {row('week', 'calendar-time', tr('week', lang), <Value text={offDays} />)}
+            {row('notifications', 'bell-ringing', tr('notifications', lang), <Value text={tr(broken ? 'needsAttention' : health.notifications ? 'on' : 'off', lang)} color={broken ? t.warning : undefined} />)}
             <Separator inset={74} />
             {row(() => nav.navigate('Calendars'), 'building-community', tr('calendarsIFollow', lang), <Value text={followed.length > 0 ? digits(followed.length, lang) : tr('none', lang)} />)}
           </Section>
-          <Section title={tr('app', lang)}>
-            {row('appearance', 'palette', tr('appearance', lang), <Value text={tr(s.theme, lang)} />)}
+          <Section>
+            {row('more', 'tools', tr('more', lang))}
             <Separator inset={74} />
-            {row('saver', 'moon-stars', tr('saver', lang))}
-            <Separator inset={74} />
-            {row('language', 'language', tr('language', lang), <Value text={lang === 'ne' ? 'नेपाली' : 'English'} />)}
-            <Separator inset={74} />
-            {row('notifications', 'bell-ringing', tr('notifications', lang), <Value text={tr(ok ? 'on' : 'needsAttention', lang)} color={ok ? undefined : t.warning} />)}
-          </Section>
-          <Section title={tr('data', lang)}>
-            {row('storage', 'database', tr('storage', lang), <Value text={tr('onThisPhone', lang)} />)}
-          </Section>
-          <Section title={tr('about', lang)}>
-            {row('about', 'info-circle', tr('version', lang), <Value text={appVersion()} />)}
-            <Separator inset={74} />
-            {Platform.OS === 'android' && (
-              <>
-                {row(() => checkForUpdateNow(() => lang, presentUpdateReadySheet), 'cloud-download', tr('updCheck', lang))}
-                <Separator inset={74} />
-              </>
-            )}
-            {row('licenses', 'book', tr('licenses', lang))}
+            {row('about', 'info-circle', tr('about', lang), <Value text={appVersion()} />)}
           </Section>
         </ScrollViewContent>
       </ScrollView>
     </Page>
+  )
+}
+
+/** Everything that is not needed to use the app: parts to switch on, and fine tuning. */
+function MorePage({ lang }: { lang: Lang }) {
+  const nav = useNavigation<RootNav>()
+  const s = useSettings()
+  const week = useWeek()
+  const w = useWeather()
+  const routineShown = useRoutineShown()
+  const open = (page: SettingsPageId) => () => nav.push('SettingsPage', { page })
+  const look = (same: boolean) => <Value text={tr(same ? 'defaultValue' : 'custom', lang)} />
+  const offDays = week.order.filter((d) => (week.weekend & (1 << d)) !== 0).map((d) => WEEKDAYS_SHORT[lang][d]!).join(', ')
+  return (
+    <>
+      <Section title={tr('extras', lang)}>
+        <SwitchRow label={tr('weatherSetting', lang)} description={tr('weatherSettingHint', lang)} value={w.enabled}
+          onChange={(v) => { setWeatherEnabled(v); if (v) void askLocation(lang) }} />
+        <Separator />
+        <SwitchRow label={tr('routine', lang)} description={tr('routineHint', lang)} value={routineShown} onChange={(v) => updateSettings({ routineTab: v })} />
+        {(routineShown || allRoutines().length > 0) && (
+          <>
+            <Separator />
+            <SwitchRow label={tr('showRoutines', lang)} description={tr('showRoutinesHint', lang)} value={s.showRoutines} onChange={(v) => updateSettings({ showRoutines: v })} />
+          </>
+        )}
+      </Section>
+      <Section title={tr('calendar', lang)}>
+        <LinkRow icon="calendar-time" label={tr('week', lang)} value={<Value text={offDays} />} onPress={open('week')} />
+        <Separator inset={74} />
+        <LinkRow icon="layout-grid" label={tr('dayCells', lang)} value={look(JSON.stringify(s.cells) === JSON.stringify(DEFAULT_CELLS))} onPress={open('dayCells')} />
+        <Separator inset={74} />
+        <LinkRow icon="layout-list" label={tr('timelineLook', lang)} value={look(JSON.stringify(s.timeline) === JSON.stringify(DEFAULT_TIMELINE))} onPress={open('timeline')} />
+      </Section>
+      <Section title={tr('app', lang)}>
+        <LinkRow icon="moon-stars" label={tr('saver', lang)} onPress={open('saver')} />
+        <Separator inset={74} />
+        <LinkRow icon="database" label={tr('storage', lang)} value={<Value text={tr('onThisPhone', lang)} />} onPress={open('storage')} />
+      </Section>
+    </>
   )
 }
 
@@ -119,7 +146,7 @@ const NO_TILE = '#00000000'
 
 
 const TITLES: Record<SettingsPageId, StringKey> = {
-  calendarView: 'calendarView', dayCells: 'dayCells', timeline: 'timelineLook', week: 'week', appearance: 'appearance', language: 'language',
+  more: 'more', dayCells: 'dayCells', timeline: 'timelineLook', week: 'week', appearance: 'appearance', language: 'language',
   notifications: 'notifications', storage: 'storage', about: 'about', licenses: 'licenses', occasions: 'occasions', saver: 'saver',
 }
 
@@ -143,24 +170,12 @@ export function SettingsPageScreen({ route }: { route: { params: RootRoutes['Set
 }
 
 function PageBody({ page, lang }: { page: SettingsPageId; lang: Lang }) {
+  const nav = useNavigation<RootNav>()
   const t = useTheme()
   const s = useSettings()
   switch (page) {
-    case 'calendarView':
-      return (
-        <>
-          <Section title={tr('calendarView', lang)} footer={tr('calendarViewHint', lang)}>
-            <View layout={{ padding: 8 }}>
-              <Segmented options={VIEWS.map((v) => ({ value: v.value, label: tr(v.label, lang) }))} value={s.calView} onChange={(v) => updateSettings({ calView: v })} />
-            </View>
-          </Section>
-          <Section title={tr('primaryCalendar', lang)}>
-            <View layout={{ padding: 8 }}>
-              <Segmented options={[{ value: 'bs', label: tr('calBs', lang) }, { value: 'ad', label: tr('calAd', lang) }] as const} value={s.primary} onChange={(v) => updateSettings({ primary: v })} />
-            </View>
-          </Section>
-        </>
-      )
+    case 'more':
+      return <MorePage lang={lang} />
     case 'week':
       return <WeekSection lang={lang} weekFrom={s.weekFrom} orgs={followedOrgs()} />
     case 'appearance':
@@ -176,11 +191,7 @@ function PageBody({ page, lang }: { page: SettingsPageId; lang: Lang }) {
             <Separator />
             <OccasionsRow lang={lang} />
             <Separator />
-            <WeatherToggle lang={lang} />
-            <Separator />
             <SwitchRow label={tr('fadePast', lang)} description={tr('fadePastHint', lang)} value={s.fadePast} onChange={(v) => updateSettings({ fadePast: v })} />
-            <Separator />
-            <SwitchRow label={tr('showRoutines', lang)} description={tr('showRoutinesHint', lang)} value={s.showRoutines} onChange={(v) => updateSettings({ showRoutines: v })} />
           </Section>
           {!isIOS() && (
             <Section title={tr('dayBadge', lang)} footer={tr('dayBadgeHint', lang)}>
@@ -220,13 +231,26 @@ function PageBody({ page, lang }: { page: SettingsPageId; lang: Lang }) {
       return <StoragePage lang={lang} />
     case 'about':
       return (
-        <Section title={tr('about', lang)}>
-          <View layout={{ padding: 16, gap: 6 }}>
-            <T weight="semibold" color={t.foreground}>{`Purnima ${appVersion()}`}</T>
-            <T size="sm" color={t.secondary}>{tr('festivalsNote', lang)}</T>
-            <T size="sm" color={t.secondary}>{tr('privacyNote', lang)}</T>
-          </View>
-        </Section>
+        <>
+          <Section>
+            <View layout={{ padding: 16, gap: 6 }}>
+              <T weight="semibold" color={t.foreground}>{`Purnima ${appVersion()}`}</T>
+              <T size="sm" color={t.secondary}>{tr('festivalsNote', lang)}</T>
+              <T size="sm" color={t.secondary}>{tr('privacyNote', lang)}</T>
+            </View>
+          </Section>
+          <Section>
+            {Platform.OS === 'android' && (
+              <>
+                <LinkRow icon="cloud-download" label={tr('updCheck', lang)} onPress={() => checkForUpdateNow(() => lang, presentUpdateReadySheet)} />
+                <Separator inset={74} />
+              </>
+            )}
+            <LinkRow icon="sparkles" label={tr('introAgain', lang)} onPress={() => { nav.goBack(); updateSettings({ onboarded: false }) }} />
+            <Separator inset={74} />
+            <LinkRow icon="book" label={tr('licenses', lang)} onPress={() => nav.push('SettingsPage', { page: 'licenses' })} />
+          </Section>
+        </>
       )
     case 'licenses':
       return <LicensesPage lang={lang} />
@@ -260,6 +284,8 @@ function DayCellsPage({ lang }: { lang: Lang }) {
     }
     return best
   }, [model, today])
+  const type = useContext(TypeContext)
+  const win = useWindow()
   const cells = model.cells.slice(start, start + 7)
   const decos = cells.map((c) => decorate(c, p, lang, t, marks.has(c.day)))
   const noop = () => {}
@@ -279,9 +305,10 @@ function DayCellsPage({ lang }: { lang: Lang }) {
   )
   return (
     <View layout={{ flex: 1 }}>
-      <View layout={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 10 }} style={{ background: t.screen }}>
-        <View style={{ background: t.groupedCard, cornerRadius: 20 }} layout={{ paddingVertical: 8, paddingHorizontal: 2 }}>
-          <View layout={{ flexDirection: 'row', paddingBottom: 2 }}>
+      <View layout={{ paddingHorizontal: 10, paddingTop: 14, paddingBottom: 10 }} style={{ background: t.screen }}>
+        {/* No card behind it: the cells are the same tiles, on the same ground, as in the calendar. */}
+        <View>
+          <View layout={{ flexDirection: 'row', paddingBottom: 6 }}>
             {cells.map((c) => (
               <T key={c.day} size="caption" weight="semibold" color={(week.weekend & (1 << ((((c.day + 4) % 7) + 7) % 7))) !== 0 ? t.holiday : t.secondary} textAlign="center" layout={{ width: '14.2857%' }} numberOfLines={1}>
                 {WEEKDAYS_SHORT[lang][(((c.day + 4) % 7) + 7) % 7]!}
@@ -290,14 +317,17 @@ function DayCellsPage({ lang }: { lang: Lang }) {
           </View>
           <View layout={{ flexDirection: 'row' }}>
             {cells.map((c, i) => (
-              <DayCell key={c.day} cell={c} deco={decos[i]!} other={p.other} width="14.2857%" edge={i % 7 === 6} last={i >= decos.length - 7} lang={lang} theme={t} today={c.day === today} selected={false} past={s.fadePast && c.day < today} onSelect={noop} onLong={noop} />
+              <DayCell key={c.day} cell={c} deco={decos[i]!} other={p.other} width={(win.w - 20) / 7} height={tileHeight(0, cellGrow(0, type.scale, type.system), p.other, monthPrints(p))} lang={lang} theme={t} today={c.day === today} selected={false} past={s.fadePast && c.day < today} onSelect={noop} onLong={noop} />
             ))}
           </View>
         </View>
-        <T size="footnote" color={t.secondary} textAlign="center" layout={{ paddingTop: 8 }}>{tr('previewHint', lang)}</T>
+        {!p.names && <T size="footnote" color={t.secondary} textAlign="center" layout={{ paddingTop: 8 }}>{tr('previewHint', lang)}</T>}
       </View>
       <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         <ScrollViewContent layout={{ paddingHorizontal: 16, paddingTop: 6, gap: 22, paddingBottom: 40 }}>
+          <Section>
+            <SwitchRow label={tr('cellNames', lang)} description={tr('cellNamesHint', lang)} value={p.names} onChange={(v) => updateCells({ names: v })} />
+          </Section>
           {styleRow('festivals', 'cellFestivals', 'confetti')}
           {styleRow('orgs', 'cellOrgs', 'building-community')}
           <Section title={tr('cellTithi', lang)}>
@@ -342,7 +372,7 @@ function TimelinePage({ lang }: { lang: Lang }) {
   const from = Math.max(model.first, Math.min(today - 1, model.last - 2))
   const toggle = (label: StringKey, hint: StringKey | undefined, value: boolean, set: (v: boolean) => void, icon?: IconName) => (
     <Row icon={icon} iconColor={t.foreground} iconBackground="#00000000" label={tr(label, lang)} description={hint !== undefined ? tr(hint, lang) : undefined}
-      trailing={<Toggle value={value} onChange={set} />} onPress={() => set(!value)} />
+      trailing={<Toggle value={value} />} onPress={() => { haptic('selection'); set(!value) }} />
   )
   return (
     <View layout={{ flex: 1 }}>
@@ -487,6 +517,8 @@ function IconSetPicker({ lang, value }: { lang: Lang; value: IconSet }) {
 
 /** The body size the Large and easy switch sets. */
 const EASY_SIZE = 20
+/** Icon size steps in percent: 90 is the default, 110 goes with Large and easy. */
+const ICON_SIZES = [80, 90, 100, 110, 120] as const
 
 function TextSection({ lang }: { lang: Lang }) {
   const t = useTheme()
@@ -495,7 +527,7 @@ function TextSection({ lang }: { lang: Lang }) {
   return (
     <Section title={tr('text', lang)}>
       {/* One switch for anyone who finds the text small, before the finer controls. */}
-      <SwitchRow label={tr('easyView', lang)} description={tr('easyViewHint', lang)} value={s.textSize >= EASY_SIZE} onChange={(v) => updateSettings({ textSize: v ? EASY_SIZE : 16 })} />
+      <SwitchRow label={tr('easyView', lang)} description={tr('easyViewHint', lang)} value={s.textSize >= EASY_SIZE} onChange={(v) => updateSettings(v ? { textSize: EASY_SIZE, iconSize: 110 } : { textSize: 16, iconSize: 90 })} />
       <Separator />
       <View layout={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14, gap: 4 }}>
         <T size="headline">{tr('textSample', lang)}</T>
@@ -516,6 +548,16 @@ function TextSection({ lang }: { lang: Lang }) {
       <FontRows lang={lang} />
       <Separator />
       <IconSetPicker lang={lang} value={s.iconSet} />
+      <Separator />
+      <View layout={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 12 }}>
+        <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 28 }}>
+          <T layout={{ flex: 1 }} numberOfLines={1}>{tr('iconSize', lang)}</T>
+          <T color={t.secondary} numberOfLines={1}>{`${digits(s.iconSize, lang)}%`}</T>
+        </View>
+        <StepSlider count={ICON_SIZES.length} index={Math.max(0, ICON_SIZES.indexOf(s.iconSize as (typeof ICON_SIZES)[number]))} onChange={(i) => updateSettings({ iconSize: ICON_SIZES[i]! })}
+          leading={<IconScaleContext.Provider value={1}><Icon name="star" size={17} color={t.secondary} /></IconScaleContext.Provider>}
+          trailing={<IconScaleContext.Provider value={1}><Icon name="star" size={27} color={t.secondary} /></IconScaleContext.Provider>} />
+      </View>
     </Section>
   )
 }
@@ -745,10 +787,4 @@ function DayPicker({ lang, days, isOn, onColor, onText, onPick }: {
       })}
     </View>
   )
-}
-
-/** Local weather on the Day view; off forgets the stored location. */
-function WeatherToggle({ lang }: { lang: Lang }) {
-  const w = useWeather()
-  return <SwitchRow label={tr('weatherSetting', lang)} description={tr('weatherSettingHint', lang)} value={w.enabled} onChange={setWeatherEnabled} />
 }

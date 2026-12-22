@@ -1,7 +1,11 @@
+import { useState } from 'react'
+import { useNavigation } from 'nitro-ui-navigation'
 import { View } from 'nitro-ui-renderer'
+import { once } from '../lib/once'
+import type { RootNav } from '../screens/routes'
 import { tr, type Lang, type StringKey } from '../lib/i18n'
-import { getSettings, updateSettings, type CalView } from '../state/settings'
-import { IconButton, Row, Separator } from './components'
+import { updateSettings, useSettings, type CalView } from '../state/settings'
+import { IconButton, Row, Segmented, Separator } from './components'
 import { haptic } from './feedback'
 import { Icon, type IconName } from './Icon'
 import { Pressable } from './Pressable'
@@ -10,11 +14,15 @@ import { T } from './T'
 import { useTheme } from './theme'
 
 export const VIEWS: readonly { value: CalView; icon: IconName; label: StringKey; hint: StringKey }[] = [
-  { value: 'day', icon: 'calendar-event', label: 'viewDay', hint: 'viewDayHint' },
   { value: 'grid', icon: 'layout-grid', label: 'viewGrid', hint: 'viewGridHint' },
+  { value: 'day', icon: 'calendar-event', label: 'viewDay', hint: 'viewDayHint' },
+  { value: 'minimal', icon: 'calendar', label: 'viewMinimal', hint: 'viewMinimalHint' },
   { value: 'timeline', icon: 'layout-list', label: 'viewTimeline', hint: 'viewTimelineHint' },
   { value: 'lunar', icon: 'moon-stars', label: 'viewLunar', hint: 'viewLunarHint' },
 ]
+
+/** The three everyone starts with, plus the one in use. The rest wait behind More views. */
+const mainViews = (current: CalView) => VIEWS.filter((v) => v.value === 'grid' || v.value === 'day' || v.value === 'minimal' || v.value === current)
 
 /** One-tap mode bar in the calendar header: switches directly between Day, Grid, Timeline and Lunar. */
 export function ViewStrip({ view, lang }: { view: CalView; lang: Lang }) {
@@ -46,25 +54,33 @@ export function ViewStrip({ view, lang }: { view: CalView; lang: Lang }) {
   )
 }
 
-/** The header button for the calendar's mode: it shows the current mode and opens the choice of all four. */
+/** The header button for the calendar's mode: it shows the current mode and opens the choice of all of them. A long press goes straight to the next main one. */
 export function ViewButton({ view, lang }: { view: CalView; lang: Lang }) {
-  const icon = VIEWS.find((v) => v.value === view)?.icon ?? 'layout-grid'
+  const views = mainViews(view)
+  const at = views.findIndex((v) => v.value === view)
   return (
-    <IconButton icon={icon} size={44} onPress={() => {
+    <IconButton icon={views[at]?.icon ?? 'layout-grid'} size={44} onLongPress={() => updateSettings({ calView: views[(at + 1) % views.length]!.value })} onPress={() => {
       haptic('light')
-      presentSheet(<ViewSheet lang={lang} />)
+      openViewSheet(lang)
     }} />
   )
 }
 
-function ViewSheet({ lang }: { lang: Lang }) {
+/** `main` adds the choice between Bikram Sambat and Gregorian, for Settings. */
+export function openViewSheet(lang: Lang, main = false) {
+  presentSheet(<ViewSheet lang={lang} main={main} />)
+}
+
+function ViewSheet({ lang, main }: { lang: Lang; main: boolean }) {
   const t = useTheme()
-  const current = getSettings().calView
+  const nav = useNavigation<RootNav>()
+  const { calView: current, primary } = useSettings()
+  const [all, setAll] = useState(false)
   return (
     <View layout={{ paddingHorizontal: 16, gap: 10 }}>
       <T size="headline" weight="bold" layout={{ paddingHorizontal: 4, paddingVertical: 6 }}>{tr('calendarView', lang)}</T>
       <View style={{ background: t.groupedCard, cornerRadius: 16 }} layout={{ overflow: 'hidden' }}>
-        {VIEWS.map((v, i) => (
+        {(all ? VIEWS : mainViews(current)).map((v, i) => (
           <View key={v.value}>
             {i > 0 && <Separator inset={74} />}
             <Row
@@ -81,7 +97,51 @@ function ViewSheet({ lang }: { lang: Lang }) {
             />
           </View>
         ))}
+        <Separator inset={74} />
+        {/* Opens over the calendar and is never the saved view, so the app always starts with its bars. */}
+        {all ? <Row
+          icon="sparkles"
+          iconColor={t.foreground}
+          iconBackground="#00000000"
+          label={tr('viewToday', lang)}
+          description={tr('viewTodayHint', lang)}
+          chevron
+          onPress={() => {
+            haptic('selection')
+            dismissSheet(() => once(() => nav.push('Today')))
+          }}
+        /> : <Row
+          icon="chevron-down"
+          iconColor={t.iconMuted}
+          iconBackground="#00000000"
+          label={tr('moreViews', lang)}
+          onPress={() => {
+            haptic('selection')
+            setAll(true)
+          }}
+        />}
       </View>
+      {(current === 'grid' || current === 'timeline') && (
+        <View style={{ background: t.groupedCard, cornerRadius: 16 }} layout={{ overflow: 'hidden' }}>
+          <Row
+            icon="tools"
+            iconColor={t.foreground}
+            iconBackground="#00000000"
+            label={tr(current === 'grid' ? 'customizeGrid' : 'customizeTimeline', lang)}
+            chevron
+            onPress={() => {
+              haptic('selection')
+              dismissSheet(() => once(() => nav.push('SettingsPage', { page: current === 'grid' ? 'dayCells' : 'timeline' })))
+            }}
+          />
+        </View>
+      )}
+      {main && (
+        <View layout={{ gap: 8, paddingTop: 6 }}>
+          <T size="footnote" weight="medium" color={t.secondary} layout={{ paddingHorizontal: 4 }}>{tr('primaryCalendar', lang)}</T>
+          <Segmented options={[{ value: 'bs', label: tr('calBs', lang) }, { value: 'ad', label: tr('calAd', lang) }] as const} value={primary} onChange={(v) => updateSettings({ primary: v })} />
+        </View>
+      )}
     </View>
   )
 }
