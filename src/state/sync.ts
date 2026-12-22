@@ -14,7 +14,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { MMKV } from 'nitro-mmkv'
-import { ImageLoader } from 'nitro-ui-renderer/hybrids'
+import { ImageLoader, type Image } from 'nitro-ui-renderer/hybrids'
 import type {
   DirectoryResponse, JoinResponse, OrgProfile, SourceDelta, SyncResponse, WireEvent,
 } from '../../shared/api'
@@ -205,9 +205,8 @@ async function run() {
   const held = following.filter((slug) => k[slug] !== undefined).map((slug) => `${slug}=${k[slug]}`)
   if (held.length > 0) headers['X-Thithi-Keys'] = held.join(',')
   const res = await getJson<SyncResponse>(`/v1/sync?c=${encodeURIComponent(cursors.join(','))}`, 8000, headers)
-  const logos: Promise<void>[] = []
   if (res.status === 304 || res.body === undefined) {
-    await missingLogos(logos)
+    await missingLogos()
     return
   }
   // An empty delta (only a cursor moving) changes nothing on screen: keep the calendar caches and
@@ -250,29 +249,54 @@ async function run() {
   }
   setEtag(res.etag ?? '')
   if (changed || moved) save()
-  await missingLogos(logos)
+  // Dates first: a slow logo download never holds back a moved event.
   if (changed) apply()
+  await missingLogos()
 }
 
 /** Fetches any logo whose stored bytes are missing or stale (a join stores the path before the bytes). */
-async function missingLogos(pending: Promise<void>[]) {
+async function missingLogos() {
+  const pending: Promise<void>[] = []
   for (const slug of following) {
     const path = orgs.get(slug)?.profile?.logo
     if ((path ?? '') !== (store.getString(`logoPath:${slug}`) ?? '')) pending.push(fetchLogo(slug, path))
   }
-  if (pending.length > 0) {
-    await Promise.all(pending)
-    signal.emit()
-  }
+  await Promise.all(pending)
 }
 
 // ─── Organisations ───────────────────────────────────────────────────────────
 
-const logoLoaders = new Map<string, ImageLoader>()
+/**
+ * Decoded logos, one per followed calendar. Views get the decoded image, not a loader: on Android a
+ * loader inside a sheet or a pushed screen never paints (see Icon).
+ */
+const logos = new Map<string, Image>()
+const logoAsked = new Set<string>()
+const logoSignal = new Signal()
+/** Longest side in pixels: the largest place a logo shows (52 pt) at 3x. */
+const LOGO_PX = 156
+
+async function decodeLogo(slug: string) {
+  logoAsked.add(slug)
+  const bytes = store.getBuffer(`logo:${slug}`)
+  if (bytes === undefined) return
+  const path = store.getString(`logoPath:${slug}`)
+  try {
+    const full = await new ImageLoader(async () => bytes).loadImage()
+    const scale = LOGO_PX / Math.max(full.width, full.height)
+    const image = scale < 1 ? await full.resizeAsync(Math.max(1, Math.round(full.width * scale)), Math.max(1, Math.round(full.height * scale))) : full
+    // Unfollowed, or replaced by a newer logo, while this one was decoding.
+    if (!following.includes(slug) || store.getString(`logoPath:${slug}`) !== path) return
+    logos.set(slug, image)
+    logoSignal.emit()
+  } catch {}
+}
 
 async function fetchLogo(slug: string, path: string | undefined) {
-  logoLoaders.delete(slug)
+  // The old logo stays up until the new one is decoded, so a changed logo swaps in place.
   if (path === undefined) {
+    logos.delete(slug)
+    logoSignal.emit()
     store.remove(`logo:${slug}`)
     store.remove(`logoPath:${slug}`)
     return
@@ -284,6 +308,7 @@ async function fetchLogo(slug: string, path: string | undefined) {
     if (res.ok) {
       store.set(`logo:${slug}`, await res.arrayBuffer())
       store.set(`logoPath:${slug}`, path)
+      await decodeLogo(slug)
     }
   } catch {
   } finally {
@@ -291,16 +316,12 @@ async function fetchLogo(slug: string, path: string | undefined) {
   }
 }
 
-/** The organisation's logo as an image loader, or undefined when it has none (yet). */
-export function orgLogo(slug: string): ImageLoader | undefined {
-  let loader = logoLoaders.get(slug)
-  if (loader === undefined) {
-    const bytes = store.getBuffer(`logo:${slug}`)
-    if (bytes === undefined) return undefined
-    loader = new ImageLoader(async () => bytes)
-    logoLoaders.set(slug, loader)
-  }
-  return loader
+/** The organisation's logo, or undefined when it has none (yet). Re-renders when it arrives or changes. */
+export function useOrgLogo(slug: string | undefined): Image | undefined {
+  useSyncExternalStore(logoSignal.subscribe, logoSignal.getVersion)
+  if (slug === undefined || slug === 'core') return undefined
+  if (!logoAsked.has(slug)) void decodeLogo(slug)
+  return logos.get(slug)
 }
 
 /** Calendars asked for a follower key this session, so a refusal is not retried on every sync. */
@@ -331,7 +352,8 @@ function returnFollowKey(slug: string) {
 function dropOrg(slug: string) {
   following = following.filter((s) => s !== slug)
   orgs.delete(slug)
-  logoLoaders.delete(slug)
+  logos.delete(slug)
+  logoAsked.delete(slug)
   store.remove(`org:${slug}`)
   store.remove(`logo:${slug}`)
   store.remove(`logoPath:${slug}`)
@@ -429,6 +451,8 @@ export function getSyncStatus(): SyncStatus {
 export function startSync(onForeground: (fn: () => void) => void) {
   const delay = status.lastSync === 0 ? 400 : 1200
   setTimeout(() => void syncNow(), delay)
+  // Decoded just after the first frame, so event rows open with their logos in place.
+  setTimeout(() => { for (const slug of following) if (!logoAsked.has(slug)) void decodeLogo(slug) }, 60)
   onForeground(() => void syncNow(false, true))
 }
 

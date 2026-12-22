@@ -6,7 +6,7 @@ import { DEFAULT_SERVER } from '../config'
 import { plural, relativeMinutes, tr, type Lang, type StringKey } from '../lib/i18n'
 import { updateSettings, useSettings } from '../state/settings'
 import {
-  cachedDirectory, follow, followedOrgs, getSyncStatus, joinWithCode, orgLogo, resetCursors, searchDirectory, syncNow, unfollow, useSyncVersion,
+  cachedDirectory, follow, followedOrgs, getSyncStatus, joinWithCode, resetCursors, searchDirectory, syncNow, unfollow, useOrgLogo, useSyncVersion,
 } from '../state/sync'
 import { Header, IconButton, Page, Section, Separator, useKeyboard } from '../ui/components'
 import { haptic } from '../ui/feedback'
@@ -27,12 +27,12 @@ function ago(ms: number, lang: Lang): string {
 
 /** The organisation's logo, or its initial on its colour until a logo arrives. */
 export function OrgBadge({ org, slug, size = 40 }: { org?: OrgProfile; slug: string; size?: number }) {
-  const logo = orgLogo(slug)
+  const logo = useOrgLogo(slug)
   const color = org?.color ?? '#71717b'
   if (logo !== undefined) {
     return (
       <View layout={{ width: size, height: size, overflow: 'hidden' }} style={{ cornerRadius: size * 0.3 }}>
-        <Image image={logo} resizeMode="cover" recyclingKey={`${slug}:${org?.logo ?? ''}`} layout={{ width: size, height: size }} />
+        <Image image={logo} resizeMode="cover" layout={{ width: size, height: size }} />
       </View>
     )
   }
