@@ -1,0 +1,29 @@
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
+index 9c19fa457adbb6ff2e27626e3dcfc452bde84bb6..9c73e42ea3a7d3dcd9f67e2c8faf87eee462011e 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
+@@ -15,7 +15,15 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
+     val bottom = label.paddingBottom
+     label.setPadding(0, 0, 0, 0)
+     label.measure(widthSpec, heightSpec)
+-    val measuredWidth = label.measuredWidth / density
++    // Two spare pixels: the size goes to points and back, and a label that lost one ended in dots
++    // ("Poush 20..."). A width the layout dictates stays as it is.
++    val natural = label.measuredWidth + 2
++    val spare = when (widthMode) {
++      LayoutNode.MEASURE_UNDEFINED -> natural
++      LayoutNode.MEASURE_EXACTLY -> label.measuredWidth
++      else -> minOf(natural, View.MeasureSpec.getSize(widthSpec))
++    }
++    val measuredWidth = spare / density
+     val measuredHeight = label.measuredHeight / density
+     label.setPadding(left, top, right, bottom)
+     LayoutNode.measuredSize(measuredWidth, measuredHeight)
+diff --git a/src/hybrids.ts b/src/hybrids.ts
+--- a/src/hybrids.ts
++++ b/src/hybrids.ts
+@@ -1,3 +1,4 @@
++export { GestureRecognizer } from './specs/Gestures/GestureRecognizer.nitro'
+ export { Application } from './specs/Application.nitro'
+ export { Label } from './specs/Label.nitro'
+ export { MaskedView } from './specs/MaskedView.nitro'

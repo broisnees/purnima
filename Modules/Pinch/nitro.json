@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "pinch"
+  ],
+  "apple": {
+    "moduleName": "Pinch"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "pinch"
+    ],
+    "cxxLibName": "Pinch"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

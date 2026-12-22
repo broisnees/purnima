@@ -8,10 +8,12 @@
         "app-alarms": "workspace:*",
         "app-appicons": "workspace:*",
         "app-appupdate": "workspace:*",
+        "app-deeplinks": "workspace:*",
         "app-haptics": "workspace:*",
         "app-location": "workspace:*",
         "app-moonglobe": "workspace:*",
         "app-pickers": "workspace:*",
+        "app-pinch": "workspace:*",
         "app-systembars": "workspace:*",
         "nitro-links": "0.6.1",
         "nitro-mmkv": "0.6.1",
@@ -48,6 +50,13 @@
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
+    "Modules/DeepLinks": {
+      "name": "app-deeplinks",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
     "Modules/Haptics": {
       "name": "app-haptics",
       "version": "0.0.0",
@@ -77,6 +86,14 @@
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
+    "Modules/Pinch": {
+      "name": "app-pinch",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.6.1",
+      },
+    },
     "Modules/SystemBars": {
       "name": "app-systembars",
       "version": "0.0.0",
@@ -86,6 +103,7 @@
     },
   },
   "patchedDependencies": {
+    "nitro-ui-renderer@0.6.1": "patches/nitro-ui-renderer@0.6.1.patch",
     "nitro-ui-navigation@0.6.1": "patches/nitro-ui-navigation@0.6.1.patch",
   },
   "packages": {
@@ -249,6 +267,8 @@
 
     "app-appupdate": ["app-appupdate@workspace:Modules/AppUpdate"],
 
+    "app-deeplinks": ["app-deeplinks@workspace:Modules/DeepLinks"],
+
     "app-haptics": ["app-haptics@workspace:Modules/Haptics"],
 
     "app-location": ["app-location@workspace:Modules/Location"],
@@ -256,6 +276,8 @@
     "app-moonglobe": ["app-moonglobe@workspace:Modules/MoonGlobe"],
 
     "app-pickers": ["app-pickers@workspace:Modules/Pickers"],
+
+    "app-pinch": ["app-pinch@workspace:Modules/Pinch"],
 
     "app-systembars": ["app-systembars@workspace:Modules/SystemBars"],
 
