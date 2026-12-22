@@ -87,6 +87,11 @@ const FAMILIES: Record<Exclude<FontId, 'system'>, Record<Weight, FontAsset>> = {
   halant: { regular: halantRegular, medium: halantRegular, semibold: halantSemiBold, bold: halantBold },
 }
 
+/** The bundled file behind a family, for native views that draw their own text; none for the phone's font. */
+export function fontFile(family: FontId, weight: Weight): string | undefined {
+  return family === 'system' ? undefined : (FAMILIES[family] ?? FAMILIES['dm-sans'])[weight]
+}
+
 export const FONT_NAMES: Record<FontId, string> = {
   'dm-sans': 'DM Sans', mukta: 'Mukta', hind: 'Hind', martel: 'Martel Sans', laila: 'Laila', karma: 'Karma',
   biryani: 'Biryani', yantramanav: 'Yantramanav', kalam: 'Kalam', annapurna: 'Annapurna SIL', khula: 'Khula', amiko: 'Amiko',
@@ -106,7 +111,7 @@ export const BODY_SIZES = [13, 14, 15, 16, 17, 18, 19, 20, 22] as const
 
 /** The chosen family and size, provided at the app root. A context (not a module variable) so the
  * React Compiler sees the change and re-renders every label. */
-export const TypeContext = createContext<{ readonly family: FontId; readonly familyNe: FontId; readonly scale: number }>({ family: 'dm-sans', familyNe: 'dm-sans', scale: 1 })
+export const TypeContext = createContext<{ readonly family: FontId; readonly familyNe: FontId; readonly scale: number; /** The phone's own font scale, which Android multiplies into every label. */ readonly system: number }>({ family: 'dm-sans', familyNe: 'dm-sans', scale: 1, system: 1 })
 
 /** Any Devanagari letter or digit. */
 const DEVANAGARI = /[\u0900-\u097F]/
@@ -127,6 +132,8 @@ type Props = Omit<ComponentProps<typeof Text>, 'font' | 'fontWeight' | 'fontSize
   weight?: Weight
   /** A family for this text alone (the font picker shows each name in its own face). */
   family?: FontId
+  /** The most this label may grow, app and phone text size together. For labels in a fixed space (tab bar). */
+  maxScale?: number
 }
 
 /** Labels that set their own right padding keep it; `paddingRight` would win over the shorthands. */
@@ -135,8 +142,9 @@ function hasOwnPadding(layout: unknown): boolean {
 }
 
 /** Text in the chosen family (DM Sans by default), scaled to the chosen size, in the theme's foreground unless a colour is given. Devanagari falls back to the system's Noto Sans Devanagari. */
-export function T({ size = 'body', weight = 'regular', color, family: own, ...rest }: Props) {
-  const { family, familyNe, scale } = useContext(TypeContext)
+export function T({ size = 'body', weight = 'regular', color, family: own, maxScale, ...rest }: Props) {
+  const { family, familyNe, scale: chosen, system } = useContext(TypeContext)
+  const scale = maxScale === undefined ? chosen : Math.min(chosen, maxScale / system)
   const base = typeof size === 'number' ? size : SIZE[size]
   const fontSize = scale === 1 ? base : Math.round(base * scale * 2) / 2
   // A label with Devanagari in it takes the Nepali font (every Nepali choice has Latin too); the rest the main one.
