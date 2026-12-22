@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimationCurve, View, useSafeAreaInsets, type ViewRef } from 'nitro-ui-renderer'
 import { tr } from '../lib/i18n'
 import { useShownOccasion } from '../state/occasion'
-import { onOpenTab, reselectTab } from '../state/tabs'
+import { onOpenTab, reselectTab, type TabId } from '../state/tabs'
 import { useSettings } from '../state/settings'
 import { EffectHost, claimLaunchEffect, playEffect } from '../ui/Effects'
 import { haptic } from '../ui/feedback'
@@ -16,16 +16,15 @@ import { settingsStore } from '../state/storage'
 import { SheetHost } from '../ui/Sheet'
 import { ToastHost } from '../ui/toast'
 import { CalendarScreen } from './Calendar'
-import { NotesScreen } from './Notes'
+import { MonthTab } from './MonthDaysScreen'
 import { RemindersScreen } from './Reminders'
 import { RoutinesScreen } from './Routines'
 
-type Tab = 'calendar' | 'routine' | 'reminders' | 'notes'
-const TABS: readonly { id: Tab; icon: IconName; iconOn: IconName; label: 'calendar' | 'routine' | 'reminders' | 'notes' }[] = [
+const TABS: readonly { id: TabId; icon: IconName; iconOn: IconName; label: 'calendar' | 'routine' | 'reminders' | 'thisMonth' }[] = [
   { id: 'calendar', icon: 'calendar', iconOn: 'calendar-filled', label: 'calendar' },
   { id: 'routine', icon: 'calendar-time', iconOn: 'calendar-time', label: 'routine' },
   { id: 'reminders', icon: 'bell', iconOn: 'bell-filled', label: 'reminders' },
-  { id: 'notes', icon: 'notes', iconOn: 'notes-filled', label: 'notes' },
+  { id: 'month', icon: 'star', iconOn: 'star-fill', label: 'thisMonth' },
 ]
 const BAR_TOP = 6
 const PILL_TOP = 4
@@ -34,9 +33,9 @@ const PILL_H = 32
 
 /** The last tab, kept apart from settings so a tab switch does not re-render every settings reader. */
 const TAB_KEY = 'lastTab'
-function savedTab(): Tab {
+function savedTab(): TabId {
   const v = settingsStore.getString(TAB_KEY)
-  return TABS.some((x) => x.id === v) ? (v as Tab) : 'calendar'
+  return TABS.some((x) => x.id === v) ? (v as TabId) : 'calendar'
 }
 
 /**
@@ -61,14 +60,14 @@ export function Home() {
   }, [occasion, celebrate, lang])
   const insets = useSafeAreaInsets()
   // Opens on the tab used last.
-  const [tab, setTab] = useState<Tab>(savedTab)
-  const [mounted, setMounted] = useState<ReadonlySet<Tab>>(() => new Set<Tab>([tab]))
-  const panes = useRef<Partial<Record<Tab, ViewRef | null>>>({})
+  const [tab, setTab] = useState<TabId>(savedTab)
+  const [mounted, setMounted] = useState<ReadonlySet<TabId>>(() => new Set<TabId>([tab]))
+  const panes = useRef<Partial<Record<TabId, ViewRef | null>>>({})
   const bar = useRef<ViewRef>(null)
   const pill = useRef<ViewRef>(null)
   const first = useRef(true)
 
-  const select = (next: Tab) => {
+  const select = (next: TabId) => {
     if (next === tab) {
       // Already open: a second tap brings the tab back to today.
       haptic('light')
@@ -101,7 +100,7 @@ export function Home() {
     first.current = false
   }, [tab])
 
-  const pane = (id: Tab, node: () => React.ReactNode) =>
+  const pane = (id: TabId, node: () => React.ReactNode) =>
     mounted.has(id) ? (
       <View
         key={id}
@@ -122,7 +121,7 @@ export function Home() {
         {pane('calendar', () => <CalendarScreen />)}
         {pane('routine', () => <RoutinesScreen />)}
         {pane('reminders', () => <RemindersScreen />)}
-        {pane('notes', () => <NotesScreen />)}
+        {pane('month', () => <MonthTab />)}
       </View>
       <View layout={{ height: 1 }} style={{ background: t.separator }} />
       <View ref={bar} layout={{ flexDirection: 'row', paddingTop: BAR_TOP, paddingBottom: 6 + insets.bottom }} style={{ background: t.chrome }}>

@@ -75,13 +75,11 @@ export const FILTERS: readonly { value: Filter; label: 'searchAll' | 'glanceHoli
 ]
 
 /** The filter chips in a horizontal list, so the row scrolls sideways when it overflows. */
-let pickFilter = (_f: Filter) => {}
-export function onFilter(f: (x: Filter) => void) { pickFilter = f }
-export type FilterRows = { chip: { value: Filter; label: string; active: boolean; dark: boolean } }
+export type FilterRows = { chip: { value: Filter; label: string; active: boolean; dark: boolean; /** Per row: the tab and the pushed page can both be mounted. */ pick: (f: Filter) => void } }
 export const filterRenderers: ListRenderers<FilterRows> = {
   chip: ({ item }) => (
     <View layout={{ paddingRight: 8, justifyContent: 'center' }}>
-      <Chip compact active={item.data.active} label={item.data.label} onPress={() => pickFilter(item.data.value)} />
+      <Chip compact active={item.data.active} label={item.data.label} onPress={() => item.data.pick(item.data.value)} />
     </View>
   ),
 }

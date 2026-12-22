@@ -5,7 +5,7 @@
 
 import { useEffect, useRef } from 'react'
 
-export type TabId = 'calendar' | 'routine' | 'reminders' | 'notes'
+export type TabId = 'calendar' | 'routine' | 'reminders' | 'month'
 
 let open = (_tab: TabId) => {}
 /** Home registers how a tab opens. */
