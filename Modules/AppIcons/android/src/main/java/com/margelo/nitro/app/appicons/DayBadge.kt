@@ -146,6 +146,14 @@ object DayBadge {
 
   private fun devanagari(s: String) = s.map { if (it in '0'..'9') '०' + (it - '0') else it }.joinToString("")
 
+  /** "Tuesday, Poush 7, 2083" for screens drawn without JS (the moon screensaver); the weekday alone past the table. */
+  fun dateLine(ctx: Context, date: LocalDate, nepali: Boolean): String {
+    val weekday = (if (nepali) WEEKDAYS_NE else WEEKDAYS_EN)[date.dayOfWeek.value - 1]
+    val (year, month, day) = bsDate(ctx, date) ?: return weekday
+    val name = (if (nepali) MONTHS_NE else MONTHS_EN)[month]
+    return if (nepali) "$weekday, $name ${devanagari("$day")}, ${devanagari("$year")}" else "$weekday, $name $day, $year"
+  }
+
   /** (BS year, month 0-11, day) from the app's month table in res/raw/months. */
   internal fun bsDate(ctx: Context, date: LocalDate): Triple<Int, Int, Int>? {
     val res = ctx.resources.getIdentifier("months", "raw", ctx.packageName).takeIf { it != 0 } ?: return null
