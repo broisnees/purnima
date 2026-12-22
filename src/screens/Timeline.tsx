@@ -5,7 +5,7 @@
  * creating native views. Rows are prepared once per month or data change.
  */
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { List, ListDataSource, View, type ListItem, type ListRenderers } from 'nitro-ui-renderer'
 import { tithiName } from '../lib/astro'
 import { dayToBs } from '../lib/bs'
@@ -13,7 +13,6 @@ import type { Festival } from '../lib/festivals'
 import { adLabel, bsLabel, formatTime } from '../lib/format'
 import { WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
 import type { MonthModel } from '../lib/month'
-import { patroDate } from '../lib/tithiRepeat'
 import type { AgendaItem } from '../state/agenda'
 import { isDone } from '../state/routines'
 import { useSettings, type TimelinePrefs } from '../state/settings'
@@ -25,7 +24,7 @@ import { canExplain, explain } from '../ui/ExplainSheet'
 import { EventMark } from '../ui/EventMark'
 import type { IconName } from '../ui/Icon'
 import { Pressable } from '../ui/Pressable'
-import { T } from '../ui/T'
+import { T, TypeContext } from '../ui/T'
 import { DARK, LIGHT, useTheme } from '../ui/theme'
 
 interface Line {
@@ -59,6 +58,8 @@ interface DayData {
   readonly num: string
   readonly title: string
   readonly sub: string
+  /** The other calendar's date: never cut, the tithi before it gives way. */
+  readonly other: string
   readonly red: boolean
   /** A public holiday: tagged on the day itself, not on each event. */
   readonly holiday: boolean
@@ -79,7 +80,7 @@ interface DayData {
 type Rows = {
   day: DayData
   day1: DayData
-  event: { readonly day: number; readonly f?: Festival; readonly text: string; readonly icon: IconName; readonly color: string; readonly holiday: boolean; readonly last: boolean; readonly past: boolean; readonly look: Look; readonly inert: boolean; readonly sig: string }
+  event: { readonly day: number; readonly f?: Festival; readonly text: string; /** Its organisation and note, on their own line. */ readonly sub: string; readonly icon: IconName; readonly color: string; readonly holiday: boolean; readonly last: boolean; readonly past: boolean; readonly look: Look; readonly inert: boolean; readonly sig: string }
   item: { readonly day: number; readonly id: string; readonly text: string; readonly routine: boolean; readonly done: boolean; readonly last: boolean; readonly past: boolean; readonly look: Look; readonly inert: boolean; readonly sig: string }
 }
 
@@ -170,23 +171,24 @@ export function buildRows(input: BuildInput): ListItem<Rows>[] {
     if (p.busyOnly && !isToday && !isSel && events.length === 0 && its.length === 0) continue
     const wd = (((day + 4) % 7) + 7) % 7
     const bs = dayToBs(day)
-    const other = !p.other ? '' : primary === 'bs' ? adLabel(day, lang, true) : bs !== null ? bsLabel(day, lang, true) : ''
+    const other = !p.other ? '' : primary === 'bs' ? adLabel(day, lang) : bs !== null ? bsLabel(day, lang) : ''
+    // Without the lunar month, which would push the tithi's own name out of the line.
     const sub = [
-      p.tithi && p.paksha ? patroDate(day, lang).full
+      p.tithi && p.paksha ? `${tr(c.tithi < 15 ? 'shukla' : 'krishna', lang)} ${tithiName(c.tithi, lang === 'ne')}`
         : p.tithi ? tithiName(c.tithi, lang === 'ne')
         : p.paksha ? tr(c.tithi < 15 ? 'shukla' : 'krishna', lang) : '',
-      other,
-    ].filter((x) => x !== '').join(' · ')
+    ].join('')
     const title = `${WEEKDAYS_SHORT[lang][wd]!} · ${primary === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true)}`
     const red = c.weekend || c.holiday
     out.push({
-      type: sub === '' ? 'day1' : 'day',
+      type: sub === '' && other === '' ? 'day1' : 'day',
       key: String(day),
       data: {
         day,
         num: digits(c.num, lang),
         title,
         sub,
+        other,
         red,
         holiday: c.holiday,
         worked: c.worked,
@@ -195,14 +197,13 @@ export function buildRows(input: BuildInput): ListItem<Rows>[] {
         past,
         look,
         inert,
-        sig: `${base}|${title}|${sub}|${red}|${c.holiday}|${c.worked}|${isToday}|${isSel}|${past}`,
+        sig: `${base}|${title}|${sub}|${other}|${red}|${c.holiday}|${c.worked}|${isToday}|${isSel}|${past}`,
       },
     })
     const rows = events.length + its.length
     events.forEach((e, i) => {
-      const text = e.sub !== '' ? `${e.text}  ·  ${e.sub}` : e.text
       const last = i === rows - 1
-      out.push({ type: 'event', key: `${day}:e:${e.f?.source ?? 'local'}:${e.f?.id ?? e.f?.en}`, data: { day, f: e.f, text, icon: e.icon, color: e.color, holiday: e.holiday, last, past, look, inert, sig: `${base}|${e.f?.source ?? ''}|${text}|${e.icon}|${e.color}|${e.holiday}|${last}|${past}` } })
+      out.push({ type: 'event', key: `${day}:e:${e.f?.source ?? 'local'}:${e.f?.id ?? e.f?.en}`, data: { day, f: e.f, text: e.text, sub: e.sub, icon: e.icon, color: e.color, holiday: e.holiday, last, past, look, inert, sig: `${base}|${e.f?.source ?? ''}|${e.text}|${e.sub}|${e.icon}|${e.color}|${e.holiday}|${last}|${past}` } })
     })
     its.forEach((it, i) => {
       const last = events.length + i === rows - 1
@@ -312,13 +313,14 @@ export function Timeline({
       anchorItem={anchor}
       estimatedItemSize={prefs.density === 'compact' ? 40 : 52}
       layout={{ flex: 1 }}
-      contentPadding={{ top: 8, bottom: 32 }}
+      // No top padding: the list lands on a day below it, and the row before showed through the gap.
+      contentPadding={{ bottom: 32 }}
       showsVerticalScrollIndicator={false}
     />
   )
 }
 
-// Fixed shapes. DayRow: 5 native views (4 for day1). EventRow: 3 (its festival icon). ItemRow: 2
+// Fixed shapes. DayRow: up to 7 native views (4 for day1). EventRow: 6 (its festival icon, name and source). ItemRow: 2
 // (the marker is the text's own leading glyph, not a separate view). No row has a fixed height, so larger text grows
 // the row instead of clipping; every row is at least 44 pt tall to tap.
 
@@ -328,7 +330,7 @@ function metrics(look: Look) {
   return { tile, indent: 12 + 10 + tile + 14 }
 }
 
-function DayRow({ day, num, title, sub, red, holiday, worked, today, selected, past, look, inert, two }: DayData & { two: boolean }) {
+function DayRow({ day, num, title, sub, other, red, holiday, worked, today, selected, past, look, inert, two }: DayData & { two: boolean }) {
   const t = look.dark ? DARK : LIGHT
   const { tile } = metrics(look)
   const filled = today || look.tile
@@ -355,7 +357,12 @@ function DayRow({ day, num, title, sub, red, holiday, worked, today, selected, p
           {holiday && <HolidayPill lang={actions.lang} />}
           {worked && <WorkingPill lang={actions.lang} />}
         </View>
-        {two && <T size={look.large ? 'body' : 'sm'} color={t.secondary} numberOfLines={look.large ? 2 : 1} iosRenderer="core-text">{sub}</T>}
+        {two && (
+          <View layout={{ flexDirection: 'row' }}>
+            {sub !== '' && <T size={look.large ? 'body' : 'sm'} color={t.secondary} numberOfLines={1} iosRenderer="core-text" layout={{ flexShrink: 1 }}>{sub}</T>}
+            {other !== '' && <T size={look.large ? 'body' : 'sm'} color={t.secondary} numberOfLines={1} iosRenderer="core-text" layout={{ flexShrink: 0 }}>{sub !== '' ? ` · ${other}` : other}</T>}
+          </View>
+        )}
       </View>
     </Pressable>
   )
@@ -373,8 +380,11 @@ function lineLayout(look: Look, last: boolean) {
   }
 }
 
-function EventRow({ day, f, text, icon, color, last, past, look, inert }: Rows['event']) {
+function EventRow({ day, f, text, sub, icon, color, last, past, look, inert }: Rows['event']) {
   const t = look.dark ? DARK : LIGHT
+  const { scale, system } = useContext(TypeContext)
+  // One line of the name, so the icon stays beside the first line however many follow.
+  const line = Math.ceil((look.large ? 19 : 16) * 1.31 * scale * system)
   return (
     <Pressable onPress={() => {
       if (inert) return
@@ -382,9 +392,14 @@ function EventRow({ day, f, text, icon, color, last, past, look, inert }: Rows['
       if (f !== undefined && canExplain({ kind: 'festival', f })) explain({ kind: 'festival', f }, actions.lang)
       else actions.pick(day)
     }} pressScale={0.98}
-      layout={{ ...lineLayout(look, last), flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: 8 }} style={{ opacity: past ? 0.45 : 1 }}>
-      <EventMark source={f?.source} icon={icon} size={look.large ? 20 : 17} color={color} />
-      <T size={look.large ? 'headline' : 'body'} weight="medium" color={t.foreground} layout={{ flexShrink: 1 }}>{text}</T>
+      layout={{ ...lineLayout(look, last), paddingTop: look.compact ? 3 : 6, flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 10 }} style={{ opacity: past ? 0.45 : 1 }}>
+      <View layout={{ height: line, justifyContent: 'center' }}>
+        <EventMark source={f?.source} icon={icon} size={look.large ? 22 : 20} color={color} />
+      </View>
+      <View layout={{ flex: 1 }}>
+        <T size={look.large ? 'headline' : 'body'} weight="medium" color={t.foreground} numberOfLines={2}>{text}</T>
+        {sub !== '' && <T size={look.large ? 'sm' : 'footnote'} color={t.secondary} numberOfLines={1}>{sub}</T>}
+      </View>
     </Pressable>
   )
 }
