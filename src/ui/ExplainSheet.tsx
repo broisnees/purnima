@@ -66,7 +66,8 @@ function basics(f: Festival): Explainer {
   const date = both((l) => `${weekdayName(f.day, l)}, ${bsLabel(f.day, l, true)} · ${adLabel(f.day, l, true)}`)
   const tithi = both(l => patroDate(f.day, l).full)
   const org = f.source !== undefined && f.source !== 'core' ? orgProfile(f.source)?.name : undefined
-  const kind = f.holiday ? { en: 'Public holiday', ne: 'सार्वजनिक बिदा' } : { en: 'Observance', ne: 'पर्व' }
+  const kind = f.worked === true ? { en: 'Public holiday, a working day for me', ne: 'सार्वजनिक बिदा, मेरो लागि कार्यदिन' }
+    : f.holiday ? { en: 'Public holiday', ne: 'सार्वजनिक बिदा' } : { en: 'Observance', ne: 'पर्व' }
   const facts = [
     { label: { en: 'Date', ne: 'मिति' }, value: date },
     { label: { en: 'Tithi', ne: 'तिथि' }, value: tithi },

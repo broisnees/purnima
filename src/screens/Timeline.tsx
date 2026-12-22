@@ -20,7 +20,7 @@ import { useSettings, type TimelinePrefs } from '../state/settings'
 import { useTabReselect } from '../state/tabs'
 import { orgProfile } from '../state/sync'
 import { festivalIcon } from '../lib/festivalIcons'
-import { HolidayPill } from '../ui/CalendarBits'
+import { HolidayPill, WorkingPill } from '../ui/CalendarBits'
 import { canExplain, explain } from '../ui/ExplainSheet'
 import { EventMark } from '../ui/EventMark'
 import type { IconName } from '../ui/Icon'
@@ -62,6 +62,7 @@ interface DayData {
   readonly red: boolean
   /** A public holiday: tagged on the day itself, not on each event. */
   readonly holiday: boolean
+  readonly worked: boolean
   readonly today: boolean
   readonly selected: boolean
   /** Before today, drawn faded. */
@@ -188,12 +189,13 @@ export function buildRows(input: BuildInput): ListItem<Rows>[] {
         sub,
         red,
         holiday: c.holiday,
+        worked: c.worked,
         today: isToday,
         selected: isSel,
         past,
         look,
         inert,
-        sig: `${base}|${title}|${sub}|${red}|${c.holiday}|${isToday}|${isSel}|${past}`,
+        sig: `${base}|${title}|${sub}|${red}|${c.holiday}|${c.worked}|${isToday}|${isSel}|${past}`,
       },
     })
     const rows = events.length + its.length
@@ -326,7 +328,7 @@ function metrics(look: Look) {
   return { tile, indent: 12 + 10 + tile + 14 }
 }
 
-function DayRow({ day, num, title, sub, red, holiday, today, selected, past, look, inert, two }: DayData & { two: boolean }) {
+function DayRow({ day, num, title, sub, red, holiday, worked, today, selected, past, look, inert, two }: DayData & { two: boolean }) {
   const t = look.dark ? DARK : LIGHT
   const { tile } = metrics(look)
   const filled = today || look.tile
@@ -351,6 +353,7 @@ function DayRow({ day, num, title, sub, red, holiday, today, selected, past, loo
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <T size={look.large ? 'headline' : 'body'} weight="semibold" color={red && !today ? t.holiday : t.foreground} numberOfLines={1} iosRenderer="core-text" layout={{ flexShrink: 1 }}>{title}</T>
           {holiday && <HolidayPill lang={actions.lang} />}
+          {worked && <WorkingPill lang={actions.lang} />}
         </View>
         {two && <T size={look.large ? 'body' : 'sm'} color={t.secondary} numberOfLines={look.large ? 2 : 1} iosRenderer="core-text">{sub}</T>}
       </View>
