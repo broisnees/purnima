@@ -1,6 +1,7 @@
 import { applyHolidayAlerts } from '../state/holidayAlerts'
 import { AppIconPicker } from '../ui/AppIconPicker'
 import { useMemo, type ReactNode } from 'react'
+import { MoonGlobe } from 'app-moonglobe'
 import { ScrollView, ScrollViewContent, TextInput, View } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import { DEFAULT_SERVER } from '../config'
@@ -22,7 +23,7 @@ import { VIEWS } from '../ui/ViewSwitch'
 import { TimelinePreview } from './Timeline'
 import { OccasionsPage } from './Occasions'
 import { WallpaperPicker } from '../ui/WallpaperPicker'
-import { Header, IconButton, Page, Row, Section, Segmented, Separator, SwitchRow, StepSlider, Toggle } from '../ui/components'
+import { Button, Header, IconButton, Page, Row, Section, Segmented, Separator, SwitchRow, StepSlider, Toggle } from '../ui/components'
 import { DayCell, decorate } from '../ui/DayCell'
 import { isIOS } from '../ui/feedback'
 import { Pressable } from '../ui/Pressable'
@@ -30,9 +31,11 @@ import { Icon, IconSetContext, type IconName, type IconSet } from '../ui/Icon'
 import { BODY_SIZES, FONT_NAMES, T } from '../ui/T'
 import { openFontSheet } from '../ui/FontSheet'
 import { SheetHost } from '../ui/Sheet'
+import { showToast } from '../ui/toast'
 import { PALETTES, RADIUS, useTheme, type PaletteId } from '../ui/theme'
 import type { RootNav, RootRoutes, SettingsPageId } from './routes'
 import { setWeatherEnabled, useWeather } from '../state/weather'
+import { moonNow, openSaverSettings, startMoonSaver } from '../state/moonSaver'
 import { appVersion, checkForUpdateNow } from '../state/appUpdate'
 import { Platform } from 'nitro-ui-core'
 
@@ -85,6 +88,8 @@ export function SettingsScreen() {
           <Section title={tr('app', lang)}>
             {row('appearance', 'palette', tr('appearance', lang), <Value text={tr(s.theme, lang)} />)}
             <Separator inset={74} />
+            {row('saver', 'moon-stars', tr('saver', lang))}
+            <Separator inset={74} />
             {row('language', 'language', tr('language', lang), <Value text={lang === 'ne' ? 'नेपाली' : 'English'} />)}
             <Separator inset={74} />
             {row('notifications', 'bell-ringing', tr('notifications', lang), <Value text={tr(ok ? 'on' : 'needsAttention', lang)} color={ok ? undefined : t.warning} />)}
@@ -115,7 +120,7 @@ const NO_TILE = '#00000000'
 
 const TITLES: Record<SettingsPageId, StringKey> = {
   calendarView: 'calendarView', dayCells: 'dayCells', timeline: 'timelineLook', week: 'week', appearance: 'appearance', language: 'language',
-  notifications: 'notifications', storage: 'storage', about: 'about', licenses: 'licenses', occasions: 'occasions',
+  notifications: 'notifications', storage: 'storage', about: 'about', licenses: 'licenses', occasions: 'occasions', saver: 'saver',
 }
 
 /** One Settings sub-page. */
@@ -209,6 +214,8 @@ function PageBody({ page, lang }: { page: SettingsPageId; lang: Lang }) {
       )
     case 'notifications':
       return <NotificationsPage lang={lang} />
+    case 'saver':
+      return <SaverPage lang={lang} />
     case 'storage':
       return <StoragePage lang={lang} />
     case 'about':
@@ -510,6 +517,37 @@ function TextSection({ lang }: { lang: Lang }) {
       <Separator />
       <IconSetPicker lang={lang} value={s.iconSet} />
     </Section>
+  )
+}
+
+/** The moon screensaver: start it, choose how it turns and what it says, and hand it to Android. */
+function SaverPage({ lang }: { lang: Lang }) {
+  const s = useSettings()
+  const tithi = useMemo(moonNow, [])
+  return (
+    <>
+      <View layout={{ alignItems: 'center', padding: 20, gap: 16 }} style={{ background: '#000000', cornerRadius: RADIUS.group }}>
+        <MoonGlobe tithi={tithi} layout={{ width: 260, height: 260 }} />
+        <T color="#d6d8e2" textAlign="center">{tr('saverHint', lang)}</T>
+      </View>
+      <Button icon="moon-stars" label={tr('saverStart', lang)} onPress={startMoonSaver} />
+      <Section title={tr('saverTurn', lang)}>
+        <View layout={{ padding: 8 }}>
+          <Segmented options={[{ value: 'auto', label: tr('saverAuto', lang) }, { value: 'portrait', label: tr('saverPortrait', lang) }, { value: 'landscape', label: tr('saverLandscape', lang) }] as const}
+            value={s.saverTurn} onChange={(v) => updateSettings({ saverTurn: v })} />
+        </View>
+      </Section>
+      <Section>
+        <SwitchRow label={tr('saverClock', lang)} description={tr('saverClockHint', lang)} value={s.saverClock} onChange={(v) => updateSettings({ saverClock: v })} />
+        {!isIOS() && (
+          <>
+            <Separator />
+            <Row label={tr('saverSystem', lang)} description={tr('saverSystemHint', lang)} chevron
+              onPress={() => void openSaverSettings().then((ok) => { if (!ok) showToast(tr('saverSystemMissing', lang)) })} />
+          </>
+        )}
+      </Section>
+    </>
   )
 }
 

@@ -15,6 +15,6 @@ export type RootRoutes = {
 }
 
 export type SettingsPageId =
-  | 'calendarView' | 'dayCells' | 'timeline' | 'week' | 'appearance' | 'language' | 'notifications' | 'storage' | 'about' | 'licenses' | 'occasions'
+  | 'calendarView' | 'dayCells' | 'timeline' | 'week' | 'appearance' | 'language' | 'notifications' | 'storage' | 'about' | 'licenses' | 'occasions' | 'saver'
 
 export type RootNav = StackNavigationProp<RootRoutes>

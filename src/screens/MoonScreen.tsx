@@ -15,6 +15,7 @@ import { adLabel, bsLabel, weekdayName } from '../lib/format'
 import { AD_MONTHS, BS_MONTHS, digits, relativeDays, tr, type Lang } from '../lib/i18n'
 import { daysOnTithi, searchScope } from '../lib/search'
 import { requestJump } from '../state/jump'
+import { startMoonSaver } from '../state/moonSaver'
 import { useSettings } from '../state/settings'
 import { Chip, Header, IconButton, Separator } from '../ui/components'
 import { haptic } from '../ui/feedback'
@@ -102,7 +103,8 @@ export function MoonScreen() {
   return (
     <View layout={{ flex: 1 }} style={{ background: t.screen }}>
       <View layout={{ paddingTop: insets.top }}>
-        <Header title={tr('moon', lang)} leading={<IconButton icon="arrow-left" onPress={() => nav.goBack()} />} />
+        <Header title={tr('moon', lang)} leading={<IconButton icon="arrow-left" onPress={() => nav.goBack()} />}
+          actions={<IconButton icon="settings" onPress={() => nav.push('SettingsPage', { page: 'saver' })} />} />
       </View>
       <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         <ScrollViewContent layout={{ paddingBottom: 40, gap: 18 }}>
@@ -125,7 +127,8 @@ export function MoonScreen() {
           <List dataSource={phases} renderers={phaseRenderers} horizontal anchorItem={{ type: 'phase', key: String(tithi), alignment: 0.5 }}
             estimatedItemSize={64} contentPadding={{ left: 12, right: 12 }} showsHorizontalScrollIndicator={false} layout={{ flex: 0, height: 86 }} />
 
-          <View layout={{ flexDirection: 'row', justifyContent: 'center', gap: 8, paddingHorizontal: 16 }}>
+          <View layout={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 16 }}>
+            <Chip compact icon="moon-stars" label={tr('saver', lang)} onPress={startMoonSaver} />
             <Chip compact icon="sparkles" label={tr('moonQuick', lang)} onPress={openQuick} />
             <Chip compact active={past} icon="clock" label={tr('moonEarlierShow', lang)} onPress={() => { haptic('selection'); setPast(!past) }} />
           </View>
