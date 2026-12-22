@@ -129,6 +129,11 @@ type Props = Omit<ComponentProps<typeof Text>, 'font' | 'fontWeight' | 'fontSize
   family?: FontId
 }
 
+/** Labels that set their own right padding keep it; `paddingRight` would win over the shorthands. */
+function hasOwnPadding(layout: unknown): boolean {
+  return typeof layout === 'object' && layout !== null && ('padding' in layout || 'paddingHorizontal' in layout || 'paddingRight' in layout || 'paddingEnd' in layout)
+}
+
 /** Text in the chosen family (DM Sans by default), scaled to the chosen size, in the theme's foreground unless a colour is given. Devanagari falls back to the system's Noto Sans Devanagari. */
 export function T({ size = 'body', weight = 'regular', color, family: own, ...rest }: Props) {
   const { family, familyNe, scale } = useContext(TypeContext)
@@ -136,9 +141,13 @@ export function T({ size = 'body', weight = 'regular', color, family: own, ...re
   const fontSize = scale === 1 ? base : Math.round(base * scale * 2) / 2
   // A label with Devanagari in it takes the Nepali font (every Nepali choice has Latin too); the rest the main one.
   const f = own ?? (familyNe !== family && hasDevanagari(rest.children) ? familyNe : family)
+  // NitroUI 0.6.1 measures a label in whole pixels, then turns that into points and back, which can lose
+  // the last pixel: "Day" came out as "D...". Half a point of room keeps it whole.
+  const plain = rest as ComponentProps<typeof Text>
+  const label = hasOwnPadding(rest.layout) ? plain : { ...plain, layout: { paddingRight: 0.5, ...(rest.layout as object | undefined) } }
   const props = f === 'system'
-    ? { ...(rest as ComponentProps<typeof Text>), fontWeight: weight, fontSize }
-    : { ...(rest as ComponentProps<typeof Text>), font: (FAMILIES[f] ?? FAMILIES['dm-sans'])[weight], fontSize }
+    ? { ...label, fontWeight: weight, fontSize }
+    : { ...label, font: (FAMILIES[f] ?? FAMILIES['dm-sans'])[weight], fontSize }
   // Only text without a colour subscribes to the theme; the month grid passes colours everywhere.
   return color !== undefined ? <Text {...props} color={color} /> : <ThemedText {...props} />
 }
