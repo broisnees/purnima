@@ -18,7 +18,7 @@ import { completeWithUndo, remindersBetween, useRemindersVersion, type Reminder 
 import { getSettings, updateSettings, useSettings } from '../state/settings'
 import { useWeek } from '../state/week'
 import { routinesOn, useRoutinesVersion, type Routine } from '../state/routines'
-import { useSyncVersion } from '../state/sync'
+import { useCalendarDataVersion } from '../state/sync'
 import { EventLine, HolidayPill, RoutineSection, eventTone } from '../ui/CalendarBits'
 import { WeatherChip } from '../ui/WeatherCard'
 import { Chip, Header, IconButton, Page, Row, Section, Separator } from '../ui/components'
@@ -127,7 +127,7 @@ function MonthScreen() {
     setSelected(day)
   }, [jumpVersion])
   const remindersVersion = useRemindersVersion()
-  const syncVersion = useSyncVersion()
+  const syncVersion = useCalendarDataVersion()
   const routinesVersion = useRoutinesVersion()
 
   // Switching BS/AD keeps the selected day in view.

@@ -79,7 +79,10 @@ export interface SyncStatus {
   readonly error: string
 }
 let status: SyncStatus = { syncing: false, lastSync: store.getNumber('lastSync') ?? 0, error: '' }
+/** The sync itself: started, finished, failed, and which calendars I follow. */
 const signal = new Signal()
+/** Calendar data only: moves when an event, profile, tithi or month length really changed. */
+const dataSignal = new Signal()
 
 export function serverUrl(): string {
   return DEFAULT_SERVER.replace(/\/+$/, '')
@@ -97,6 +100,7 @@ function apply() {
   const tithis = new Map<number, number>()
   for (const [day, tithi] of Object.entries(core.tithis)) tithis.set(Number(day), tithi)
   setRemote(sources, tithis, core.edition)
+  dataSignal.emit()
 }
 apply()
 
@@ -404,13 +408,18 @@ export async function searchDirectory(q: string): Promise<readonly OrgProfile[]>
   return list
 }
 
-/** Re-renders on every sync state change and on new calendar data. */
+/** Re-renders only when synced calendar data changed. Calendar views use this one. */
+export function useCalendarDataVersion(): number {
+  return useSyncExternalStore(dataSignal.subscribe, dataSignal.getVersion)
+}
+
+/** Re-renders on every sync state change, for the pages that show the sync itself. */
 export function useSyncVersion(): number {
   return useSyncExternalStore(signal.subscribe, signal.getVersion)
 }
 
 /** For stores derived from synced data (an organisation's published week). */
-export const subscribeSync = signal.subscribe
+export const subscribeSync = dataSignal.subscribe
 
 export function getSyncStatus(): SyncStatus {
   return status

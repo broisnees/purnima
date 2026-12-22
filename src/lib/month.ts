@@ -27,7 +27,10 @@ export interface Cell {
 }
 
 export interface MonthModel {
+  /** Changes with the data too; for caches. */
   readonly key: string
+  /** Which month this is, whatever its data: a sync does not change it. */
+  readonly id: string
   readonly year: number
   /** 1–12 in the primary calendar. */
   readonly month: number
@@ -135,7 +138,7 @@ export function monthModel(ref: MonthRef, primary: 'bs' | 'ad', weekStart: numbe
       holiday: events.some(f => f.holiday),
     })
   }
-  const model: MonthModel = { key, year: ref.y, month: ref.m, first, last, cells, festivals: monthFestivals }
+  const model: MonthModel = { key, id: `${primary}:${ref.y}:${ref.m}`, year: ref.y, month: ref.m, first, last, cells, festivals: monthFestivals }
   cache.set(key, model)
   return model
 }

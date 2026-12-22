@@ -9,6 +9,7 @@ import {
   tick, getRoutine, targetOf, useCountsOn, dayProgress, useDayProgress, useDoneOn, useJournal, useRoutinesOn, useRoutinesVersion, type Routine,
 } from '../state/routines'
 import { useSettings } from '../state/settings'
+import { useCalendarDataVersion } from '../state/sync'
 import { isWeekend, useWeek, weekOf } from '../state/week'
 import { Chip, Empty, Header, IconButton, KeyboardDismissLayer, Page, Section, useKeyboardLiftInTab, useKeyboardUp, TodayPill } from '../ui/components'
 import { haptic } from '../ui/feedback'
@@ -77,6 +78,7 @@ export function RoutinesScreen() {
   const w = useWeek()
   // The strip redraws its dots when any tick or item changes.
   const routinesVer = useRoutinesVersion()
+  const dataVersion = useCalendarDataVersion()
   // Store hooks: each hands back a new value exactly when that data changes, so a tick, a new item
   // or a deleted one shows at once. Cached per day in the store: a tick recomputes only its day.
   const list = useRoutinesOn(day)
@@ -128,7 +130,7 @@ export function RoutinesScreen() {
               const p = dayProgress(d)
               return p.total === 0 ? undefined : p.done === p.total ? t.success : p.done > 0 ? t.primary : d === day ? `${t.screen}99` : t.iconMuted
             }}
-            dotKey={`${routinesVer}:${JSON.stringify(w)}`}
+            dotKey={`${routinesVer}:${dataVersion}:${JSON.stringify(w)}`}
             onPick={setDay}
           />
 

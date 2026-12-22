@@ -16,7 +16,7 @@ import { WeatherChip } from '../ui/WeatherCard'
 import { useSettings } from '../state/settings'
 import { isWeekend, useWeek, weekOf } from '../state/week'
 import { useRoutinesOn } from '../state/routines'
-import { useSyncVersion } from '../state/sync'
+import { useCalendarDataVersion } from '../state/sync'
 import { EventPill, RoutineSection } from '../ui/CalendarBits'
 import { Celebration } from '../ui/Celebration'
 import { moodFor } from '../lib/season'
@@ -57,7 +57,7 @@ export function TodayView({
   const t = useTheme()
   const [day, setDay] = useState(today)
   const isToday = day === today
-  const syncVersion = useSyncVersion()
+  const syncVersion = useCalendarDataVersion()
 
   const festivals = useMemo(() => eventsOn(day), [day, syncVersion])
   const routines = useRoutinesOn(day)
@@ -209,7 +209,7 @@ export function TodayView({
             day={day} today={today} lang={lang} primary={primary} dark={t.dark}
             isRed={(d) => isWeekend(w, d)}
             dot={(d) => (d === today && d !== day ? t.primary : undefined)}
-            dotKey={w}
+            dotKey={`${syncVersion}:${JSON.stringify(w)}`}
             onPick={(d) => { if (d !== day) step(d > day ? 1 : -1, d) }}
           />
 
