@@ -16,10 +16,10 @@ import { agenda } from '../state/agenda'
 import { hasJump, takeJump, useJumpVersion } from '../state/jump'
 import { completeWithUndo, remindersBetween, useRemindersVersion, type Reminder } from '../state/reminders'
 import { getSettings, updateSettings, useSettings } from '../state/settings'
-import { useWeek } from '../state/week'
+import { dayStatus, useWeek } from '../state/week'
 import { routinesOn, useRoutinesVersion, type Routine } from '../state/routines'
 import { useCalendarDataVersion } from '../state/sync'
-import { EventLine, HolidayPill, RoutineSection, eventTone } from '../ui/CalendarBits'
+import { EventLine, HolidayPill, RoutineSection, WorkDayButton, WorkingPill, eventTone } from '../ui/CalendarBits'
 import { WeatherChip } from '../ui/WeatherCard'
 import { Chip, Header, IconButton, Page, Row, Section, Separator } from '../ui/components'
 import { DayCell, decorate } from '../ui/DayCell'
@@ -571,6 +571,7 @@ function DayDetail({
   }, [day, dataVersion])
   const festivals = useMemo(() => eventsOn(day), [day, dataVersion])
   const holiday = festivals.some((f) => f.holiday)
+  const status = dayStatus(useWeek(), day)
   const { showRoutines } = useSettings()
   const routines = useMemo(() => (showRoutines ? routinesOn(day) : NO_ROUTINES), [day, dataVersion, showRoutines])
 
@@ -595,6 +596,7 @@ function DayDetail({
                 {day === today ? `${tr('today', lang)} · ${weekdayName(day, lang)}` : weekdayName(day, lang)}
               </T>
               {holiday && <HolidayPill lang={lang} />}
+              {status === 'worked' && <WorkingPill lang={lang} />}
             </View>
             <T size="title" weight="bold" color={holiday ? t.holiday : t.foreground}>{primaryDate}</T>
             <T size="sm" color={t.secondary}>{otherDate}</T>
@@ -630,6 +632,7 @@ function DayDetail({
           </View>
         )}
         <TithiSchedule day={day} primary={primary} lang={lang} bare />
+        {status !== 'normal' && <WorkDayButton day={day} status={status} lang={lang} />}
       </View>
       {reminders.length > 0 && (
         <Section>

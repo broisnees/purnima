@@ -1,12 +1,15 @@
 /**
- * Long press on a day: add a reminder or a routine for it.
+ * Long press on a day: add a reminder or a routine for it, or work on a day off.
  */
 
 import { View } from 'nitro-ui-renderer'
 import { adLabel, bsLabel, weekdayName } from '../lib/format'
 import { tr, type Lang } from '../lib/i18n'
+import { dayStatus, getWeek } from '../state/week'
+import { toggleWorkDay } from '../state/workDays'
 import { Row, Separator } from './components'
 import { haptic } from './feedback'
+import type { IconName } from './Icon'
 import { dismissSheet, presentSheet } from './Sheet'
 import { T } from './T'
 import { useTheme } from './theme'
@@ -25,10 +28,18 @@ function DayActions({ day, lang, primary, on }: { day: number; lang: Lang; prima
   const t = useTheme()
   const main = primary === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true)
   const other = primary === 'bs' ? adLabel(day, lang, true) : bsLabel(day, lang, true)
-  const rows = [
+  const status = dayStatus(getWeek(), day)
+  const rows: { icon: IconName; label: string; run: (day: number) => void }[] = [
     { icon: 'bell', label: tr('addReminder', lang), run: on.reminder },
     { icon: 'alarm', label: tr('addRoutine', lang), run: on.routine },
-  ] as const
+  ]
+  if (status !== 'normal') {
+    rows.push({
+      icon: status === 'off' ? 'briefcase' : 'calendar-event',
+      label: tr(status === 'off' ? 'markWorking' : 'markHoliday', lang),
+      run: (d) => toggleWorkDay(d, lang),
+    })
+  }
   return (
     <View layout={{ paddingHorizontal: 16, gap: 10 }}>
       <View layout={{ paddingHorizontal: 4, paddingVertical: 6 }}>

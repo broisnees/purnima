@@ -5,6 +5,7 @@ import type { Festival } from '../lib/festivals'
 import { digits, tr, type Lang } from '../lib/i18n'
 import { rangeLabel, routineColor, tick, useDayProgress, useDoneOn, type Routine } from '../state/routines'
 import { orgProfile } from '../state/sync'
+import { toggleWorkDay } from '../state/workDays'
 import { Section, Separator } from './components'
 import { haptic } from './feedback'
 import { festivalIcon } from '../lib/festivalIcons'
@@ -82,6 +83,29 @@ export function HolidayPill({ lang }: { lang: Lang }) {
     <View layout={{ paddingHorizontal: 8, height: 22, justifyContent: 'center' }} style={{ background: t.dangerSoft, cornerRadius: 11 }}>
       <T size="caption" weight="semibold" color={t.holiday} numberOfLines={1}>{tr('holiday', lang)}</T>
     </View>
+  )
+}
+
+/** Says a day off is a working day for me, in plain grey: nothing about it is special any more. */
+export function WorkingPill({ lang }: { lang: Lang }) {
+  const t = useTheme()
+  return (
+    <View layout={{ paddingHorizontal: 8, height: 22, justifyContent: 'center' }} style={{ background: `${t.secondary}26`, cornerRadius: 11 }}>
+      <T size="caption" weight="semibold" color={t.secondary} numberOfLines={1}>{tr('workingDay', lang)}</T>
+    </View>
+  )
+}
+
+/** On a day off: turns it into a working day for me, and back. */
+export function WorkDayButton({ day, status, lang }: { day: number; status: 'off' | 'worked'; lang: Lang }) {
+  const t = useTheme()
+  return (
+    <Pressable onPress={() => toggleWorkDay(day, lang)} haptic="light" pressScale={0.97}
+      layout={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16 }}
+      style={{ background: t.card, cornerRadius: 14 }}>
+      <Icon name={status === 'off' ? 'briefcase' : 'calendar-event'} size={20} color={t.primaryText} />
+      <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{tr(status === 'off' ? 'markWorking' : 'markHoliday', lang)}</T>
+    </Pressable>
   )
 }
 

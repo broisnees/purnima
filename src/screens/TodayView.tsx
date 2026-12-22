@@ -14,10 +14,10 @@ import { ViewButton } from '../ui/ViewSwitch'
 import { TithiSchedule } from '../ui/TithiSchedule'
 import { WeatherChip } from '../ui/WeatherCard'
 import { useSettings } from '../state/settings'
-import { isWeekend, useWeek, weekOf } from '../state/week'
+import { dayStatus, isWeekend, useWeek, weekOf } from '../state/week'
 import { useRoutinesOn } from '../state/routines'
 import { useCalendarDataVersion } from '../state/sync'
-import { EventPill, RoutineSection } from '../ui/CalendarBits'
+import { EventPill, RoutineSection, WorkDayButton } from '../ui/CalendarBits'
 import { Celebration } from '../ui/Celebration'
 import { moodFor } from '../lib/season'
 import { occasionOn } from '../lib/occasions'
@@ -79,6 +79,7 @@ export function TodayView({
   const holiday = festivals.some((f) => f.holiday)
   const w = useWeek()
   const dayOff = isWeekend(w, day)
+  const status = dayStatus(w, day)
   const accent = holiday || dayOff ? t.holiday : t.primary
   // The day's mood (a festival, else the season) marks the card's corner; tapping it lets the mood
   // drift across the card. A festival plays it once by itself per app session, unless turned off.
@@ -177,7 +178,7 @@ export function TodayView({
               {/* A wall-calendar leaf: the weekday in the day's colour, then the date. */}
               <View layout={{ alignItems: 'center', paddingTop: 22, paddingBottom: 24, paddingHorizontal: 20 }}>
                 <T size="sm" weight="semibold" color={accent} numberOfLines={1}>
-                  {isToday ? `${weekdayName(day, lang)} · ${tr('today', lang)}` : weekdayName(day, lang)}
+                  {[weekdayName(day, lang), isToday ? tr('today', lang) : '', status === 'worked' ? tr('workingDay', lang) : ''].filter(Boolean).join(' · ')}
                 </T>
                 <T size={112} weight="bold" color={holiday || dayOff ? t.holiday : t.foreground} textAlign="center" numberOfLines={1}>
                   {digits(big, lang)}
@@ -185,6 +186,7 @@ export function TodayView({
                 <T size="headline" weight="semibold" color={t.foreground} textAlign="center">{monthYear}</T>
                 <T size="sm" color={t.secondary} textAlign="center" layout={{ marginTop: 2 }}>{other}</T>
                 {festivals.map((f) => <EventPill key={f.id ?? f.en} f={f} lang={lang} />)}
+                {status !== 'normal' && <View layout={{ marginTop: 14 }}><WorkDayButton day={day} status={status} lang={lang} /></View>}
               </View>
               {occasion?.effect !== undefined ? (
                 <Pressable onPress={() => { if (celebrate) playEffect(occasion, lang) }} haptic="light" pressScale={0.85}
