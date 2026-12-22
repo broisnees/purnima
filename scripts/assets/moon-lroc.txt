@@ -8,3 +8,12 @@ in-app globe and the screensaver, from the same kit. I make them like this:
   ffmpeg -i ldem_16_uint.tif -vf scale=4096:2048:flags=area -pix_fmt gray16le -f rawvideo height.raw
   gcc -O2 -o slopes scripts/moon-slopes.c -lm && ./slopes height.raw x.raw y.raw
   ffmpeg -f rawvideo -pix_fmt gray -s 4096x2048 -i x.raw -q:v 4 moon-slope-x.jpg   (and y)
+
+moon-sky.jpg: the sky behind the moon in the screensaver, from NASA's Deep Star Maps 2020
+(https://svs.gsfc.nasa.gov/4851): real star positions and colours from Hipparcos-2, Tycho-2 and Gaia.
+Public domain; credit NASA/Goddard Space Flight Center Scientific Visualization Studio, Gaia DR2:
+ESA/Gaia/DPAC. I make it like this:
+  ffmpeg -i milkyway_2020_4k_gal.exr -pix_fmt gbrpf32le -f rawvideo glow.raw
+  ffmpeg -i hiptyc_2020_8k_gal.exr -pix_fmt gbrpf32le -f rawvideo stars.raw
+  gcc -O2 -o moon-sky scripts/moon-sky.c -lm && ./moon-sky glow.raw stars.raw sky.rgb
+  ffmpeg -f rawvideo -pix_fmt rgb24 -s 2048x2048 -i sky.rgb -q:v 4 moon-sky.jpg

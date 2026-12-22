@@ -1714,5 +1714,16 @@
       <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
       <meta-data android:name="android.service.wallpaper" android:resource="@xml/moon" />
     </service>
+    <!-- The moon full screen, opened from the app. It turns with the phone by itself, so rotation never rebuilds the calendar under it. -->
+    <activity android:name=".MoonSaverActivity" android:theme="@style/Theme.Purnima.MoonSaver" android:exported="false"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
+    <!-- The same moon as the phone's own screen saver: Settings > Display > Screen saver. -->
+    <service android:name=".MoonDream" android:label="Purnima · Moon" android:icon="@drawable/moon"
+        android:permission="android.permission.BIND_DREAM_SERVICE" android:exported="true">
+      <intent-filter>
+        <action android:name="android.service.dreams.DreamService" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </service>
   </application>
 </manifest>
