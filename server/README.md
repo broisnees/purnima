@@ -7,7 +7,7 @@ The sync server for Purnima. It publishes two kinds of calendar data to the apps
 
 The model is **compute locally, correct remotely**. The app computes BS dates, tithis and the standard festivals on the device, so it works offline and opens instantly. The server only sends corrections and additions, as a delta per source, and the app stores them locally. The wire contract lives in [`../shared/api.ts`](../shared/api.ts); the server parses and converts dates with the app's own [`../src/lib/bs.ts`](../src/lib/bs.ts).
 
-Bun, `Bun.serve` and `bun:sqlite` (WAL). No framework, no npm dependencies. The same routes also run on Cloudflare, in one Durable Object (see [Cloudflare](#cloudflare)).
+Bun, `Bun.serve` and `bun:sqlite` (WAL). No framework, no npm dependencies. The same routes also run on Cloudflare, with D1 as the database (see [Cloudflare](#cloudflare)).
 
 ## Run
 
@@ -170,11 +170,12 @@ Live at <https://purnima.safis.fyi> (dashboard at `/admin`), on the `broisnees` 
 
 ### How it runs
 
-- **One Worker, one Durable Object.** The Worker ([`worker/index.ts`](worker/index.ts)) forwards every request to a single `Thithi` Durable Object (`getByName('main')`). The object runs the same route table as Bun ([`src/routes.ts`](src/routes.ts)) on its own SQLite.
-- **Storage adapter.** [`src/sql.ts`](src/sql.ts) is the small `query().get/all/run`, `exec` and `transaction` surface the store uses. [`src/sql-bun.ts`](src/sql-bun.ts) wraps `bun:sqlite`; [`src/sql-do.ts`](src/sql-do.ts) wraps `ctx.storage.sql` and `transactionSync`. [`src/app.ts`](src/app.ts) is the Bun side: file database, dashboard files from disk, gzip.
-- **Start-up.** On each Durable Object start, `blockConcurrencyWhile` creates or upgrades the schema and syncs the bundled `core/core.json`, so a core change ships with `wrangler deploy`.
-- **Dashboard.** `bun scripts/build-assets.ts` (run by `wrangler deploy` as the build command) writes `dist/`: `admin.html`, the prebuilt `admin/bs.js`, the icons and a `_headers` file with the page's CSP. Workers Static Assets serves those without waking the Durable Object.
-- **Client IP.** The auth rate limit keys on `CF-Connecting-IP`. Its counters live in the object's memory and reset when it restarts.
+- **One Worker, one D1 database.** The Worker ([`worker/index.ts`](worker/index.ts)) runs the same route table as Bun ([`src/routes.ts`](src/routes.ts)) with the `purnima` D1 database behind it. The Worker keeps nothing between requests, so any number of copies can run at once.
+- **Storage adapter.** [`src/sql.ts`](src/sql.ts) is one call: `batch`, a list of statements that all apply or none do. [`src/sql-bun.ts`](src/sql-bun.ts) wraps `bun:sqlite`; [`src/sql-d1.ts`](src/sql-d1.ts) wraps D1. [`src/app.ts`](src/app.ts) is the Bun side: file database, dashboard files from disk, gzip.
+- **Read, then write.** D1 has no transaction that spans a read and a write. A write that depends on what it read carries that assumption in its batch (`bump` and `commit` in [`src/schema.ts`](src/schema.ts)): if someone got in between, the batch rolls back and runs again from a fresh read.
+- **Core calendar.** Each copy of the Worker compares the hash of the bundled `core/core.json` with the one in the database on its first request and syncs it when they differ, so a core change ships with `wrangler deploy`.
+- **Dashboard.** `bun scripts/build-assets.ts` (run by `wrangler deploy` as the build command) writes `dist/`: `admin.html`, the prebuilt `admin/bs.js`, the icons and a `_headers` file with the page's CSP. Workers Static Assets serves those without running the Worker.
+- **Client IP.** The auth rate limit keys on `CF-Connecting-IP`. The count is in the database for a minute, under a keyed hash of the address.
 - **Compression.** Cloudflare compresses responses itself, so the Worker never gzips.
 
 ### Deploy
@@ -182,10 +183,11 @@ Live at <https://purnima.safis.fyi> (dashboard at `/admin`), on the `broisnees` 
 ```sh
 cd server
 bun install
+bunx wrangler d1 migrations apply purnima --remote   # only after adding a file to migrations/
 bunx wrangler deploy        # builds dist/, bundles worker/index.ts, uploads both
 ```
 
-`bunx wrangler dev` runs the same thing locally with a local Durable Object. Put local secrets in `server/.dev.vars` (gitignored), for example `THITHI_ADMIN_TOKEN=tho_local`.
+`bunx wrangler dev` runs the same thing locally with a local D1 (`bunx wrangler d1 migrations apply purnima --local` first). A change to the tables goes in both `src/db.ts` or `src/accounts.ts` and a new file in `migrations/`; `test/d1.test.ts` fails when they differ. Put local secrets in `server/.dev.vars` (gitignored), for example `THITHI_ADMIN_TOKEN=tho_local`.
 
 After changing `wrangler.jsonc`, run `bunx wrangler types --env-interface CfEnv` and check the Worker with `bunx tsc --noEmit -p tsconfig.worker.json`.
 
@@ -205,19 +207,21 @@ bun -e "import {randomBytes} from 'node:crypto'; process.stdout.write('tho_'+ran
 bunx wrangler secret put THITHI_ADMIN_TOKEN < .cloudflare-admin-token
 ```
 
-`wrangler secret put` deploys a new version, and the new token works on the next Durable Object start (a deploy restarts it).
+`wrangler secret put` deploys a new version, and the new token works as soon as that version is live.
 
 ### Where the data lives
 
-Everything is in the `Thithi` Durable Object's SQLite, in the region Cloudflare placed it on first use. There is no file to copy. Durable Objects keep 30 days of point-in-time recovery; a restore goes through `ctx.storage.getBookmarkForTime()` and `onNextSessionRestoreBookmark()`, which needs a small admin route I have not written. For an offline copy, export each calendar with `GET /v1/admin/sources/<slug>/events.json`.
+Everything is in the `purnima` D1 database (Asia-Pacific). Look at it with `bunx wrangler d1 execute purnima --remote --command "SELECT ..."` or in the Cloudflare dashboard.
 
-The deployed database started empty apart from core. The local `data/thithi.db` was not migrated.
+- **Copy:** `bunx wrangler d1 export purnima --remote --output data/purnima.sql`. It holds email addresses and token hashes, so keep it in `data/` (gitignored).
+- **Undo:** `bunx wrangler d1 time-travel restore purnima --timestamp <time>` goes back to any minute of the last 7 days (30 on the paid plan).
+
+Before D1 the data lived in the `Thithi` Durable Object. Its class is still in the Worker, unused, because removing it deletes that copy.
 
 ### Limits
 
-- **One object, one thread.** Every API request runs on the same Durable Object: about 1,000 simple requests a second at best, and one slow request (an unfurl, an AI import) is awaited I/O, so others still interleave. Fine for this app; sharding per org would be the next step.
-- **Storage.** 10 GB per Durable Object; rows and BLOBs up to 8 MB (logos are capped at 256 KB); at most 100 bound parameters per statement.
-- **Latency.** Static files answer from the nearest edge. API calls travel to the one region that holds the object, so they cost one extra hop from far away.
-- **Google sign-in** keeps the PKCE state in the object's memory for the few seconds of a sign-in; a restart in that window fails the sign-in and it has to be retried.
+- **One database, one writer.** D1 runs one query at a time. An unchanged sync is a single query of indexed lookups. Free plan: 5 million rows read and 100,000 written a day, 50 queries a request; a request here stays under 30.
+- **Storage.** 500 MB per database on the free plan, 10 GB on the paid one; values up to 2 MB (logos are capped at 256 KB); at most 100 bound parameters per statement, so long lists travel as one JSON parameter.
+- **Latency.** Static files answer from the nearest edge. API calls travel to the one region that holds the database, so they cost one extra hop from far away.
 - **AI import** has not been tried on Workers. It runs only once `ANTHROPIC_API_KEY` is set; `ant auth login` profiles do not exist there.
 

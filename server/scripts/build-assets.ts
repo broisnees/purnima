@@ -1,5 +1,5 @@
 /**
- * Builds dist/, the static assets the Cloudflare Worker serves without waking the Durable Object:
+ * Builds dist/, the static assets the Cloudflare Worker serves without running it:
  * the landing page at / with its screenshots, the dashboard page at /admin, its bs.js bundle and the event icons,
  * the web calendar at /calendar with its service worker, and the fonts. Runs before `wrangler deploy`.
  */

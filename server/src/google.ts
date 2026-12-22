@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { GoogleProfile } from './accounts'
 import { HttpError } from './http'
+import { first, query, type Sql } from './sql'
 
 /**
  * Google sign-in: OpenID Connect authorization code flow with PKCE. The ID token comes straight
@@ -48,17 +49,19 @@ export const googleExchange: Exchange = async (code, verifier, redirectUri, cfg)
   }
 }
 
-/** Pending sign-ins, in memory: a restart only means pressing the button again. */
-export function createGoogleFlow() {
-  const pending = new Map<string, { verifier: string; next: string; until: number }>()
+/** Pending sign-ins, in the database: Google may send the person back to another copy of the server. */
+export function createGoogleFlow(db: Sql) {
   return {
-    start(cfg: GoogleConfig, redirectUri: string, next: string): string {
+    async start(cfg: GoogleConfig, redirectUri: string, next: string): Promise<string> {
       const now = Date.now()
-      if (pending.size >= MAX_PENDING) for (const [k, v] of pending) if (v.until <= now) pending.delete(k)
-      if (pending.size >= MAX_PENDING) throw new HttpError(429, 'too many sign-ins in progress; try again in a minute')
+      const [, pending] = await db.batch([
+        query('DELETE FROM signins WHERE expires <= ?', now),
+        query('SELECT COUNT(*) AS n FROM signins'),
+      ])
+      if ((pending!.rows[0] as { n: number }).n >= MAX_PENDING) throw new HttpError(429, 'too many sign-ins in progress; try again in a minute')
       const state = randomBytes(24).toString('base64url')
       const verifier = randomBytes(48).toString('base64url')
-      pending.set(state, { verifier, next, until: now + STATE_MS })
+      await db.batch([query('INSERT INTO signins (state, verifier, next, expires) VALUES (?, ?, ?, ?)', state, verifier, next, now + STATE_MS)])
       const challenge = createHash('sha256').update(verifier).digest('base64url')
       const url = new URL(AUTH_URL)
       url.search = new URLSearchParams({
@@ -68,10 +71,9 @@ export function createGoogleFlow() {
       return url.toString()
     },
     /** One use per state. */
-    finish(state: string): { verifier: string; next: string } {
-      const p = pending.get(state)
-      pending.delete(state)
-      if (p === undefined || p.until <= Date.now()) throw new HttpError(400, 'the sign-in took too long or was already used; try again')
+    async finish(state: string): Promise<{ verifier: string; next: string }> {
+      const p = await first<{ verifier: string; next: string; expires: number }>(db, 'DELETE FROM signins WHERE state = ? RETURNING verifier, next, expires', state)
+      if (p === null || p.expires <= Date.now()) throw new HttpError(400, 'the sign-in took too long or was already used; try again')
       return p
     },
   }

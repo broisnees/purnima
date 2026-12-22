@@ -1,7 +1,8 @@
 import type { BsYearRow, OrgKind, OrgProfile, SourceDelta, TithiRow, WireEvent } from '../../shared/api'
 import { formatJoinCode, newId, newJoinCode, newToken, normalizeJoinCode, sha256 } from './crypto'
-import { bump } from './schema'
-import type { Sql } from './sql'
+import { addMember, dropAccess, type Role } from './accounts'
+import { bump, commit, REV } from './schema'
+import { all, first, type Query, query, run, type Sql } from './sql'
 import { HttpError } from './http'
 import type { EventInput, OrgFields, Visibility } from './validate'
 
@@ -124,145 +125,177 @@ export function eventInput(e: WireEvent): Record<string, unknown> {
   return rest
 }
 
-function isUnique(e: unknown): boolean {
-  return e instanceof Error && /UNIQUE constraint failed/.test(e.message)
+const isTaken = (e: unknown, column: string) => e instanceof Error && e.message.includes(`UNIQUE constraint failed: ${column}`)
+
+/** An event's stored columns after its id, in EVENT_FIELDS order. */
+const values = (e: EventInput) =>
+  [e.title, e.titleNe ?? null, e.start, e.end, e.holiday ? 1 : 0, e.icon ?? null, e.color ?? null, e.note ?? null, e.repeat, e.hides ?? null] as const
+const EVENT_FIELDS = ['title', 'title_ne', 'start_day', 'end_day', 'holiday', 'icon', 'color', 'note', 'repeat_rule', 'hides']
+const sameEvent = (a: EventInput, b: EventInput) => JSON.stringify(values(a)) === JSON.stringify(values(b))
+
+// D1 takes at most 100 parameters a statement and 50 to 1,000 statements a request, so a long list
+// travels as one JSON parameter that SQLite unpacks. Chunks keep it far under the 2 MB value limit.
+const CHUNK = 500
+function chunks<T>(rows: readonly T[], make: (json: string) => Query): Query[] {
+  return Array.from({ length: Math.ceil(rows.length / CHUNK) }, (_, i) => make(JSON.stringify(rows.slice(i * CHUNK, (i + 1) * CHUNK))))
 }
+const cell = (i: number) => `json_extract(j.value, '$[${i}]')`
+
+/** Adds events ([id, event] pairs), or brings back and overwrites one that has the id (core events keep theirs). */
+const putEvents = (source: string, rows: readonly (readonly [string, EventInput])[]): Query[] =>
+  chunks(rows.map(([id, e]) => [id, ...values(e)]), (json) =>
+    query(
+      `INSERT INTO events (id, source, ${EVENT_FIELDS.join(', ')}, rev, deleted)
+       SELECT ${cell(0)}, ?1, ${EVENT_FIELDS.map((_, i) => cell(i + 1)).join(', ')}, ${REV}, 0 FROM json_each(?2) AS j WHERE true
+       ON CONFLICT (id) DO UPDATE SET ${EVENT_FIELDS.map((f) => `${f} = excluded.${f}`).join(', ')}, rev = excluded.rev, deleted = 0
+       WHERE source = excluded.source`,
+      source, json,
+    ))
+
+const dropEvents = (source: string, ids: readonly string[]): Query[] =>
+  chunks(ids, (json) => query(`UPDATE events SET deleted = 1, rev = ${REV} WHERE source = ? AND id IN (SELECT value FROM json_each(?))`, source, json))
+
+/** Holds while nobody has written to the source since `rev` was read. */
+const unchanged = (source: string, rev: number) => query('COALESCE((SELECT rev FROM source_rev WHERE source = ?), 0) = ?', source, rev)
 
 export type Store = ReturnType<typeof createStore>
 
+const ORG = `SELECT ${ORG_COLS} FROM orgs WHERE slug = ?`
+const EVENTS_LIVE = `SELECT ${EVENT_COLS} FROM events WHERE source = ? AND deleted = 0`
+const YEARS_LIVE = "SELECT year, months FROM bs_years WHERE months != '[]' ORDER BY year"
+const TITHIS_LIVE = 'SELECT day, tithi FROM tithis WHERE tithi >= 0 ORDER BY day'
+const SOURCE_REV = 'SELECT rev FROM source_rev WHERE source = ?'
+
+const revOf = (rows: unknown[]) => (rows[0] as { rev: number } | undefined)?.rev ?? 0
+const bsYearRows = (rows: unknown[]): BsYearRow[] =>
+  (rows as { year: number; months: string }[]).map((r) => ({ year: r.year, months: JSON.parse(r.months) as number[] }))
+
+/** What /v1/sync needs to know about a source before it reads any events. */
+export interface Head {
+  readonly rev: number
+  readonly locked: boolean
+}
+
 export function createStore(db: Sql) {
-  const q = {
-    org: db.query(`SELECT ${ORG_COLS} FROM orgs WHERE slug = ?`),
-    orgByToken: db.query(`SELECT ${ORG_COLS} FROM orgs WHERE token_hash = ? AND deleted = 0`),
-    orgByCode: db.query(`SELECT ${ORG_COLS} FROM orgs WHERE join_code = ? AND deleted = 0 AND visibility != 'invite'`),
-    orgs: db.query(`SELECT ${ORG_COLS} FROM orgs WHERE deleted = 0 ORDER BY name COLLATE NOCASE`),
-    directory: db.query(
-      `SELECT ${ORG_COLS} FROM orgs WHERE deleted = 0 AND public = 1
-       AND (name LIKE ?1 ESCAPE '\\' OR slug LIKE ?1 ESCAPE '\\') ORDER BY name COLLATE NOCASE LIMIT 50`,
-    ),
-    logo: db.query('SELECT logo_png FROM orgs WHERE slug = ? AND deleted = 0 AND logo_hash = ?'),
-    sourceRev: db.query('SELECT rev FROM source_rev WHERE source = ?'),
-    event: db.query(`SELECT ${EVENT_COLS} FROM events WHERE source = ? AND id = ? AND deleted = 0`),
-    eventsBetween: db.query(
-      `SELECT ${EVENT_COLS} FROM events WHERE source = ? AND deleted = 0 AND end_day >= ? AND start_day <= ? ORDER BY start_day, title`,
-    ),
-    eventsLive: db.query(`SELECT ${EVENT_COLS} FROM events WHERE source = ? AND deleted = 0`),
-    eventsSince: db.query(`SELECT ${EVENT_COLS} FROM events WHERE source = ? AND rev > ?`),
-    insertEvent: db.query(
-      `INSERT INTO events (id, source, title, title_ne, start_day, end_day, holiday, icon, color, note, repeat_rule, hides, rev)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ),
-    updateEvent: db.query(
-      `UPDATE events SET title = ?, title_ne = ?, start_day = ?, end_day = ?, holiday = ?, icon = ?, color = ?, note = ?,
-       repeat_rule = ?, hides = ?, rev = ? WHERE source = ? AND id = ? AND deleted = 0`,
-    ),
-    bsYearsLive: db.query("SELECT year, months FROM bs_years WHERE months != '[]' ORDER BY year"),
-    bsYearsSince: db.query('SELECT year, months FROM bs_years WHERE rev > ? ORDER BY year'),
-    tithisLive: db.query('SELECT day, tithi FROM tithis WHERE tithi >= 0 ORDER BY day'),
-    tithisSince: db.query('SELECT day, tithi FROM tithis WHERE rev > ? ORDER BY day'),
-  }
-
-  const tx = <T>(fn: () => T): T => db.transaction(fn)
-
-  function orgRow(slug: string): OrgRow | null {
-    return q.org.get(slug) as OrgRow | null
-  }
-
   /** A live org or a 404. */
-  function liveOrg(slug: string): OrgRow {
-    const r = orgRow(slug)
+  async function liveOrg(slug: string): Promise<OrgRow> {
+    const r = await first<OrgRow>(db, ORG, slug)
     if (r === null || r.deleted === 1) throw new HttpError(404, `no organisation "${slug}"`)
     return r
   }
 
-  function sourceRev(source: string): number {
-    return (q.sourceRev.get(source) as { rev: number } | null)?.rev ?? 0
+  /** Runs a write batch that ends by reading the org back. */
+  async function writeOrg(slug: string, writes: readonly Query[]): Promise<AdminOrg> {
+    return adminOrg((await db.batch([...writes, query(ORG, slug)])).at(-1)!.rows[0] as unknown as OrgRow)
+  }
+
+  /**
+   * Changes an org based on what it holds now. When someone else changes it between the read and the
+   * write, `sql` is worked out again, so no edit is lost.
+   */
+  function editOrg(slug: string, edit: (cur: OrgRow) => Query): Promise<AdminOrg> {
+    return commit(async () => {
+      const cur = await liveOrg(slug)
+      const same = query('EXISTS (SELECT 1 FROM orgs WHERE slug = ? AND deleted = 0 AND rev = ?)', slug, cur.rev)
+      return writeOrg(slug, [...bump(slug, same), edit(cur)])
+    })
   }
 
   /** A fresh join code, retried on the (unlikely) collision with another org's. */
-  function withUniqueCode<T>(fn: (code: string) => T): T {
+  async function withUniqueCode<T>(fn: (code: string) => Promise<T>): Promise<T> {
     for (let i = 0; ; i++) {
       try {
-        return fn(newJoinCode())
+        return await fn(newJoinCode())
       } catch (e) {
-        if (!isUnique(e) || i >= 5) throw e
+        if (!isTaken(e, 'orgs.join_code') || i >= 5) throw e
       }
     }
   }
 
-  function bsYearRows(rows: { year: number; months: string }[]): BsYearRow[] {
-    return rows.map((r) => ({ year: r.year, months: JSON.parse(r.months) as number[] }))
-  }
-
   return {
-    sourceRev,
-
     /** True when a slug is in use, including by a deleted organisation (slugs are never reused). */
-    slugTaken(slug: string): boolean {
-      return slug === 'core' || orgRow(slug) !== null
+    async slugTaken(slug: string): Promise<boolean> {
+      return slug === 'core' || (await first(db, 'SELECT 1 AS ok FROM orgs WHERE slug = ?', slug)) !== null
     },
 
-    /** null for an unknown or deleted org. */
-    visibility(slug: string): Visibility | null {
-      const r = orgRow(slug)
-      return r === null || r.deleted === 1 ? null : r.visibility
+    async orgBySlug(slug: string): Promise<OrgProfile> {
+      return profile(await liveOrg(slug))
     },
 
-    orgBySlug(slug: string): OrgProfile {
-      return profile(liveOrg(slug))
-    },
-
-    adminOrg(slug: string): AdminOrg {
-      return adminOrg(liveOrg(slug))
-    },
-
-    orgSlugByTokenHash(hash: string): string | null {
-      return (q.orgByToken.get(hash) as OrgRow | null)?.slug ?? null
-    },
-
-    orgByJoinCode(code: string): OrgProfile | null {
-      const r = q.orgByCode.get(normalizeJoinCode(code)) as OrgRow | null
+    /** Like orgBySlug, but null for an unknown or deleted org. */
+    async findOrg(slug: string): Promise<OrgProfile | null> {
+      const r = await first<OrgRow>(db, `${ORG} AND deleted = 0`, slug)
       return r === null ? null : profile(r)
     },
 
-    listOrgs(): AdminOrg[] {
-      return (q.orgs.all() as OrgRow[]).map(adminOrg)
+    async adminOrg(slug: string): Promise<AdminOrg> {
+      return adminOrg(await liveOrg(slug))
     },
 
-    directory(search: string): OrgProfile[] {
+    /** The live calendars someone belongs to, with their role, oldest membership first. */
+    async orgsOf(userId: number): Promise<(AdminOrg & { role: Role })[]> {
+      const cols = ORG_COLS.split(', ').map((c) => `o.${c}`).join(', ')
+      const rows = await all<OrgRow & { role: Role }>(
+        db, `SELECT ${cols}, m.role FROM members m JOIN orgs o ON o.slug = m.slug WHERE m.user_id = ? AND o.deleted = 0 ORDER BY m.added`, userId)
+      return rows.map((r) => ({ ...adminOrg(r), role: r.role }))
+    },
+
+    async orgByJoinCode(code: string): Promise<OrgProfile | null> {
+      const r = await first<OrgRow>(db, `SELECT ${ORG_COLS} FROM orgs WHERE join_code = ? AND deleted = 0 AND visibility != 'invite'`, normalizeJoinCode(code))
+      return r === null ? null : profile(r)
+    },
+
+    async listOrgs(): Promise<AdminOrg[]> {
+      return (await all<OrgRow>(db, `SELECT ${ORG_COLS} FROM orgs WHERE deleted = 0 ORDER BY name COLLATE NOCASE`)).map(adminOrg)
+    },
+
+    async directory(search: string): Promise<OrgProfile[]> {
       const like = `%${search.replace(/[\\%_]/g, (c) => '\\' + c)}%`
-      return (q.directory.all(like) as OrgRow[]).map(profile)
+      const rows = await all<OrgRow>(
+        db,
+        `SELECT ${ORG_COLS} FROM orgs WHERE deleted = 0 AND public = 1
+         AND (name LIKE ?1 ESCAPE '\\' OR slug LIKE ?1 ESCAPE '\\') ORDER BY name COLLATE NOCASE LIMIT 50`,
+        like,
+      )
+      return rows.map(profile)
     },
 
-    logo(slug: string, hash: string): Uint8Array | null {
-      return (q.logo.get(slug, hash) as { logo_png: Uint8Array } | null)?.logo_png ?? null
+    async logo(slug: string, hash: string): Promise<Uint8Array | null> {
+      return (await first<{ logo_png: Uint8Array }>(db, 'SELECT logo_png FROM orgs WHERE slug = ? AND deleted = 0 AND logo_hash = ?', slug, hash))?.logo_png ?? null
     },
 
-    /** `approve`: the operator is acting, so a public calendar is listed without review. */
-    createOrg(slug: string, f: Required<Pick<OrgFields, 'name' | 'kind' | 'color' | 'visibility'>> & OrgFields, approve = true) {
+    /**
+     * `approve`: the operator is acting, so a public calendar is listed without review.
+     * `ownerId`: who made it; they become its owner in the same step.
+     */
+    async createOrg(slug: string, f: Required<Pick<OrgFields, 'name' | 'kind' | 'color' | 'visibility'>> & OrgFields, approve = true, ownerId?: number) {
       const token = newToken()
-      return tx(() => {
-        if (orgRow(slug) !== null) throw new HttpError(409, `slug "${slug}" is taken`)
-        const l = listing(null, f.visibility, f.publicReason ?? null, approve)
-        const rev = bump(db, slug)
-        const code = withUniqueCode((code) => {
-          db.query(
-            `INSERT INTO orgs (slug, name, kind, color, about, website, public, visibility, review, public_reason, join_code, token_hash, week, rev)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          ).run(slug, f.name, f.kind, f.color, f.about ?? null, f.website ?? null, l.review === 'approved' ? 1 : 0, f.visibility, l.review, l.reason, code, sha256(token), weekJson(null, f), rev)
-          return code
+      const l = listing(null, f.visibility, f.publicReason ?? null, approve)
+      try {
+        return await withUniqueCode(async (code) => {
+          const org = await writeOrg(slug, [
+            ...bump(slug),
+            query(
+              `INSERT INTO orgs (slug, name, kind, color, about, website, public, visibility, review, public_reason, join_code, token_hash, week, rev)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${REV})`,
+              slug, f.name, f.kind, f.color, f.about ?? null, f.website ?? null, l.review === 'approved' ? 1 : 0, f.visibility, l.review, l.reason, code, sha256(token), weekJson(null, f),
+            ),
+            ...(ownerId === undefined ? [] : [addMember(slug, ownerId, 'owner')]),
+          ])
+          return { org, token, joinCode: formatJoinCode(code) }
         })
-        return { org: adminOrg(liveOrg(slug)), token, joinCode: formatJoinCode(code) }
-      })
+      } catch (e) {
+        if (isTaken(e, 'orgs.slug')) throw new HttpError(409, `slug "${slug}" is taken`)
+        throw e
+      }
     },
 
-    updateOrg(slug: string, f: OrgFields, approve = true): AdminOrg {
-      return tx(() => {
-        const cur = liveOrg(slug)
+    updateOrg(slug: string, f: OrgFields, approve = true): Promise<AdminOrg> {
+      return editOrg(slug, (cur) => {
         const visibility = f.visibility ?? cur.visibility
         const l = listing(cur, visibility, f.publicReason ?? cur.public_reason, approve)
-        const rev = bump(db, slug)
-        db.query('UPDATE orgs SET name = ?, kind = ?, color = ?, about = ?, website = ?, public = ?, visibility = ?, review = ?, public_reason = ?, review_note = ?, week = ?, rev = ? WHERE slug = ?').run(
+        return query(
+          `UPDATE orgs SET name = ?, kind = ?, color = ?, about = ?, website = ?, public = ?, visibility = ?, review = ?, public_reason = ?, review_note = ?, week = ?, rev = ${REV} WHERE slug = ?`,
           f.name ?? cur.name,
           f.kind ?? cur.kind,
           f.color ?? cur.color,
@@ -274,10 +307,8 @@ export function createStore(db: Sql) {
           l.reason,
           l.note,
           weekJson(cur.week, f),
-          rev,
           slug,
         )
-        return adminOrg(liveOrg(slug))
       })
     },
 
@@ -285,83 +316,65 @@ export function createStore(db: Sql) {
      * The operator's decision on a pending listing. Approving lists the calendar; rejecting keeps it
      * followable by join code and records the note for its owners.
      */
-    reviewOrg(slug: string, approve: boolean, note: string | null): AdminOrg {
-      return tx(() => {
-        const cur = liveOrg(slug)
+    reviewOrg(slug: string, approve: boolean, note: string | null): Promise<AdminOrg> {
+      return editOrg(slug, (cur) => {
         if (cur.review !== 'pending') throw new HttpError(409, `${cur.name} is not waiting for review`)
-        const rev = bump(db, slug)
-        if (approve) db.query("UPDATE orgs SET public = 1, review = 'approved', review_note = ?, rev = ? WHERE slug = ?").run(note, rev, slug)
-        else db.query("UPDATE orgs SET public = 0, visibility = 'code', review = 'rejected', review_note = ?, rev = ? WHERE slug = ?").run(note, rev, slug)
-        return adminOrg(liveOrg(slug))
+        return approve
+          ? query(`UPDATE orgs SET public = 1, review = 'approved', review_note = ?, rev = ${REV} WHERE slug = ?`, note, slug)
+          : query(`UPDATE orgs SET public = 0, visibility = 'code', review = 'rejected', review_note = ?, rev = ${REV} WHERE slug = ?`, note, slug)
       })
     },
 
-    /** A tombstone: the slug stays taken, so an old cursor can never pick up a stranger's calendar. */
-    deleteOrg(slug: string): void {
-      tx(() => {
-        liveOrg(slug)
-        const rev = bump(db, slug)
-        // A fresh random token hash, so the old token stops working even if `deleted` were ever cleared.
-        db.query('UPDATE orgs SET deleted = 1, rev = ?, token_hash = ?, logo_png = NULL, logo_hash = NULL WHERE slug = ?').run(
-          rev,
-          sha256(newToken()),
-          slug,
-        )
+    /**
+     * A tombstone: the slug stays taken, so an old cursor can never pick up a stranger's calendar.
+     * Everyone's access goes in the same step.
+     */
+    async deleteOrg(slug: string): Promise<void> {
+      await commit(async () => {
+        const cur = await liveOrg(slug)
+        await db.batch([
+          ...bump(slug, query('EXISTS (SELECT 1 FROM orgs WHERE slug = ? AND deleted = 0 AND rev = ?)', slug, cur.rev)),
+          // A fresh random token hash, so the old token stops working even if `deleted` were ever cleared.
+          query(`UPDATE orgs SET deleted = 1, rev = ${REV}, token_hash = ?, logo_png = NULL, logo_hash = NULL WHERE slug = ?`, sha256(newToken()), slug),
+          ...dropAccess(slug),
+        ])
       })
     },
 
-    setLogo(slug: string, png: Uint8Array | null): AdminOrg {
-      return tx(() => {
-        liveOrg(slug)
-        const rev = bump(db, slug)
-        const hash = png === null ? null : sha256(png).slice(0, 16)
-        db.query('UPDATE orgs SET logo_png = ?, logo_hash = ?, rev = ? WHERE slug = ?').run(png, hash, rev, slug)
-        return adminOrg(liveOrg(slug))
-      })
+    setLogo(slug: string, png: Uint8Array | null): Promise<AdminOrg> {
+      const hash = png === null ? null : sha256(png).slice(0, 16)
+      return editOrg(slug, () => query(`UPDATE orgs SET logo_png = ?, logo_hash = ?, rev = ${REV} WHERE slug = ?`, png, hash, slug))
     },
 
     // The token and join code are not synced, so rotating them does not take a revision.
-    rotateToken(slug: string): string {
-      liveOrg(slug)
+    async rotateToken(slug: string): Promise<string> {
       const token = newToken()
-      db.query('UPDATE orgs SET token_hash = ? WHERE slug = ?').run(sha256(token), slug)
+      if ((await run(db, 'UPDATE orgs SET token_hash = ? WHERE slug = ? AND deleted = 0', sha256(token), slug)) === 0) await liveOrg(slug)
       return token
     },
 
-    rotateJoinCode(slug: string): string {
-      liveOrg(slug)
-      return formatJoinCode(withUniqueCode((code) => (db.query('UPDATE orgs SET join_code = ? WHERE slug = ?').run(code, slug), code)))
-    },
-
-    joinCode(slug: string): string {
-      return formatJoinCode(liveOrg(slug).join_code)
-    },
-
-    /** Throws 404 unless `source` is core or a live org. */
-    checkSource(source: string): void {
-      if (source !== 'core') liveOrg(source)
-    },
-
-    listEvents(source: string, from: number, to: number): WireEvent[] {
-      return (q.eventsBetween.all(source, from, to) as EventRow[]).map(wire)
-    },
-
-    getEvent(source: string, id: string): WireEvent {
-      const r = q.event.get(source, id) as EventRow | null
-      if (r === null) throw new HttpError(404, `no event "${id}" in ${source}`)
-      return wire(r)
-    },
-
-    /** Inserts every event in one transaction under one revision. */
-    insertEvents(source: string, inputs: readonly EventInput[]): WireEvent[] {
-      return tx(() => {
-        const rev = bump(db, source)
-        return inputs.map((e) => {
-          const id = newId()
-          q.insertEvent.run(id, source, e.title, e.titleNe ?? null, e.start, e.end, e.holiday ? 1 : 0, e.icon ?? null, e.color ?? null, e.note ?? null, e.repeat, e.hides ?? null, rev)
-          return { id, ...e }
-        })
+    rotateJoinCode(slug: string): Promise<string> {
+      return withUniqueCode(async (code) => {
+        if ((await run(db, 'UPDATE orgs SET join_code = ? WHERE slug = ? AND deleted = 0', code, slug)) === 0) await liveOrg(slug)
+        return formatJoinCode(code)
       })
+    },
+
+    async joinCode(slug: string): Promise<string> {
+      return formatJoinCode((await liveOrg(slug)).join_code)
+    },
+
+    async listEvents(source: string, from: number, to: number): Promise<WireEvent[]> {
+      const rows = await all<EventRow>(
+        db, `SELECT ${EVENT_COLS} FROM events WHERE source = ? AND deleted = 0 AND end_day >= ? AND start_day <= ? ORDER BY start_day, title`, source, from, to)
+      return rows.map(wire)
+    },
+
+    /** Inserts every event under one revision, all or none. */
+    async insertEvents(source: string, inputs: readonly EventInput[]): Promise<WireEvent[]> {
+      const added = inputs.map((e) => ({ id: newId(), ...e }))
+      await db.batch([...bump(source), ...putEvents(source, added.map((e) => [e.id, e]))])
+      return added
     },
 
     /**
@@ -369,144 +382,181 @@ export function createStore(db: Sql) {
      * without adds, and every event not listed is deleted. One revision; `dry` only counts.
      */
     replaceEvents(source: string, inputs: readonly (EventInput & { id?: string })[], dry: boolean) {
-      return tx(() => {
-        const live = new Map((q.eventsLive.all(source) as EventRow[]).map((r) => [r.id, wire(r)]))
-        const canon = (e: EventInput) =>
-          JSON.stringify([e.title, e.titleNe ?? null, e.start, e.end, e.holiday, e.icon ?? null, e.color ?? null, e.note ?? null, e.repeat, e.hides ?? null])
-        const counts = { added: 0, updated: 0, removed: 0, unchanged: 0 }
+      return commit(async () => {
+        const [head, events] = await db.batch([query(SOURCE_REV, source), query(EVENTS_LIVE, source)])
+        const live = new Map((events!.rows as unknown as EventRow[]).map((r) => [r.id, wire(r)]))
         const keep = new Set<string>()
-        let rev = 0
-        const next = () => (rev ||= bump(db, source))
+        const added: [string, EventInput][] = []
+        const updated: [string, EventInput][] = []
         for (const { id, ...e } of inputs) {
-          const cur = id !== undefined ? live.get(id) : undefined
-          if (id !== undefined && cur === undefined) throw new HttpError(400, `no event "${id}" in ${source}; leave id out to add one`)
-          if (id !== undefined && keep.has(id)) throw new HttpError(400, `event "${id}" is listed twice`)
-          if (cur !== undefined && id !== undefined) {
-            keep.add(id)
-            if (canon(cur) === canon(e)) counts.unchanged++
-            else {
-              counts.updated++
-              if (!dry) q.updateEvent.run(e.title, e.titleNe ?? null, e.start, e.end, e.holiday ? 1 : 0, e.icon ?? null, e.color ?? null, e.note ?? null, e.repeat, e.hides ?? null, next(), source, id)
-            }
-          } else {
-            counts.added++
-            if (!dry) q.insertEvent.run(newId(), source, e.title, e.titleNe ?? null, e.start, e.end, e.holiday ? 1 : 0, e.icon ?? null, e.color ?? null, e.note ?? null, e.repeat, e.hides ?? null, next())
+          if (id === undefined) {
+            added.push([newId(), e])
+            continue
           }
+          const cur = live.get(id)
+          if (cur === undefined) throw new HttpError(400, `no event "${id}" in ${source}; leave id out to add one`)
+          if (keep.has(id)) throw new HttpError(400, `event "${id}" is listed twice`)
+          keep.add(id)
+          if (!sameEvent(cur, e)) updated.push([id, e])
         }
-        for (const id of live.keys()) {
-          if (keep.has(id)) continue
-          counts.removed++
-          if (!dry) db.query('UPDATE events SET deleted = 1, rev = ? WHERE source = ? AND id = ?').run(next(), source, id)
+        const removed = [...live.keys()].filter((id) => !keep.has(id))
+        const counts = { added: added.length, updated: updated.length, removed: removed.length, unchanged: keep.size - updated.length }
+        if (!dry && added.length + updated.length + removed.length > 0) {
+          await db.batch([
+            ...bump(source, unchanged(source, revOf(head!.rows))),
+            ...putEvents(source, [...updated, ...added]),
+            ...dropEvents(source, removed),
+          ])
         }
         return counts
       })
     },
 
-    logoPng(slug: string): Uint8Array | null {
-      return (db.query('SELECT logo_png FROM orgs WHERE slug = ? AND deleted = 0').get(slug) as { logo_png: Uint8Array | null } | null)?.logo_png ?? null
-    },
-
-    updateEvent(source: string, id: string, e: EventInput): WireEvent {
-      return tx(() => {
-        const rev = bump(db, source)
-        const res = q.updateEvent.run(e.title, e.titleNe ?? null, e.start, e.end, e.holiday ? 1 : 0, e.icon ?? null, e.color ?? null, e.note ?? null, e.repeat, e.hides ?? null, rev, source, id)
-        if (res.changes === 0) throw new HttpError(404, `no event "${id}" in ${source}`)
+    /** Changes one event: `change` gets the event as it is now and returns all of its new fields. */
+    changeEvent(source: string, id: string, change: (cur: WireEvent) => EventInput): Promise<WireEvent> {
+      return commit(async () => {
+        const r = await first<EventRow & { rev: number }>(db, `SELECT ${EVENT_COLS}, rev FROM events WHERE source = ? AND id = ? AND deleted = 0`, source, id)
+        if (r === null) throw new HttpError(404, `no event "${id}" in ${source}`)
+        const e = change(wire(r))
+        await db.batch([
+          ...bump(source, query('EXISTS (SELECT 1 FROM events WHERE source = ? AND id = ? AND deleted = 0 AND rev = ?)', source, id, r.rev)),
+          ...putEvents(source, [[id, e]]),
+        ])
         return { id, ...e }
       })
     },
 
-    deleteEvent(source: string, id: string): void {
-      tx(() => {
-        const rev = bump(db, source)
-        const res = db.query('UPDATE events SET deleted = 1, rev = ? WHERE source = ? AND id = ? AND deleted = 0').run(rev, source, id)
-        if (res.changes === 0) throw new HttpError(404, `no event "${id}" in ${source}`)
+    /** Deletes events by id under one revision, all or none. Returns how many. */
+    deleteEvents(source: string, ids: readonly string[]): Promise<number> {
+      const wanted = [...new Set(ids)]
+      if (wanted.length === 0) return Promise.resolve(0)
+      return commit(async () => {
+        const json = JSON.stringify(wanted)
+        const found = 'SELECT id FROM events WHERE source = ? AND deleted = 0 AND id IN (SELECT value FROM json_each(?))'
+        const here = new Set((await all<{ id: string }>(db, found, source, json)).map((r) => r.id))
+        const missing = wanted.find((id) => !here.has(id))
+        if (missing !== undefined) throw new HttpError(404, `no event "${missing}" in ${source}`)
+        await db.batch([
+          ...bump(source, query(`(SELECT COUNT(*) FROM (${found})) = ?`, source, json, wanted.length)),
+          ...dropEvents(source, wanted),
+        ])
+        return wanted.length
       })
     },
 
     /**
      * Makes the core source match core.json: upserts by id, tombstones what the file dropped, and
-     * takes a revision only when something really changed. Returns how many rows changed.
+     * takes a revision only when something really changed. `done` joins the same batch. Returns how
+     * many rows changed.
      */
-    syncCore(data: { bsYears: readonly BsYearRow[]; tithis: readonly TithiRow[]; events: readonly WireEvent[] }): number {
-      return tx(() => {
-        let rev = 0
-        let changed = 0
-        const next = () => {
-          changed++
-          return (rev ||= bump(db, 'core'))
-        }
-        const canon = (e: WireEvent) =>
-          JSON.stringify([e.title, e.titleNe ?? null, e.start, e.end, e.holiday, e.icon ?? null, e.color ?? null, e.note ?? null, e.repeat, e.hides ?? null])
-        const live = new Map((q.eventsLive.all('core') as EventRow[]).map((r) => [r.id, wire(r)]))
+    syncCore(data: { bsYears: readonly BsYearRow[]; tithis: readonly TithiRow[]; events: readonly WireEvent[] }, done: Query): Promise<number> {
+      return commit(async () => {
+        const [head, events, bsYears, tithiRows] = await db.batch([query(SOURCE_REV, 'core'), query(EVENTS_LIVE, 'core'), query(YEARS_LIVE), query(TITHIS_LIVE)])
+        const live = new Map((events!.rows as unknown as EventRow[]).map((r) => [r.id, wire(r)]))
+        const put: [string, EventInput][] = []
         for (const e of data.events) {
           const cur = live.get(e.id)
           live.delete(e.id)
-          if (cur !== undefined && canon(cur) === canon(e)) continue
-          db.query(
-            `INSERT INTO events (id, source, title, title_ne, start_day, end_day, holiday, icon, color, note, repeat_rule, hides, rev, deleted)
-             VALUES (?, 'core', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
-             ON CONFLICT (id) DO UPDATE SET title = excluded.title, title_ne = excluded.title_ne, start_day = excluded.start_day,
-             end_day = excluded.end_day, holiday = excluded.holiday, icon = excluded.icon, color = excluded.color, note = excluded.note,
-             repeat_rule = excluded.repeat_rule, hides = excluded.hides, rev = excluded.rev, deleted = 0 WHERE source = 'core'`,
-          ).run(e.id, e.title, e.titleNe ?? null, e.start, e.end, e.holiday ? 1 : 0, e.icon ?? null, e.color ?? null, e.note ?? null, e.repeat, e.hides ?? null, next())
+          if (cur === undefined || !sameEvent(cur, e)) put.push([e.id, e])
         }
-        for (const id of live.keys()) db.query("UPDATE events SET deleted = 1, rev = ? WHERE source = 'core' AND id = ?").run(next(), id)
 
-        const years = new Map(bsYearRows(q.bsYearsLive.all() as { year: number; months: string }[]).map((r) => [r.year, JSON.stringify(r.months)]))
-        const setYear = db.query('INSERT INTO bs_years (year, months, rev) VALUES (?, ?, ?) ON CONFLICT (year) DO UPDATE SET months = excluded.months, rev = excluded.rev')
+        const years: [number, string][] = []
+        const oldYears = new Map(bsYearRows(bsYears!.rows).map((r) => [r.year, JSON.stringify(r.months)]))
         for (const y of data.bsYears) {
           const m = JSON.stringify(y.months)
-          if (years.get(y.year) !== m) setYear.run(y.year, m, next())
-          years.delete(y.year)
+          if (oldYears.get(y.year) !== m) years.push([y.year, m])
+          oldYears.delete(y.year)
         }
-        for (const y of years.keys()) setYear.run(y, '[]', next())
+        for (const y of oldYears.keys()) years.push([y, '[]'])
 
-        const tithis = new Map((q.tithisLive.all() as TithiRow[]).map((r) => [r.day, r.tithi]))
-        const setTithi = db.query('INSERT INTO tithis (day, tithi, rev) VALUES (?, ?, ?) ON CONFLICT (day) DO UPDATE SET tithi = excluded.tithi, rev = excluded.rev')
+        const tithis: [number, number][] = []
+        const oldTithis = new Map((tithiRows!.rows as unknown as TithiRow[]).map((r) => [r.day, r.tithi]))
         for (const t of data.tithis) {
-          if (tithis.get(t.day) !== t.tithi) setTithi.run(t.day, t.tithi, next())
-          tithis.delete(t.day)
+          if (oldTithis.get(t.day) !== t.tithi) tithis.push([t.day, t.tithi])
+          oldTithis.delete(t.day)
         }
-        for (const d of tithis.keys()) setTithi.run(d, -1, next())
+        for (const d of oldTithis.keys()) tithis.push([d, -1])
+
+        const changed = put.length + live.size + years.length + tithis.length
+        await db.batch(changed === 0 ? [done] : [
+          ...bump('core', unchanged('core', revOf(head!.rows))),
+          ...putEvents('core', put),
+          ...dropEvents('core', [...live.keys()]),
+          ...chunks(years, (json) => query(
+            `INSERT INTO bs_years (year, months, rev) SELECT ${cell(0)}, ${cell(1)}, ${REV} FROM json_each(?) AS j WHERE true
+             ON CONFLICT (year) DO UPDATE SET months = excluded.months, rev = excluded.rev`, json)),
+          ...chunks(tithis, (json) => query(
+            `INSERT INTO tithis (day, tithi, rev) SELECT ${cell(0)}, ${cell(1)}, ${REV} FROM json_each(?) AS j WHERE true
+             ON CONFLICT (day) DO UPDATE SET tithi = excluded.tithi, rev = excluded.rev`, json)),
+          done,
+        ])
         return changed
       })
     },
 
-    listBsYears(): BsYearRow[] {
-      return bsYearRows(q.bsYearsLive.all() as { year: number; months: string }[])
+    async listBsYears(): Promise<BsYearRow[]> {
+      return bsYearRows(await all(db, YEARS_LIVE))
     },
 
-
-    listTithis(): TithiRow[] {
-      return q.tithisLive.all() as TithiRow[]
+    listTithis(): Promise<TithiRow[]> {
+      return all<TithiRow>(db, TITHIS_LIVE)
     },
 
+    /**
+     * Each source's latest revision, and whether it is invite-only without a valid follower key in
+     * `keyHashes`. One query of indexed lookups: this is all an unchanged sync costs.
+     */
+    async heads(sources: readonly string[], keyHashes: ReadonlyMap<string, string>): Promise<Map<string, Head>> {
+      const rows = await all<{ source: string; rev: number | null; locked: number }>(
+        db,
+        `SELECT ${cell(0)} AS source, (SELECT rev FROM source_rev WHERE source = ${cell(0)}) AS rev,
+           (EXISTS (SELECT 1 FROM orgs WHERE slug = ${cell(0)} AND deleted = 0 AND visibility = 'invite')
+            AND NOT EXISTS (SELECT 1 FROM follow_keys WHERE hash = ${cell(1)} AND slug = ${cell(0)})) AS locked
+         FROM json_each(?) AS j`,
+        JSON.stringify(sources.map((s) => [s, keyHashes.get(s) ?? null])),
+      )
+      return new Map(rows.map((r) => [r.source, { rev: r.rev ?? 0, locked: r.locked === 1 }]))
+    },
 
-    delta(source: string, requested: number): SourceDelta {
-      const rev = sourceRev(source)
-      let org: OrgRow | null = null
-      if (source !== 'core') {
-        org = orgRow(source)
-        if (org === null || org.deleted === 1) return { source, rev, full: false, gone: true, events: [], deleted: [] }
-      }
-      // A cursor from the future means the database was restored from a backup: start over.
-      const cursor = requested > rev ? 0 : requested
-      const full = cursor === 0
-      const rows = (full ? q.eventsLive.all(source) : q.eventsSince.all(source, cursor)) as EventRow[]
-      const delta: SourceDelta = {
-        source,
-        rev,
-        full,
-        ...(org !== null && org.rev > cursor && { org: profile(org) }),
-        events: rows.filter((r) => r.deleted === 0).map(wire),
-        deleted: rows.filter((r) => r.deleted === 1).map((r) => r.id),
-      }
-      if (source !== 'core') return delta
-      return {
-        ...delta,
-        bsYears: bsYearRows((full ? q.bsYearsLive.all() : q.bsYearsSince.all(cursor)) as { year: number; months: string }[]),
-        tithis: (full ? q.tithisLive.all() : q.tithisSince.all(cursor)) as TithiRow[],
-      }
+    /**
+     * What changed in each source since its cursor, read as one snapshot. `revs` are the revisions
+     * `heads` found: a cursor ahead of them means the database was restored from a backup, so that
+     * source starts over.
+     */
+    async deltas(cursors: readonly (readonly [source: string, cursor: number, rev: number])[]): Promise<SourceDelta[]> {
+      if (cursors.length === 0) return []
+      const parts = cursors.map(([source, requested, rev]) => {
+        const cursor = requested > rev ? 0 : requested
+        return { source, cursor, full: cursor === 0 }
+      })
+      const names = JSON.stringify(parts.map((p) => p.source))
+      const core = parts.find((p) => p.source === 'core')
+      const [revRows, orgRows, ...rest] = await db.batch([
+        query('SELECT source, rev FROM source_rev WHERE source IN (SELECT value FROM json_each(?))', names),
+        query(`SELECT ${ORG_COLS} FROM orgs WHERE slug IN (SELECT value FROM json_each(?))`, names),
+        ...parts.map((p) => (p.full ? query(EVENTS_LIVE, p.source) : query(`SELECT ${EVENT_COLS} FROM events WHERE source = ? AND rev > ?`, p.source, p.cursor))),
+        ...(core === undefined ? [] : core.full ? [query(YEARS_LIVE), query(TITHIS_LIVE)] : [
+          query('SELECT year, months FROM bs_years WHERE rev > ? ORDER BY year', core.cursor),
+          query('SELECT day, tithi FROM tithis WHERE rev > ? ORDER BY day', core.cursor),
+        ]),
+      ])
+      const revs = new Map((revRows!.rows as unknown as { source: string; rev: number }[]).map((r) => [r.source, r.rev]))
+      const orgs = new Map((orgRows!.rows as unknown as OrgRow[]).map((r) => [r.slug, r]))
+      return parts.map(({ source, cursor, full }, i) => {
+        const rev = revs.get(source) ?? 0
+        const org = orgs.get(source)
+        if (source !== 'core' && (org === undefined || org.deleted === 1)) return { source, rev, full: false, gone: true, events: [], deleted: [] }
+        const rows = rest[i]!.rows as unknown as EventRow[]
+        return {
+          source,
+          rev,
+          full,
+          ...(org !== undefined && org.rev > cursor && { org: profile(org) }),
+          events: rows.filter((r) => r.deleted === 0).map(wire),
+          deleted: rows.filter((r) => r.deleted === 1).map((r) => r.id),
+          ...(source === 'core' && { bsYears: bsYearRows(rest[parts.length]!.rows), tithis: rest[parts.length + 1]!.rows as unknown as TithiRow[] }),
+        }
+      })
     },
   }
 }
