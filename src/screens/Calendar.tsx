@@ -11,7 +11,7 @@ import { patroDate } from '../lib/tithiRepeat'
 import { eventsOn } from '../lib/remote'
 import { adLabel, bsLabel, formatTime, weekdayName } from '../lib/format'
 import { AD_MONTHS, AD_MONTHS_SHORT, BS_MONTHS, WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
-import { addMonths, inRange, monthModel, monthOf, type MonthRef } from '../lib/month'
+import { addMonths, inRange, monthModel, monthOf, type MonthModel, type MonthRef } from '../lib/month'
 import { agenda } from '../state/agenda'
 import { hasJump, takeJump, useJumpVersion } from '../state/jump'
 import { completeWithUndo, remindersBetween, useRemindersVersion, type Reminder } from '../state/reminders'
@@ -33,7 +33,7 @@ import { useTheme, type Theme } from '../ui/theme'
 import { once } from '../lib/once'
 import { MonthPicker } from './MonthPicker'
 import type { RootNav } from './routes'
-import { Timeline } from './Timeline'
+import { Timeline, type Landing } from './Timeline'
 import { TodayView } from './TodayView'
 import { LunarView } from './LunarView'
 import { createNote } from '../state/notes'
@@ -111,6 +111,9 @@ export function CalendarScreen() {
   )
 }
 
+/** Points scrolled past which most of the grid is off screen. */
+const SCROLLED_AWAY = 120
+
 function MonthScreen() {
   const t = useTheme()
   const nav = useNavigation<RootNav>()
@@ -119,12 +122,16 @@ function MonthScreen() {
   const today = useToday()
   const [ref, setRef] = useState<MonthRef>(() => monthOf(todayDay(), primary))
   const [selected, setSelected] = useState(today)
+  // A request for the lists to scroll to a day even when its month is already open: a jump, or Today.
+  const [land, setLand] = useState<Landing | null>(null)
+  const landOn = (day: number) => setLand((l) => ({ day, n: (l?.n ?? 0) + 1 }))
   const jumpVersion = useJumpVersion()
   useEffect(() => {
     const day = takeJump()
     if (day === null) return
     setRef(monthOf(day, primary))
     setSelected(day)
+    landOn(day)
   }, [jumpVersion])
   const remindersVersion = useRemindersVersion()
   const syncVersion = useCalendarDataVersion()
@@ -160,31 +167,46 @@ function MonthScreen() {
     [calView, model, cellPrefs, lang, t, agendaDays],
   )
 
+  /** Where Timeline and Lunar open a month I turn to: today in the current month, else the 1st. */
+  const startOf = (m: MonthModel) => (today >= m.first && today <= m.last ? today : m.first)
   const go = (n: number) => {
     const next = addMonths(ref, n)
     if (!inRange(next, primary)) return
     setRef(next)
-    // Keep the selection on the same day of month where it exists.
-    const sel = primary === 'bs' ? dayToBs(selected) : dayToAd(selected)
     const m2 = monthModel(next, primary, week.start, week.weekend)
+    if (calView !== 'grid') return setSelected(startOf(m2))
+    // The grid keeps the selection on the same day of month where it exists.
+    const sel = primary === 'bs' ? dayToBs(selected) : dayToAd(selected)
     if (sel !== null) setSelected(Math.min(m2.first + sel.d - 1, m2.last))
   }
   const goToday = () => {
     setRef(monthOf(today, primary))
     setSelected(today)
+    landOn(today)
   }
-  /** From the month picker: show that month, keeping the selected day of month where it exists. */
+  /** From the month picker: show that month; the grid keeps the selected day of month where it exists. */
   const goTo = (next: MonthRef) => {
     if (!inRange(next, primary)) return
     const sel = primary === 'bs' ? dayToBs(selected) : dayToAd(selected)
     const m2 = monthModel(next, primary, week.start, week.weekend)
     setRef(next)
+    if (calView !== 'grid') return setSelected(startOf(m2))
     setSelected(today >= m2.first && today <= m2.last ? today : Math.min(m2.first + (sel?.d ?? 1) - 1, m2.last))
   }
   const live = useRef({ go, goToday, goTo, ref, primary, today })
   live.current = { go, goToday, goTo, ref, primary, today }
 
   const gridRef = useRef<ViewRef>(null)
+  // A month opens at the top. A ScrollView has no scroll-to, so when the grid is mostly scrolled away
+  // the new month gets a fresh one; closer than that the grid is in view and keeps its cells.
+  const scrollY = useRef(0)
+  if (calView !== 'grid') scrollY.current = 0
+  const page = useRef({ id: model.id, key: 0 })
+  if (page.current.id !== model.id) {
+    const away = calView === 'grid' && scrollY.current > SCROLLED_AWAY
+    page.current = { id: model.id, key: page.current.key + (away ? 1 : 0) }
+    if (away) scrollY.current = 0
+  }
   const motion = useRef({ busy: false, queued: 0 })
 
   /**
@@ -404,6 +426,7 @@ function MonthScreen() {
           model={model}
           today={today}
           selected={selected}
+          land={land}
           lang={lang}
           primary={primary}
           weekend={week.weekend}
@@ -428,6 +451,7 @@ function MonthScreen() {
           model={model}
           today={today}
           selected={selected}
+          land={land}
           lang={lang}
           primary={primary}
           agendaDays={agendaDays}
@@ -446,7 +470,7 @@ function MonthScreen() {
   return (
     <Page header={header}>
       <View layout={{ flex: 1 }}>
-      <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+      <ScrollView key={page.current.key} layout={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { scrollY.current = e.contentOffset.y }}>
         <ScrollViewContent layout={{ paddingBottom: 32 }}>
           <View layout={{ flexDirection: 'row', paddingHorizontal: 8, paddingTop: 14, paddingBottom: 8 }}>
             {week.order.map((wd, i) => {

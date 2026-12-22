@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { List, ListDataSource, View, type ListItem, type ListRenderers } from 'nitro-ui-renderer'
 import { patroDate } from '../lib/tithiRepeat'
 import { tithiName } from '../lib/astro'
@@ -16,6 +16,7 @@ import type { Festival } from '../lib/festivals'
 import type { MonthModel } from '../lib/month'
 import type { AgendaItem } from '../state/agenda'
 import { orgProfile } from '../state/sync'
+import { useTabReselect } from '../state/tabs'
 import { Icon, type IconName } from '../ui/Icon'
 import { explain } from '../ui/ExplainSheet'
 import { MoonGlobe } from 'app-moonglobe'
@@ -23,6 +24,7 @@ import { MoonGlyph } from '../ui/MoonGlyph'
 import { Pressable } from '../ui/Pressable'
 import { T } from '../ui/T'
 import { DARK, LIGHT, RADIUS, useTheme } from '../ui/theme'
+import type { Landing } from './Timeline'
 
 type FilterMode = 'all' | 'key'
 
@@ -97,6 +99,7 @@ export interface LunarViewProps {
   model: MonthModel
   today: number
   selected: number
+  land: Landing | null
   lang: Lang
   primary: 'bs' | 'ad'
   weekend: number
@@ -112,6 +115,8 @@ export interface LunarViewProps {
 /** Row callbacks for recycled List cells, refreshed by the mounted view. */
 const actions = {
   pick: (_day: number) => {},
+  /** Selects a day and scrolls up to the card that shows it. */
+  show: (_day: number) => {},
   open: (_id: string, _routine: boolean) => {},
   setFilter: (_mode: FilterMode) => {},
   explain: (_tithi: number, _note: string, _day: number) => {},
@@ -145,7 +150,7 @@ function createSource() {
 }
 
 export function LunarView({
-  model, today, selected, lang, primary, weekend, agendaDays, dataKey, onPick, onOpen, onLong, onMoon,
+  model, today, selected, land, lang, primary, weekend, agendaDays, dataKey, onPick, onOpen, onLong, onMoon,
 }: LunarViewProps) {
   const t = useTheme()
   const [filter, setFilter] = useState<FilterMode>('all')
@@ -304,7 +309,7 @@ export function LunarView({
     return s
   })
   const firstSync = useRef(true)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (firstSync.current) {
       firstSync.current = false
       return
@@ -312,8 +317,20 @@ export function LunarView({
     source.replaceData(items)
   }, [source, items])
 
+  // Another month, a jump, Today or a second tap on the tab opens at the top, where the hero shows the
+  // day. The hero is always the same row, so the alignment flips by a hair to ask again.
+  const [taps, setTaps] = useState(0)
+  useTabReselect('calendar', () => setTaps((n) => n + 1))
+  actions.show = (day) => {
+    onPick(day)
+    setTaps((n) => n + 1)
+  }
+  const seen = useRef({ id: model.id, land, n: 0 })
+  if (seen.current.id !== model.id || seen.current.land !== land) seen.current = { id: model.id, land, n: seen.current.n + 1 }
+
   return (
     <List
+      anchorItem={{ type: 'hero', key: 'hero', alignment: (seen.current.n + taps) % 2 === 1 ? 0.000001 : 0 }}
       dataSource={source}
       renderers={renderers}
       estimatedItemSize={64}

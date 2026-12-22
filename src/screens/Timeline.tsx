@@ -5,7 +5,7 @@
  * creating native views. Rows are prepared once per month or data change.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { List, ListDataSource, View, type ListItem, type ListRenderers } from 'nitro-ui-renderer'
 import { tithiName } from '../lib/astro'
 import { dayToBs } from '../lib/bs'
@@ -227,12 +227,19 @@ export function TimelinePreview(input: BuildInput) {
   )
 }
 
+/** Asks a list to scroll to a day; a new object asks again. */
+export interface Landing {
+  readonly day: number
+  readonly n: number
+}
+
 export function Timeline({
-  model, today, selected, lang, primary, agendaDays, dataKey, prefs, onPick, onOpen, onLong,
+  model, today, selected, land, lang, primary, agendaDays, dataKey, prefs, onPick, onOpen, onLong,
 }: {
   model: MonthModel
   today: number
   selected: number
+  land: Landing | null
   lang: Lang
   primary: 'bs' | 'ad'
   agendaDays: ReadonlyMap<number, readonly AgendaItem[]>
@@ -260,7 +267,8 @@ export function Timeline({
     return s
   })
   const firstSync = useRef(true)
-  useEffect(() => {
+  // Layout effect: rows change in the same frame as the header, not one frame later.
+  useLayoutEffect(() => {
     if (firstSync.current) {
       firstSync.current = false
       return
@@ -272,19 +280,34 @@ export function Timeline({
   // when the month changes: tapping a day selects it in place and never scrolls the list.
   const inMonth = (d: number) => d >= model.first && d <= model.last
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const opening = useMemo(() => (inMonth(selected) ? selected : inMonth(today) ? today : model.first), [model.key])
+  const opening = useMemo(() => (inMonth(selected) ? selected : inMonth(today) ? today : model.first), [model.id])
   // Tapping the Calendar tab again puts the list back where it opens: today at the top (or the 1st),
   // without changing the month or the selection. The list re-anchors only when the anchor changes,
   // so the alignment flips by a hair to ask again.
-  const [reset, setReset] = useState<{ day: number; n: number } | null>(null)
-  useEffect(() => setReset(null), [model.key])
-  useTabReselect('calendar', () => setReset((r) => ({ day: inMonth(today) ? today : model.first, n: (r?.n ?? 0) + 1 })))
-  const anchor = reset?.day ?? opening
+  const [asked, setAsked] = useState<{ id: string; day: number; n: number } | null>(null)
+  const ask = (day: number) => setAsked((r) => ({ id: model.id, day, n: (r?.n ?? 0) + 1 }))
+  useTabReselect('calendar', () => ask(inMonth(today) ? today : model.first))
+  const landed = useRef(land)
+  useLayoutEffect(() => {
+    if (land === null || land === landed.current) return
+    landed.current = land
+    ask(land.day)
+  }, [land])
+  // Tied to its month, so turning the page never aims one frame at a day of the month before.
+  const reset = asked?.id === model.id ? asked : null
+  // The row itself, since a day is `day` or `day1` by its second line and "busy days only" may hide it
+  // (then the next day shown). Settled once per month or request: a tap that hides that row never scrolls.
+  const anchor = useMemo(() => {
+    const day = reset?.day ?? opening
+    const row = items.find((i) => (i.type === 'day' || i.type === 'day1') && i.data.day >= day) ?? items[0]
+    return row === undefined ? undefined : { type: row.type, key: row.key, alignment: reset !== null && reset.n % 2 === 1 ? 0.000001 : 0 }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model.id, reset])
   return (
     <List
       dataSource={source}
       renderers={renderers}
-      anchorItem={{ type: 'day', key: String(anchor), alignment: reset !== null && reset.n % 2 === 1 ? 0.000001 : 0 }}
+      anchorItem={anchor}
       estimatedItemSize={prefs.density === 'compact' ? 40 : 52}
       layout={{ flex: 1 }}
       contentPadding={{ top: 8, bottom: 32 }}
