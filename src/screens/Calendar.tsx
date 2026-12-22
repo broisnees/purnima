@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
-  AnimationCurve, GestureRecognizerState, PanGestureRecognizer, ScrollView, ScrollViewContent, View,
+  AnimationCurve, GestureRecognizerState, PanGestureRecognizer, ScrollView, ScrollViewContent, View, useSafeAreaInsets,
   type ViewRef,
 } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
@@ -9,26 +9,31 @@ import { dayToAd, dayToBs, dayToMs, todayDay } from '../lib/bs'
 import type { Festival } from '../lib/festivals'
 import { patroDate } from '../lib/tithiRepeat'
 import { eventsOn } from '../lib/remote'
-import { adLabel, bsLabel, formatTime, weekdayName } from '../lib/format'
-import { AD_MONTHS, AD_MONTHS_SHORT, BS_MONTHS, WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
+import { adLabel, bsLabel, formatTime, otherRangeLabel, weekdayName } from '../lib/format'
+import { AD_MONTHS, BS_MONTHS, WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
 import { addMonths, inRange, monthModel, monthOf, type MonthModel, type MonthRef } from '../lib/month'
 import { agenda } from '../state/agenda'
 import { hasJump, takeJump, useJumpVersion } from '../state/jump'
 import { completeWithUndo, remindersBetween, useRemindersVersion, type Reminder } from '../state/reminders'
 import { getSettings, updateSettings, useSettings } from '../state/settings'
+import { markDays, setMarking, startMarking, toggleMark, useMarking, useMarks, type Mark } from '../state/marks'
 import { dayStatus, useWeek } from '../state/week'
 import { routinesOn, useRoutinesVersion, type Routine } from '../state/routines'
 import { useCalendarDataVersion } from '../state/sync'
-import { EventLine, HolidayPill, RoutineSection, WorkDayButton, WorkingPill, eventTone } from '../ui/CalendarBits'
+import { DetailsRow, EventLine, HolidayPill, RoutineSection, WorkDayButton, WorkingPill, eventTone } from '../ui/CalendarBits'
 import { WeatherChip } from '../ui/WeatherCard'
-import { Chip, Header, IconButton, Page, Row, Section, Separator } from '../ui/components'
-import { DayCell, decorate } from '../ui/DayCell'
+import { Chip, Header, IconButton, Page, Row, Section, Separator, SplitPage } from '../ui/components'
+import { DayCell, TILE_MIN, ZOOMS, cellGrow, decorate, fitMonth, monthPrints, tileHeight, type Zoom } from '../ui/DayCell'
+import { EDGE, GridZoom, LABEL } from '../ui/gridZoom'
 import { dismissSheet, presentSheet } from '../ui/Sheet'
 import { haptic } from '../ui/feedback'
 import { Icon } from '../ui/Icon'
-import { SPRING, project, rubberBand } from '../ui/motion'
+import { RAIL, useWindow } from '../ui/window'
+import { MarkBar } from '../ui/Marks'
+import { useMonthSwipe } from '../ui/useMonthSwipe'
+import { SPRING, project, rubberBand, heading } from '../ui/motion'
 import { Pressable } from '../ui/Pressable'
-import { T } from '../ui/T'
+import { T, TypeContext } from '../ui/T'
 import { useTheme, type Theme } from '../ui/theme'
 import { once } from '../lib/once'
 import { MonthPicker } from './MonthPicker'
@@ -36,6 +41,7 @@ import type { RootNav } from './routes'
 import { Timeline, type Landing } from './Timeline'
 import { TodayView } from './TodayView'
 import { LunarView } from './LunarView'
+import { MinimalView } from './MinimalView'
 import { openDayActions } from '../ui/DayActions'
 import { TithiSchedule } from '../ui/TithiSchedule'
 import { openDateConverter } from '../ui/DateConverter'
@@ -68,11 +74,12 @@ export function CalendarScreen() {
   const remindersVersion = useRemindersVersion()
   const wrap = useRef<ViewRef>(null)
   const firstMount = useRef(true)
-  const day = calView === 'day'
+  /** Day and Minimal are screens of their own; the rest share the month's. */
+  const page = calView === 'day' || calView === 'minimal' ? calView : 'month'
   // A search result opens the grid; the month view then takes the day and selects it.
   const jumpVersion = useJumpVersion()
   useEffect(() => {
-    if (hasJump() && getSettings().calView === 'day') updateSettings({ calView: 'grid' })
+    if (hasJump() && (getSettings().calView === 'day' || getSettings().calView === 'minimal')) updateSettings({ calView: 'grid' })
   }, [jumpVersion])
   useLayoutEffect(() => {
     if (firstMount.current) {
@@ -84,17 +91,21 @@ export function CalendarScreen() {
     v.opacity = 0
     v.setScale(0.985, 0.985, 1)
     v.animate(0.2, AnimationCurve.EaseOut, () => { v.opacity = 1; v.setScale(1, 1, 1) }).startAnimation()
-  }, [day])
+  }, [page])
   return (
     <View ref={wrap} layout={{ flex: 1 }}>
-      {day ? (
+      {page === 'minimal' ? (
+        <MinimalView today={today} lang={lang} primary={primary} onLong={(d) => openDayActions(d, lang, primary, {
+          reminder: (x) => once(() => nav.push('Reminder', { day: x })),
+          routine: (x) => once(() => nav.push('Routine', { day: x })),
+        })} />
+      ) : page === 'day' ? (
         <TodayView
           today={today}
           lang={lang}
           primary={primary}
           remindersVersion={remindersVersion}
           onSearch={() => once(() => nav.push('Search'))}
-          onSettings={() => once(() => nav.push('Settings'))}
           onAdd={(d) => once(() => nav.push('Reminder', { day: d }))}
           onRoutineNew={(d) => once(() => nav.push('Routine', { day: d }))}
           onOpen={(id) => once(() => nav.push('Reminder', { id }))}
@@ -109,6 +120,10 @@ export function CalendarScreen() {
 
 /** Points scrolled past which most of the grid is off screen. */
 const SCROLLED_AWAY = 120
+/** The weekday names over the grid. */
+const WEEKDAYS_HEIGHT = 38
+/** A window this wide is a tablet's, even upright. */
+const TABLET = 600
 
 function MonthScreen() {
   const t = useTheme()
@@ -189,6 +204,30 @@ function MonthScreen() {
     if (calView !== 'grid') return setSelected(startOf(m2))
     setSelected(today >= m2.first && today <= m2.last ? today : Math.min(m2.first + (sel?.d ?? 1) - 1, m2.last))
   }
+  // Zoom: the tiles are drawn for `zoom`; the controller moves them between zooms and sideways.
+  const [zoom, setZoom] = useState<Zoom>(() => getSettings().gridZoom)
+  const win = useWindow()
+  const insets = useSafeAreaInsets()
+  /** Sideways the grid takes the left of the page and shows the whole month; what goes with it is on the right. */
+  const split = win.wide
+  const pageWidth = win.w - (split ? RAIL + 1 + insets.left + insets.right : 0)
+  const gridWidth = split ? Math.round(pageWidth * (win.w >= 1000 ? 0.64 : 0.55)) : pageWidth
+  const type = useContext(TypeContext)
+  const grid = useMemo(() => new GridZoom(), [])
+  grid.onLevel = setZoom
+  grid.onRest = (z) => updateSettings({ gridZoom: z })
+  const rows = model.cells.length / 7
+  const tiles = useMemo(() => ZOOMS.map((z, i) => {
+    const width = (gridWidth - 2 * EDGE) / z.columns
+    const k = cellGrow(i as Zoom, type.scale, type.system)
+    const own = tileHeight(i as Zoom, k, cellPrefs.other, monthPrints(cellPrefs))
+    if (i > 0 || (!split && gridWidth < TABLET)) return { width, height: own, look: i as Zoom, grow: k }
+    // The whole month fills the height there is; on an upright tablet, a little over half.
+    const room = split ? win.h - insets.top - Math.max(insets.bottom, 8) - WEEKDAYS_HEIGHT : win.h * 0.55
+    const height = Math.max(split ? TILE_MIN : own, Math.min(168, room / rows))
+    return { width, height, ...fitMonth(width, height, type.scale * type.system, cellPrefs.other, monthPrints(cellPrefs)) }
+  }), [gridWidth, type, cellPrefs, split, win.h, insets, rows])
+
   const live = useRef({ go, goToday, goTo, ref, primary, today })
   live.current = { go, goToday, goTo, ref, primary, today }
 
@@ -198,6 +237,9 @@ function MonthScreen() {
   // A month opens at the top. A ScrollView has no scroll-to, so when the grid is mostly scrolled away
   // the new month gets a fresh one; closer than that the grid is in view and keeps its cells.
   const scrollY = useRef(0)
+  const strip = useRef<ViewRef>(null)
+  /** How far the weekday names are pushed off the top. */
+  const pushed = useRef(0)
   if (calView !== 'grid') scrollY.current = 0
   const page = useRef({ id: model.id, key: 0 })
   if (page.current.id !== model.id) {
@@ -206,15 +248,23 @@ function MonthScreen() {
     if (away) scrollY.current = 0
   }
   const motion = useRef({ busy: false, queued: 0 })
+  /** Set by a swipe past the end of a zoomed month: the next one opens at the end it came from. */
+  const turnedTo = useRef(0)
+  /** The grid is moving under a finger. A day that moves along with it would still take the touch for a tap. */
+  const dragging = useRef(false)
 
   /**
    * Slides the month out, swaps it while it is invisible, and springs the new one in from the other
    * side. A swipe or tap made mid-flight is buffered and played right after, never dropped.
    */
-  const slide = (dir: number, apply?: () => void) => {
+  const slide = (dir: number, apply?: () => void, turned = false) => {
     const v = gridRef.current
     const m = motion.current
-    if (v === null) return
+    if (v === null) {
+      // Timeline and Lunar have no grid to slide: change the month in place.
+      apply?.()
+      return
+    }
     if (m.busy) {
       m.queued = dir
       return
@@ -233,6 +283,7 @@ function MonthScreen() {
     old?.animate(0.1, AnimationCurve.EaseIn, () => { old.opacity = 0 }).startAnimation()
     setTimeout(() => {
       ;(apply ?? (() => live.current.go(dir)))()
+      if (turned) turnedTo.current = dir
       haptic('selection')
       v.setTranslation(dir * width * 0.28, 0, 0)
       v.animateSpring(SPRING.settle[0], SPRING.settle[1], () => { v.setTranslation(0, 0, 0); v.opacity = 1 }).startAnimation()
@@ -252,43 +303,86 @@ function MonthScreen() {
   slideRef.current = slide
 
   // Every month view: a sideways swipe on the month title turns the month (the lists themselves
-  // stay free for scrolling and the moon). The title follows the finger, then springs back.
-  const titlePan = useMemo(() => {
-    const p = new PanGestureRecognizer()
-    p.gestureRecognizerShouldBegin = (r, v) => {
-      const { x, y } = r.translation(v)
-      return Math.abs(x) > Math.abs(y)
+  // stay free for scrolling and the moon).
+  const titlePan = useMonthSwipe((dir) => {
+    if (gridRef.current !== null) slideRef.current(dir) // the grid slides its month across
+    else if (inRange(addMonths(live.current.ref, dir), live.current.primary)) {
+      haptic('selection')
+      live.current.go(dir)
+    } else haptic('warning')
+  })
+
+  /** Days being selected: from the one under the finger's start to the one under it now, marked or cleared. */
+  const [paint, setPaint] = useState<{ from: number; to: number; on: boolean } | null>(null)
+  const painting = useRef<{ from: number; to: number; on: boolean } | null>(null)
+  const brushRef = useRef<Mark | undefined>(undefined)
+  const firstCell = useRef(0)
+  firstCell.current = model.cells[0]!.day
+  const paintPan = (state: GestureRecognizerState, dx: number, dy: number) => {
+    const mark = brushRef.current
+    if (mark === undefined) return
+    const { x, y } = grid.down
+    if (state === GestureRecognizerState.Began) {
+      const from = firstCell.current + grid.tileUnder(x, y)
+      // A selection that starts on a marked day clears.
+      painting.current = { from, to: from, on: !mark.days.includes(from) }
     }
-    p.onPan = (r, v) => {
-      const dx = rubberBand(r.translation(v).x, 90)
-      if (r.state === GestureRecognizerState.Began || r.state === GestureRecognizerState.Changed) {
-        v.setTranslation(dx, 0, 0)
-        return
-      }
-      if (r.state !== GestureRecognizerState.Ended && r.state !== GestureRecognizerState.Cancelled) return
-      const landing = dx + project(r.velocity(v).x, 0.99)
-      if (r.state === GestureRecognizerState.Ended && Math.abs(landing) > 60) {
-        const dir = landing < 0 ? 1 : -1
-        if (gridRef.current !== null) slideRef.current(dir) // the grid slides its month across
-        else if (inRange(addMonths(live.current.ref, dir), live.current.primary)) {
-          haptic('selection')
-          live.current.go(dir)
-        } else haptic('warning')
-      }
-      v.animateSpring(SPRING.snappy[0], SPRING.snappy[1], () => v.setTranslation(0, 0, 0)).startAnimation()
+    const now = painting.current
+    if (now === null) return
+    if (state === GestureRecognizerState.Began || state === GestureRecognizerState.Changed) {
+      const to = firstCell.current + grid.tileUnder(x + dx, y + dy)
+      if (state === GestureRecognizerState.Changed && to === now.to) return
+      painting.current = { ...now, to }
+      haptic('selection')
+      setPaint(painting.current)
+      return
     }
-    return [p]
-  }, [])
+    painting.current = null
+    setPaint(null)
+    if (state === GestureRecognizerState.Ended) markDays(mark.id, Math.min(now.from, now.to), Math.max(now.from, now.to), now.on)
+  }
+  const paintRef = useRef(paintPan)
+  paintRef.current = paintPan
 
   const pan = useMemo(() => {
     const p = new PanGestureRecognizer()
+    p.maximumNumberOfTouches = 1
+    let from = 0
     p.gestureRecognizerShouldBegin = (r, v) => {
-      const { x, y } = r.translation(v)
+      const { x, y } = heading(r, v)
       return Math.abs(x) > Math.abs(y) * 1.2
     }
     p.onPan = (r, v) => {
       const width = v.getFrame().width || 1
-      const raw = r.translation(v).x
+      if (r.state === GestureRecognizerState.Began) dragging.current = true
+      else if (r.state !== GestureRecognizerState.Changed) setTimeout(() => { dragging.current = false }, 60)
+      // While I mark days the finger selects them; the title still turns the month.
+      if (painting.current !== null || (brushRef.current !== undefined && !grid.zoomed && !grid.pinching && r.state === GestureRecognizerState.Began)) {
+        const { x, y } = r.translation(v)
+        paintRef.current(r.state, x, y)
+        return
+      }
+      // The finger leaves the grid's own slide to the zoom while two are down.
+      if (grid.pinching) {
+        if (!motion.current.busy) { v.setTranslation(0, 0, 0); v.opacity = 1 }
+        return
+      }
+      if (r.state === GestureRecognizerState.Began) from = grid.left
+      let raw = r.translation(v).x
+      if (grid.zoomed && !motion.current.busy) {
+        // A zoomed month goes sideways first. Only a swipe that starts at its end turns the page.
+        const atEnd = raw < 0 ? from >= grid.reach - 1 : from <= 1
+        if (!atEnd) {
+          if (r.state === GestureRecognizerState.Began || r.state === GestureRecognizerState.Changed) {
+            v.setTranslation(rubberBand(-grid.drag(from, raw), 60), 0, 0)
+            return
+          }
+          if (r.state !== GestureRecognizerState.Ended && r.state !== GestureRecognizerState.Cancelled) return
+          grid.release(from - raw - project(r.velocity(v).x, 0.994))
+          v.animateSpring(SPRING.snappy[0], SPRING.snappy[1], () => { v.setTranslation(0, 0, 0); v.opacity = 1 }).startAnimation()
+          return
+        }
+      }
       const dir = raw < 0 ? 1 : -1
       const busy = motion.current.busy
       const open = inRange(addMonths(live.current.ref, dir), live.current.primary)
@@ -313,7 +407,7 @@ function MonthScreen() {
         v.animateSpring(SPRING.snappy[0], SPRING.snappy[1], () => { v.setTranslation(0, 0, 0); v.opacity = 1 }).startAnimation()
         return
       }
-      slideRef.current(dir)
+      slideRef.current(dir, undefined, true)
     }
     return p
   }, [])
@@ -360,13 +454,31 @@ function MonthScreen() {
   const addOn = (day: number) => once(() => nav.push('Reminder', { day }))
   // Quick add (header + or long press on a day): a reminder or routine dated that day.
   const dayActions = (day: number) => {
+    if (dragging.current) return
     setSelected(day)
     openDayActions(day, lang, primary, {
       reminder: addOn,
       routine: (d) => once(() => nav.push('Routine', { day: d })),
     })
   }
+  const marking = useMarking()
+  const marks = useMarks()
+  useEffect(() => { if (calView !== 'grid' && marking !== null) setMarking(null) }, [calView, marking])
+  const brush = marking === null ? undefined : marks.find((m) => m.id === marking)
+  brushRef.current = brush
+  // Marking shows the whole month, so a selection can run across it; my own zoom comes back after.
+  useEffect(() => { if (calView === 'grid') grid.go(marking !== null ? 0 : getSettings().gridZoom) }, [marking !== null])
+  const lit = (day: number) => {
+    if (brush === undefined) return false
+    if (paint !== null && day >= Math.min(paint.from, paint.to) && day <= Math.max(paint.from, paint.to)) return paint.on
+    return brush.days.includes(day)
+  }
   const select = (day: number) => {
+    if (dragging.current) return
+    if (marking !== null) {
+      if (brush !== undefined) toggleMark(brush.id, day)
+      return
+    }
     if (day === selected) return
     // Tapping a greyed day from the next or previous month turns the page to it.
     const outside = day < model.first ? -1 : day > model.last ? 1 : 0
@@ -381,15 +493,38 @@ function MonthScreen() {
   const onCellSelect = useCallback((day: number) => handlers.current.select(day), [])
   const onCellLong = useCallback((day: number) => handlers.current.dayActions(day), [])
 
+  useLayoutEffect(() => {
+    if (gridRef.current === null) return
+    grid.laidOut(zoom, gridWidth, model.cells.length / 7, tiles.map((x) => x.height))
+  }, [grid, zoom, model, tiles, gridWidth, calView, split])
+  const drawn = useRef(zoom)
+  useLayoutEffect(() => {
+    if (drawn.current !== zoom) grid.fade()
+    drawn.current = zoom
+  }, [grid, zoom])
+  // The picked day comes into view, except right after a swipe into this month.
+  const shownMonth = useRef('')
+  useLayoutEffect(() => {
+    const same = shownMonth.current === model.id
+    shownMonth.current = model.id
+    if (turnedTo.current !== 0) {
+      grid.jump(-turnedTo.current)
+      turnedTo.current = 0
+      return
+    }
+    const i = model.cells.findIndex((c) => c.day === selected)
+    if (i >= 0) grid.reveal(i % 7, same)
+  }, [grid, model, selected, gridWidth, calView])
+
   const detailDay = useLagged(selected, 16)
   // The list trails a month flip; new data for the month already shown lands with the grid, in one frame.
   const laggedModel = useLagged(model, 90)
   const listModel = laggedModel.id === model.id ? model : laggedModel
-  const highlights = useMemo(() => (calView === 'grid' ? monthHighlights(listModel, lang, t) : []), [calView, listModel, lang, t])
+  const highlights = useMemo(() => (calView === 'grid' ? monthHighlights(listModel, lang) : []), [calView, listModel, lang])
 
   // Back to today floats at the bottom centre whenever viewing another month or another selected day.
-  const todayFab = isCurrent && selected === today ? null : (
-    <View layout={{ position: 'absolute', bottom: 20, alignSelf: 'center' }}>
+  const todayFab = marking !== null || (isCurrent && selected === today) ? null : (
+    <View layout={{ position: 'absolute', bottom: 16, alignSelf: 'center' }}>
       <Pressable onPress={jumpToday} haptic="selection" pressScale={0.95}
         layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, minHeight: 44 }}
         style={{ background: t.primary, cornerRadius: 22, boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 18, color: '#00000040' }] }}>
@@ -399,7 +534,6 @@ function MonthScreen() {
     </View>
   )
 
-  const cellWidth = '14.2857%'
   // The title opens the month picker; the view button opens the view sheet.
   const header = (
     <View>
@@ -411,15 +545,26 @@ function MonthScreen() {
       actions={
         <>
           <IconButton icon="search" size={44} onPress={() => once(() => nav.push('Search'))} />
-          <IconButton icon="star" size={44} onPress={() => once(() => nav.push('MonthDays', { ref }))} />
           <ViewButton view={calView} lang={lang} />
-          <IconButton icon="settings" size={44} onPress={() => once(() => nav.push('Settings'))} />
         </>
       }
     />
-    <WeatherChip lang={lang} />
+    <WeatherChip lang={lang} open={split && calView === 'grid'} />
     </View>
   )
+
+  const gridTall = tiles[zoom]!.height * rows
+  const pushWeekdays = () => {
+    const up = Math.min(WEEKDAYS_HEIGHT, Math.max(0, scrollY.current - gridTall))
+    if (up === pushed.current) return
+    pushed.current = up
+    strip.current?.setTranslation(0, -up, 0)
+  }
+  // Another month has more or fewer weeks, or opens at its top.
+  useLayoutEffect(() => {
+    pushed.current = -1
+    pushWeekdays()
+  }, [gridTall, model.id, split, calView])
 
   if (calView === 'lunar') {
     return (
@@ -436,6 +581,7 @@ function MonthScreen() {
           agendaDays={agendaDays}
           dataKey={`${remindersVersion}:${routinesVersion}:${syncVersion}`}
           onPick={pickFromTimeline}
+          onJump={select}
           onLong={dayActions}
           onMoon={(tithi) => once(() => nav.push('Moon', { tithi }))}
           onOpen={(id, routine) => once(() => (routine ? nav.push('Routine', { id }) : nav.push('Reminder', { id })))}
@@ -470,78 +616,113 @@ function MonthScreen() {
     )
   }
 
-  return (
-    <Page header={header}>
-      <View layout={{ flex: 1 }}>
-      <ScrollView key={page.current.key} layout={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { scrollY.current = e.contentOffset.y }}>
-        <ScrollViewContent layout={{ paddingBottom: 32 }}>
-          <View layout={{ flexDirection: 'row', paddingHorizontal: 8, paddingTop: 14, paddingBottom: 8 }}>
-            {week.order.map((wd, i) => {
-              return (
-                <T key={i} size="caption" weight="semibold" color={(week.weekend & (1 << wd)) !== 0 ? t.holiday : t.secondary} textAlign="center" layout={{ width: cellWidth }} numberOfLines={1}>
-                  {WEEKDAYS_SHORT[lang][wd]!}
-                </T>
-              )
-            })}
+  const weekdays = (
+      <View isUserInteractionEnabled={false} layout={{ height: WEEKDAYS_HEIGHT, overflow: 'hidden' }}>
+        {week.order.map((wd, i) => (
+          <View key={i} ref={(v) => { grid.labels[i] = v }} layout={{ position: 'absolute', top: 12, left: 0, width: LABEL }}>
+            <T size="footnote" maxScale={1.15} weight="semibold" color={(week.weekend & (1 << wd)) !== 0 ? t.holiday : t.secondary} textAlign="center" numberOfLines={1}>
+              {WEEKDAYS_SHORT[lang][wd]!}
+            </T>
           </View>
-          <View ref={gridRef} gestureRecognizers={[pan]} layout={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: 8, borderWidth: 1 }} style={{ borderColor: t.separator }}>
-            {model.cells.map((c, i) => (
-              <DayCell
-                key={i}
-                cell={c}
-                deco={decos[i]!}
-                other={cellPrefs.other}
-                width={cellWidth}
-                edge={i % 7 === 6}
-                last={i >= model.cells.length - 7}
-                lang={lang}
-                theme={t}
-                today={c.day === today}
-                selected={c.day === selected}
-                past={fadePast && c.day < today}
-                onSelect={onCellSelect}
-                onLong={onCellLong}
-              />
-            ))}
+        ))}
+      </View>
+  )
+  const month = (
+          <View ref={gridRef} gestureRecognizers={[pan, grid.pinch]}>
+            <View ref={(v) => { grid.sheet = v }} layout={{ flexDirection: 'row', flexWrap: 'wrap', marginLeft: EDGE, width: tiles[zoom]!.width * 7 }}>
+              {model.cells.map((c, i) => (
+                <DayCell
+                  key={i}
+                  cell={c}
+                  deco={decos[i]!}
+                  other={cellPrefs.other}
+                  zoom={tiles[zoom]!.look}
+                  grow={tiles[zoom]!.grow}
+                  width={tiles[zoom]!.width}
+                  height={tiles[zoom]!.height}
+                  lang={lang}
+                  theme={t}
+                  today={c.day === today}
+                  selected={marking === null && c.day === selected}
+                  marked={lit(c.day) ? brush!.color : undefined}
+                  joined={lit(c.day) ? (lit(c.day - 1) ? 1 : 0) | (lit(c.day + 1) ? 2 : 0) : 0}
+                  past={fadePast && c.day < today}
+                  onSelect={onCellSelect}
+                  onLong={brush === undefined ? onCellLong : undefined}
+                />
+              ))}
+            </View>
           </View>
-          <View ref={panelsRef}>
-          <DayDetail day={detailDay} today={today} lang={lang} primary={primary} dataVersion={remindersVersion + syncVersion + routinesVersion} onAdd={() => addOn(selected)} onOpen={(id) => once(() => nav.push('Reminder', { id }))} onRoutine={(id) => once(() => nav.push('Routine', { id }))} />
+  )
+  const panels = (
+    <View ref={panelsRef}>
+          <DayDetail open={split} day={detailDay} today={today} lang={lang} primary={primary} dataVersion={remindersVersion + syncVersion + routinesVersion} onAdd={() => addOn(selected)} onOpen={(id) => once(() => nav.push('Reminder', { id }))} onRoutine={(id) => once(() => nav.push('Routine', { id }))} />
           {highlights.length > 0 && (
             <View layout={{ paddingHorizontal: 16, paddingTop: 24, gap: 8 }}>
               <T size="footnote" weight="semibold" color={t.secondary} layout={{ paddingHorizontal: 4 }}>{tr('thisMonth', lang)}</T>
               <MonthDays items={highlights} lang={lang} primary={primary} onPick={setSelected} />
             </View>
           )}
+    </View>
+  )
+  const edges = (
+    <>
+      {/* A neighbouring column stops at the margin instead of showing a sliver of itself. */}
+      {zoom > 0 && (['left', 'right'] as const).map((side) => (
+        <View key={side} isUserInteractionEnabled={false} layout={{ position: 'absolute', top: 0, bottom: 0, width: EDGE, [side]: 0 }} style={{ background: t.screen }} />
+      ))}
+    </>
+  )
+
+  if (split) {
+    return (
+      <SplitPage
+        leftWidth={gridWidth}
+        header={header}
+        left={
+          <View layout={{ flex: 1 }}>
+            {weekdays}
+            <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+              <ScrollViewContent>{month}</ScrollViewContent>
+            </ScrollView>
+            {edges}
+            {todayFab}
           </View>
+        }
+      >
+        <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+          <ScrollViewContent layout={{ paddingBottom: 24 + insets.bottom }}>{marking !== null ? <MarkBar marking={marking} lang={lang} docked={false} /> : panels}</ScrollViewContent>
+        </ScrollView>
+      </SplitPage>
+    )
+  }
+
+  return (
+    <Page header={header}>
+      <View layout={{ flex: 1 }}>
+      <ScrollView key={page.current.key} layout={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { scrollY.current = e.contentOffset.y; pushWeekdays() }}>
+        <ScrollViewContent layout={{ paddingTop: WEEKDAYS_HEIGHT, paddingBottom: 32 }}>
+          {month}
+          <View ref={(v) => { grid.below = v }}>{panels}</View>
         </ScrollViewContent>
       </ScrollView>
+      {/* The weekdays stay over the month as it scrolls, and leave with its last week. */}
+      <View ref={strip} isUserInteractionEnabled={false} layout={{ position: 'absolute', top: 0, left: 0, right: 0 }} style={{ background: t.screen }}>{weekdays}</View>
+      {edges}
       {todayFab}
       </View>
+      {marking !== null && <MarkBar marking={marking} lang={lang} docked />}
     </Page>
   )
-}
-
-function otherRangeLabel(first: number, last: number, primary: 'bs' | 'ad', lang: Lang): string {
-  if (primary === 'bs') {
-    const a = dayToAd(first)
-    const b = dayToAd(last)
-    const am = lang === 'en' ? AD_MONTHS_SHORT : AD_MONTHS[lang]
-    if (a.y === b.y) return `${am[a.m - 1]} – ${am[b.m - 1]} ${digits(b.y, lang)}`
-    return `${am[a.m - 1]} ${digits(a.y, lang)} – ${am[b.m - 1]} ${digits(b.y, lang)}`
-  }
-  const a = dayToBs(first)
-  const b = dayToBs(last)
-  if (a === null || b === null) return ''
-  const bm = BS_MONTHS[lang]
-  if (a.y === b.y) return `${bm[a.m - 1]} – ${bm[b.m - 1]} ${digits(b.y, lang)}`
-  return `${bm[a.m - 1]} ${digits(a.y, lang)} – ${bm[b.m - 1]} ${digits(b.y, lang)}`
 }
 
 const NO_ROUTINES: readonly Routine[] = []
 
 function DayDetail({
-  day, today, lang, primary, dataVersion, onAdd, onOpen, onRoutine,
+  open = false, day, today, lang, primary, dataVersion, onAdd, onOpen, onRoutine,
 }: {
+  /** On the page itself, without a card, beside the grid. */
+  open?: boolean
   day: number
   today: number
   lang: Lang
@@ -572,7 +753,7 @@ function DayDetail({
   const festivals = useMemo(() => eventsOn(day), [day, dataVersion])
   const holiday = festivals.some((f) => f.holiday)
   const status = dayStatus(useWeek(), day)
-  const { showRoutines } = useSettings()
+  const { showRoutines, dayDetails } = useSettings()
   const routines = useMemo(() => (showRoutines ? routinesOn(day) : NO_ROUTINES), [day, dataVersion, showRoutines])
 
   const primaryDate = primary === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true)
@@ -586,8 +767,8 @@ function DayDetail({
   }, [day, lang])
 
   return (
-    <View layout={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
-      <View ref={card} layout={{ padding: 18, gap: 12 }} style={{ background: t.groupedCard, cornerRadius: 22 }}>
+    <View layout={{ paddingHorizontal: open ? 20 : 16, paddingTop: open ? 8 : 16, gap: 12 }}>
+      <View ref={card} layout={{ padding: open ? 0 : 18, gap: 12 }} style={open ? undefined : { background: t.groupedCard, cornerRadius: 22 }}>
         <View layout={{ flexDirection: 'row', alignItems: 'flex-start' }}>
           <View layout={{ flex: 1, gap: 2 }}>
             {/* The day's status sits with its name: today, the weekday and, on a public holiday, one red tag. */}
@@ -612,14 +793,12 @@ function DayDetail({
           </View>
         </View>
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Icon name="sparkles" size={22} color={t.iconMuted} />
-          <T size="sm" color={t.secondary} layout={{ flex: 1 }}>{limbLine}</T>
-        </View>
-        <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Icon name="sun" size={22} color={t.iconMuted} />
-          <T size="sm" color={t.secondary} layout={{ flex: 1 }}>
-            {`${tr('sunrise', lang)} ${formatTime(localSunriseMs(day), lang)}   ·   ${tr('sunset', lang)} ${formatTime(localSunsetMs(day), lang)}`}
-          </T>
+          {/* The icons say which is which, so the two times always fit on one line. */}
+          <Icon name="sunrise" size={22} color={t.iconMuted} />
+          <T size="sm" color={t.secondary} numberOfLines={1}>{formatTime(localSunriseMs(day), lang)}</T>
+          <View layout={{ width: 8 }} />
+          <Icon name="sunset" size={22} color={t.iconMuted} />
+          <T size="sm" color={t.secondary} numberOfLines={1}>{formatTime(localSunsetMs(day), lang)}</T>
         </View>
         {festivals.length > 0 && (
           <View layout={{ paddingTop: 12, gap: 2 }}>
@@ -631,7 +810,9 @@ function DayDetail({
             {festivals.map((f) => <EventLine key={f.id ?? f.en} f={f} lang={lang} />)}
           </View>
         )}
-        <TithiSchedule day={day} primary={primary} lang={lang} bare />
+        <DetailsRow lang={lang} bare />
+        {dayDetails && <T size="sm" color={t.secondary}>{limbLine}</T>}
+        {dayDetails && <TithiSchedule day={day} primary={primary} lang={lang} bare />}
         {status !== 'normal' && <WorkDayButton day={day} status={status} lang={lang} />}
       </View>
       {reminders.length > 0 && (
@@ -653,11 +834,15 @@ function DayDetail({
         </Section>
       )}
       <RoutineSection routines={routines} day={day} lang={lang} onOpen={onRoutine} />
-      {reminders.length === 0 && day >= today && (
-        <Section>
-          <Row label={tr('addReminder', lang)} icon="bell" iconColor={t.primaryText} iconBackground={t.primarySoft} onPress={onAdd} />
-        </Section>
-      )}
+      <Section>
+        {reminders.length === 0 && day >= today && (
+          <>
+            <Row label={tr('addReminder', lang)} icon="bell" iconColor={t.foreground} iconBackground="#00000000" onPress={onAdd} />
+            <Separator inset={74} />
+          </>
+        )}
+        <Row label={tr('markDays', lang)} icon="pencil" iconColor={t.foreground} iconBackground="#00000000" onPress={startMarking} />
+      </Section>
     </View>
   )
 }

@@ -13,6 +13,7 @@ import { Icon } from '../ui/Icon'
 import { Pressable } from '../ui/Pressable'
 import { T } from '../ui/T'
 import { DARK, LIGHT, useTheme } from '../ui/theme'
+import { useWindow } from '../ui/window'
 
 const AD_MIN = 1914
 const AD_MAX = 2033
@@ -49,6 +50,7 @@ export function MonthPicker({
   onConvert: () => void
 }) {
   const t = useTheme()
+  const { wide } = useWindow()
   const [year, setYear] = useState(current.y)
   const [years, setYears] = useState(false)
   const [min, max] = yearRange(primary)
@@ -79,20 +81,20 @@ export function MonthPicker({
             const isCurrent = year === current.y && m === current.m
             const isToday = year === todayRef.y && m === todayRef.m
             return (
-              <View key={m} layout={{ width: '33.333%', padding: 4 }}>
+              <View key={m} layout={{ width: wide ? '16.666%' : '33.333%', padding: 4 }}>
                 <Pressable
                   onPress={() => onPick({ y: year, m })}
                   haptic="selection"
                   pressScale={0.94}
-                  layout={{ minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 2, borderWidth: 1.5 }}
+                  layout={{ minHeight: wide ? 58 : 64, alignItems: 'center', justifyContent: 'center', gap: 2, borderWidth: 1.5 }}
                   style={{
                     background: isCurrent ? t.primary : isToday ? t.primarySoft : t.groupedCard,
                     borderColor: isToday && !isCurrent ? t.primary : '#00000000',
                     cornerRadius: 16,
                   }}
                 >
-                  <T weight="semibold" color={isCurrent ? t.onPrimary : isToday ? t.primaryText : t.foreground} numberOfLines={1}>{name}</T>
-                  <T size="caption" color={isCurrent ? t.onPrimary : t.secondary} numberOfLines={1}>{spans[i]!}</T>
+                  <T weight="semibold" color={isCurrent ? t.onPrimary : isToday ? t.primaryText : t.foreground} maxScale={wide ? 1 : undefined} numberOfLines={1}>{name}</T>
+                  <T size="caption" color={isCurrent ? t.onPrimary : t.secondary} maxScale={wide ? 1 : undefined} numberOfLines={1}>{spans[i]!}</T>
                 </Pressable>
               </View>
             )
@@ -131,6 +133,7 @@ const yearRenderers: ListRenderers<YearRows> = {
 /** The full year list, centred on the current year; shared with the date converter. */
 export function YearList({ min, max, year, lang, dark, onPick }: { min: number; max: number; year: number; lang: Lang; dark: boolean; onPick: (y: number) => void }) {
   pickYear = onPick
+  const { wide, h } = useWindow()
   const [source] = useState(() => {
     const s = new ListDataSource<YearRows>({ isContentEqualByType: { year: (a, b) => a.data.on === b.data.on && a.data.label === b.data.label && a.data.dark === b.data.dark } })
     const items = []
@@ -144,7 +147,7 @@ export function YearList({ min, max, year, lang, dark, onPick }: { min: number; 
       renderers={yearRenderers}
       anchorItem={{ type: 'year', key: String(year), alignment: 0.5 }}
       estimatedItemSize={48}
-      layout={{ height: 312, flex: 0 }}
+      layout={{ height: wide ? Math.min(312, h * 0.42) : 312, flex: 0 }}
       showsVerticalScrollIndicator={false}
     />
   )
