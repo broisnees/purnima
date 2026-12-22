@@ -478,12 +478,18 @@ function IconSetPicker({ lang, value }: { lang: Lang; value: IconSet }) {
   )
 }
 
+/** The body size the Large and easy switch sets. */
+const EASY_SIZE = 20
+
 function TextSection({ lang }: { lang: Lang }) {
   const t = useTheme()
   const s = useSettings()
   const at = Math.max(0, BODY_SIZES.indexOf(s.textSize as (typeof BODY_SIZES)[number]))
   return (
     <Section title={tr('text', lang)}>
+      {/* One switch for anyone who finds the text small, before the finer controls. */}
+      <SwitchRow label={tr('easyView', lang)} description={tr('easyViewHint', lang)} value={s.textSize >= EASY_SIZE} onChange={(v) => updateSettings({ textSize: v ? EASY_SIZE : 16 })} />
+      <Separator />
       <View layout={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14, gap: 4 }}>
         <T size="headline">{tr('textSample', lang)}</T>
         <T size="sm" color={t.secondary}>{tr('textSampleHint', lang)}</T>

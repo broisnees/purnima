@@ -390,6 +390,8 @@ const STRINGS = {
   searchPastOn: { en: 'Including the last 2 years', ne: 'पछिल्ला २ वर्ष पनि' },
   moonSearch: { en: 'Drag to spin · double-tap to reset', ne: 'घुमाउन तान्नुहोस् · पहिलेकै ठाउँमा ल्याउन दुई पटक थिच्नुहोस्' },
   moon: { en: 'Moon', ne: 'चन्द्रमा' },
+  easyView: { en: 'Large and easy', ne: 'ठूलो र सजिलो' },
+  easyViewHint: { en: 'Bigger text and icons on every screen.', ne: 'हरेक स्क्रिनमा ठूला अक्षर र आइकन।' },
   panchang: { en: 'Panchang', ne: 'पञ्चाङ्ग' },
   yoga: { en: 'Yoga', ne: 'योग' },
   karana: { en: 'Karana', ne: 'करण' },
