@@ -36,7 +36,6 @@ import type { RootNav } from './routes'
 import { Timeline, type Landing } from './Timeline'
 import { TodayView } from './TodayView'
 import { LunarView } from './LunarView'
-import { createNote } from '../state/notes'
 import { openDayActions } from '../ui/DayActions'
 import { TithiSchedule } from '../ui/TithiSchedule'
 import { openDateConverter } from '../ui/DateConverter'
@@ -86,8 +85,6 @@ export function CalendarScreen() {
     v.setScale(0.985, 0.985, 1)
     v.animate(0.2, AnimationCurve.EaseOut, () => { v.opacity = 1; v.setScale(1, 1, 1) }).startAnimation()
   }, [day])
-  const newDatedNote = (d: number) =>
-    once(() => nav.push('Note', { id: createNote(`${weekdayName(d, lang)}, ${primary === 'bs' ? bsLabel(d, lang, true) : adLabel(d, lang, true)}\n\n`).id }))
   return (
     <View ref={wrap} layout={{ flex: 1 }}>
       {day ? (
@@ -99,7 +96,6 @@ export function CalendarScreen() {
           onSearch={() => once(() => nav.push('Search'))}
           onSettings={() => once(() => nav.push('Settings'))}
           onAdd={(d) => once(() => nav.push('Reminder', { day: d }))}
-          onNote={newDatedNote}
           onRoutineNew={(d) => once(() => nav.push('Routine', { day: d }))}
           onOpen={(id) => once(() => nav.push('Reminder', { id }))}
           onRoutine={(id) => once(() => nav.push('Routine', { id }))}
@@ -362,15 +358,12 @@ function MonthScreen() {
   const pickFromTimeline = (day: number) => setSelected(day)
 
   const addOn = (day: number) => once(() => nav.push('Reminder', { day }))
-  const addNoteOn = (day: number) =>
-    once(() => nav.push('Note', { id: createNote(`${weekdayName(day, lang)}, ${primary === 'bs' ? bsLabel(day, lang, true) : adLabel(day, lang, true)}\n\n`).id }))
-  // Quick add (header + or long press on a day): reminder, routine or a note dated that day.
+  // Quick add (header + or long press on a day): a reminder or routine dated that day.
   const dayActions = (day: number) => {
     setSelected(day)
     openDayActions(day, lang, primary, {
       reminder: addOn,
       routine: (d) => once(() => nav.push('Routine', { day: d })),
-      note: addNoteOn,
     })
   }
   const select = (day: number) => {
@@ -512,7 +505,7 @@ function MonthScreen() {
             ))}
           </View>
           <View ref={panelsRef}>
-          <DayDetail day={detailDay} today={today} lang={lang} primary={primary} dataVersion={remindersVersion + syncVersion + routinesVersion} onAdd={() => addOn(selected)} onNote={() => addNoteOn(selected)} onOpen={(id) => once(() => nav.push('Reminder', { id }))} onRoutine={(id) => once(() => nav.push('Routine', { id }))} />
+          <DayDetail day={detailDay} today={today} lang={lang} primary={primary} dataVersion={remindersVersion + syncVersion + routinesVersion} onAdd={() => addOn(selected)} onOpen={(id) => once(() => nav.push('Reminder', { id }))} onRoutine={(id) => once(() => nav.push('Routine', { id }))} />
           {highlights.length > 0 && (
             <View layout={{ paddingHorizontal: 16, paddingTop: 24, gap: 8 }}>
               <T size="footnote" weight="semibold" color={t.secondary} layout={{ paddingHorizontal: 4 }}>{tr('thisMonth', lang)}</T>
@@ -547,7 +540,7 @@ function otherRangeLabel(first: number, last: number, primary: 'bs' | 'ad', lang
 const NO_ROUTINES: readonly Routine[] = []
 
 function DayDetail({
-  day, today, lang, primary, dataVersion, onAdd, onNote, onOpen, onRoutine,
+  day, today, lang, primary, dataVersion, onAdd, onOpen, onRoutine,
 }: {
   day: number
   today: number
@@ -556,7 +549,6 @@ function DayDetail({
   /** Changes when reminders, routines or synced calendars change. */
   dataVersion: number
   onAdd: () => void
-  onNote: () => void
   onOpen: (id: string) => void
   onRoutine: (id: string) => void
 }) {
@@ -607,14 +599,9 @@ function DayDetail({
             <T size="title" weight="bold" color={holiday ? t.holiday : t.foreground}>{primaryDate}</T>
             <T size="sm" color={t.secondary}>{otherDate}</T>
           </View>
-          <View layout={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable onPress={onNote} haptic="light" pressScale={0.88} layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.selected, cornerRadius: 22 }}>
-              <Icon name="notes" size={20} color={t.foreground} />
-            </Pressable>
-            <Pressable onPress={onAdd} haptic="light" pressScale={0.88} layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.primary, cornerRadius: 22 }}>
-              <Icon name="plus" size={22} color={t.onPrimary} />
-            </Pressable>
-          </View>
+          <Pressable onPress={onAdd} haptic="light" pressScale={0.88} layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.primary, cornerRadius: 22 }}>
+            <Icon name="plus" size={22} color={t.onPrimary} />
+          </Pressable>
         </View>
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Icon name="moon" size={18} color={t.iconMuted} />

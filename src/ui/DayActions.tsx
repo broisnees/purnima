@@ -1,5 +1,5 @@
 /**
- * Long press on a day in the timeline or lunar list: add a reminder, a routine or a note for it.
+ * Long press on a day: add a reminder or a routine for it.
  */
 
 import { View } from 'nitro-ui-renderer'
@@ -14,7 +14,6 @@ import { useTheme } from './theme'
 export interface DayActionHandlers {
   readonly reminder: (day: number) => void
   readonly routine: (day: number) => void
-  readonly note: (day: number) => void
 }
 
 export function openDayActions(day: number, lang: Lang, primary: 'bs' | 'ad', on: DayActionHandlers) {
@@ -29,7 +28,6 @@ function DayActions({ day, lang, primary, on }: { day: number; lang: Lang; prima
   const rows = [
     { icon: 'bell', label: tr('addReminder', lang), run: on.reminder },
     { icon: 'alarm', label: tr('addRoutine', lang), run: on.routine },
-    { icon: 'notes', label: tr('addNote', lang), run: on.note },
   ] as const
   return (
     <View layout={{ paddingHorizontal: 16, gap: 10 }}>

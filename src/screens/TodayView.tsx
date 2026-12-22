@@ -40,7 +40,7 @@ const FESTIVE_IDS = new Set(['dashain', 'tihar', 'newyear', 'holi', 'christmas']
 const played = new Set<string>()
 
 export function TodayView({
-  today, lang, primary, remindersVersion, onSearch, onSettings, onAdd, onNote, onRoutineNew, onOpen, onRoutine,
+  today, lang, primary, remindersVersion, onSearch, onSettings, onAdd, onRoutineNew, onOpen, onRoutine,
 }: {
   today: number
   lang: Lang
@@ -49,7 +49,6 @@ export function TodayView({
   onSearch: () => void
   onSettings: () => void
   onAdd: (day: number) => void
-  onNote: (day: number) => void
   onRoutineNew: (day: number) => void
   onOpen: (id: string) => void
   onRoutine: (id: string) => void
@@ -254,14 +253,14 @@ export function TodayView({
               <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{tr('addReminder', lang)}</T>
             </Pressable>
             <Pressable
-              onPress={() => onNote(day)}
+              onPress={() => onRoutineNew(day)}
               haptic="light"
               pressScale={0.97}
               layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14 }}
               style={{ background: t.groupedCard, cornerRadius: 16 }}
             >
-              <Icon name="notes" size={18} color={t.primaryText} />
-              <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{tr('addNote', lang)}</T>
+              <Icon name="alarm" size={22} color={t.primaryText} />
+              <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{tr('addRoutine', lang)}</T>
             </Pressable>
           </View>
 

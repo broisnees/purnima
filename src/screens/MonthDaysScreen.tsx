@@ -16,8 +16,6 @@ import { useWeek } from '../state/week'
 import { Empty, Header, IconButton, Page } from '../ui/components'
 import { openDayActions } from '../ui/DayActions'
 import { SheetHost } from '../ui/Sheet'
-import { createNote } from '../state/notes'
-import { adLabel, bsLabel, weekdayName } from '../lib/format'
 import { once } from '../lib/once'
 import { FILTERS, MonthDays, filterRenderers, monthHighlights, onFilter, type Filter, type FilterRows, type GlanceKind } from '../ui/MonthGlance'
 import { T } from '../ui/T'
@@ -56,11 +54,10 @@ export function MonthDaysScreen() {
     .filter(([n]) => n > 0).slice(0, 3).map(([n, one, many]) => `${digits(n, lang)} ${tr(n === 1 ? one : many, lang)}`).join(' · ')
   const months = primary === 'bs' ? BS_MONTHS[lang] : AD_MONTHS[lang]
 
-  // The same quick add as a long press on a calendar day: reminder, routine or a note dated that day.
+  // The same quick add as a long press on a calendar day: a reminder or routine dated that day.
   const add = (day: number) => openDayActions(day, lang, primary, {
     reminder: (d) => once(() => nav.push('Reminder', { day: d })),
     routine: (d) => once(() => nav.push('Routine', { day: d })),
-    note: (d) => once(() => nav.push('Note', { id: createNote(`${weekdayName(d, lang)}, ${primary === 'bs' ? bsLabel(d, lang, true) : adLabel(d, lang, true)}\n\n`).id })),
   })
 
   const pick = (day: number) => {

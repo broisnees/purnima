@@ -322,7 +322,7 @@ const STRINGS = {
   iconFontRound: { en: 'Round', ne: 'गोलो' },
   iconFontClassic: { en: 'Classic', ne: 'क्लासिक' },
   iconFontClean: { en: 'Clean', ne: 'सफा' },
-  monthDaysHint: { en: 'Tap a day to see it on the calendar. Press and hold to add a reminder, routine or note on that day.', ne: 'पात्रोमा हेर्न दिन थिच्नुहोस्। त्यो दिनमा रिमाइन्डर, दिनचर्या वा नोट थप्न थिचिराख्नुहोस्।' },
+  monthDaysHint: { en: 'Tap a day to see it on the calendar. Press and hold to add a reminder or routine on that day.', ne: 'पात्रोमा हेर्न दिन थिच्नुहोस्। त्यो दिनमा रिमाइन्डर वा दिनचर्या थप्न थिचिराख्नुहोस्।' },
   thisMonth: { en: 'This month', ne: 'यो महिना' },
   // Grouped settings
   app: { en: 'App', ne: 'एप' },

@@ -95,7 +95,7 @@ export function MonthDays({ items, lang, primary, onPick, onAdd }: {
   lang: Lang
   primary: 'bs' | 'ad'
   onPick: (day: number) => void
-  /** Adds a reminder, routine or note on a day, from a long press on any of its rows. */
+  /** Adds a reminder or routine on a day, from a long press on any of its rows. */
   onAdd?: (day: number) => void
 }) {
   const t = useTheme()
