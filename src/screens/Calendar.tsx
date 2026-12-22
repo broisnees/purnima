@@ -197,6 +197,8 @@ function MonthScreen() {
   live.current = { go, goToday, goTo, ref, primary, today }
 
   const gridRef = useRef<ViewRef>(null)
+  /** The day card and month list under the grid. */
+  const panelsRef = useRef<ViewRef>(null)
   // A month opens at the top. A ScrollView has no scroll-to, so when the grid is mostly scrolled away
   // the new month gets a fresh one; closer than that the grid is in view and keeps its cells.
   const scrollY = useRef(0)
@@ -229,12 +231,18 @@ function MonthScreen() {
     m.busy = true
     const width = v.getFrame().width
     v.animate(0.1, AnimationCurve.EaseIn, () => { v.setTranslation(-dir * width * 0.28, 0, 0); v.opacity = 0 }).startAnimation()
+    // A month with more or fewer weeks moves everything below the grid, and the panels follow a few
+    // frames later. They fade out with the old month and back in once the new one has settled.
+    const old = panelsRef.current
+    old?.animate(0.1, AnimationCurve.EaseIn, () => { old.opacity = 0 }).startAnimation()
     setTimeout(() => {
       ;(apply ?? (() => live.current.go(dir)))()
       haptic('selection')
       v.setTranslation(dir * width * 0.28, 0, 0)
       v.animateSpring(SPRING.settle[0], SPRING.settle[1], () => { v.setTranslation(0, 0, 0); v.opacity = 1 }).startAnimation()
       setTimeout(() => {
+        const panels = panelsRef.current
+        panels?.animate(0.16, AnimationCurve.EaseOut, () => { panels.opacity = 1 }).startAnimation()
         m.busy = false
         if (m.queued !== 0) {
           const q = m.queued
@@ -381,7 +389,9 @@ function MonthScreen() {
   const onCellLong = useCallback((day: number) => handlers.current.dayActions(day), [])
 
   const detailDay = useLagged(selected, 16)
-  const listModel = useLagged(model, 90)
+  // The list trails a month flip; new data for the month already shown lands with the grid, in one frame.
+  const laggedModel = useLagged(model, 90)
+  const listModel = laggedModel.id === model.id ? model : laggedModel
   const highlights = useMemo(() => (calView === 'grid' ? monthHighlights(listModel, lang, t) : []), [calView, listModel, lang, t])
 
   // Back to today floats at the bottom centre whenever viewing another month or another selected day.
@@ -501,6 +511,7 @@ function MonthScreen() {
               />
             ))}
           </View>
+          <View ref={panelsRef}>
           <DayDetail day={detailDay} today={today} lang={lang} primary={primary} dataVersion={remindersVersion + syncVersion + routinesVersion} onAdd={() => addOn(selected)} onNote={() => addNoteOn(selected)} onOpen={(id) => once(() => nav.push('Reminder', { id }))} onRoutine={(id) => once(() => nav.push('Routine', { id }))} />
           {highlights.length > 0 && (
             <View layout={{ paddingHorizontal: 16, paddingTop: 24, gap: 8 }}>
@@ -508,6 +519,7 @@ function MonthScreen() {
               <MonthDays items={highlights} lang={lang} primary={primary} onPick={setSelected} />
             </View>
           )}
+          </View>
         </ScrollViewContent>
       </ScrollView>
       {todayFab}
