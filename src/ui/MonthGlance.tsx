@@ -1,6 +1,6 @@
 /**
- * The month at a glance: its public holidays, festivals and tithis (Purnima, Aunsi, Ekadashi) in
- * date order. The This month page (screens/MonthDays) and the grid's list under the month share
+ * The month at a glance: its public holidays, festivals, events from followed calendars and tithis
+ * (Purnima, Aunsi, Ekadashi) in date order. The This month tab and page (screens/MonthDays) and the grid's list under the month share
  * these rows.
  */
 
@@ -21,7 +21,8 @@ import { Pressable } from './Pressable'
 import { T } from './T'
 import { useTheme, type Theme } from './theme'
 
-export type GlanceKind = 'holiday' | 'festival' | 'moon'
+/** `event` is a followed organisation's event that is not a day off. */
+export type GlanceKind = 'holiday' | 'festival' | 'event' | 'moon'
 
 export interface GlanceItem {
   readonly key: string
@@ -42,12 +43,13 @@ const MOON_TITHIS = new Set([10, 14, 25, 29])
 /** Every highlight of the month in date order: holidays first on a shared day, moon days last. */
 export function monthHighlights(model: MonthModel, lang: Lang, t: Theme): GlanceItem[] {
   const out: GlanceItem[] = []
-  const rank: Record<GlanceKind, number> = { holiday: 0, festival: 1, moon: 2 }
+  const rank: Record<GlanceKind, number> = { holiday: 0, festival: 1, event: 2, moon: 3 }
   for (const f of model.festivals) {
     const tone = eventTone(f, t)
-    const org = f.source !== undefined && f.source !== 'core' ? orgProfile(f.source)?.name : undefined
+    const followed = f.source !== undefined && f.source !== 'core'
+    const org = followed ? orgProfile(f.source)?.name : undefined
     out.push({
-      key: `f:${f.day}:${f.id ?? f.en}`, day: f.day, kind: f.holiday ? 'holiday' : 'festival',
+      key: `f:${f.day}:${f.id ?? f.en}`, day: f.day, kind: f.holiday ? 'holiday' : followed ? 'event' : 'festival',
       title: lang === 'ne' ? f.ne : f.en, org, source: f.source, icon: festivalIcon(f), fg: tone.fg, bg: tone.bg,
     })
   }
@@ -64,10 +66,11 @@ export function monthHighlights(model: MonthModel, lang: Lang, t: Theme): Glance
 }
 
 export type Filter = 'all' | GlanceKind
-export const FILTERS: readonly { value: Filter; label: 'searchAll' | 'glanceHolidays' | 'glanceFestivals' | 'glanceMoon' }[] = [
+export const FILTERS: readonly { value: Filter; label: 'searchAll' | 'glanceHolidays' | 'glanceFestivals' | 'glanceEvents' | 'glanceMoon' }[] = [
   { value: 'all', label: 'searchAll' },
   { value: 'holiday', label: 'glanceHolidays' },
   { value: 'festival', label: 'glanceFestivals' },
+  { value: 'event', label: 'glanceEvents' },
   { value: 'moon', label: 'glanceMoon' },
 ]
 

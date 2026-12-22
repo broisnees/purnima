@@ -51,8 +51,9 @@ export function MonthDaysScreen() {
   }, [chips, filter, lang, t.dark])
 
   const count = (k: GlanceKind) => items.filter((i) => i.kind === k).length
-  const summary = ([[count('holiday'), 'holidaysCount'], [count('festival'), 'festivalsCount'], [count('moon'), 'moonDaysCount']] as const)
-    .filter(([n]) => n > 0).map(([n, k]) => `${digits(n, lang)} ${tr(k, lang)}`).join(' · ')
+  // The line under the title has room for three counts; tithis, there every month, give way first.
+  const summary = ([[count('holiday'), 'holidayCount', 'holidaysCount'], [count('festival'), 'festivalCount', 'festivalsCount'], [count('event'), 'event', 'events'], [count('moon'), 'moonDaysCount', 'moonDaysCount']] as const)
+    .filter(([n]) => n > 0).slice(0, 3).map(([n, one, many]) => `${digits(n, lang)} ${tr(n === 1 ? one : many, lang)}`).join(' · ')
   const months = primary === 'bs' ? BS_MONTHS[lang] : AD_MONTHS[lang]
 
   // The same quick add as a long press on a calendar day: reminder, routine or a note dated that day.
