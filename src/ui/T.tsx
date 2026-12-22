@@ -118,8 +118,8 @@ function hasDevanagari(children: unknown): boolean {
   return false
 }
 
-/** T3 mobile's type scale (16 pt body). */
-export const SIZE = { micro: 11, caption: 12, footnote: 13, sm: 14, body: 16, headline: 18, title: 21, large: 28, display: 34 } as const
+/** The type scale at a 16 pt body. Nothing people read is under 12 pt, so older eyes manage without the text size slider. */
+export const SIZE = { micro: 12, caption: 13, footnote: 14, sm: 15, body: 16, headline: 19, title: 23, large: 28, display: 34 } as const
 export type Size = keyof typeof SIZE
 
 type Props = Omit<ComponentProps<typeof Text>, 'font' | 'fontWeight' | 'fontSize'> & {
