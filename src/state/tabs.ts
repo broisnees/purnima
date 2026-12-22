@@ -1,8 +1,16 @@
-/** Tapping the tab that is already open: the screen goes back to today, like iOS's tap-to-top. */
+/**
+ * Tab requests between screens. Tapping the tab that is already open sends its screen back to today,
+ * like iOS's tap-to-top; a screen can also open another tab.
+ */
 
 import { useEffect, useRef } from 'react'
 
 export type TabId = 'calendar' | 'routine' | 'reminders' | 'notes'
+
+let open = (_tab: TabId) => {}
+/** Home registers how a tab opens. */
+export function onOpenTab(f: (tab: TabId) => void) { open = f }
+export function openTab(tab: TabId) { open(tab) }
 
 const listeners = new Map<TabId, Set<() => void>>()
 

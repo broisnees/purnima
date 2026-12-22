@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimationCurve, View, useSafeAreaInsets, type ViewRef } from 'nitro-ui-renderer'
 import { tr } from '../lib/i18n'
 import { useShownOccasion } from '../state/occasion'
-import { reselectTab } from '../state/tabs'
+import { onOpenTab, reselectTab } from '../state/tabs'
 import { useSettings } from '../state/settings'
 import { EffectHost, claimLaunchEffect, playEffect } from '../ui/Effects'
 import { haptic } from '../ui/feedback'
@@ -80,6 +80,8 @@ export function Home() {
     setTab(next)
     settingsStore.set(TAB_KEY, next)
   }
+
+  onOpenTab((next) => { if (next !== tab) select(next) })
 
   const index = TABS.findIndex((x) => x.id === tab)
   useLayoutEffect(() => {
