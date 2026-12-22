@@ -14,6 +14,8 @@ import { RoutineEditor } from './screens/RoutineEditor'
 import { CalendarsScreen } from './screens/Calendars'
 // Registers holiday alerts with the alarm engine before the first reschedule runs.
 import './state/holidayAlerts'
+// Applies my working days before the first month is built.
+import './state/workDays'
 
 const Stack = createStackNavigator<RootRoutes>()
 

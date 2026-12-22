@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from 'react'
 import type { OrgProfile } from '../../shared/api'
 import { weekday } from '../lib/bs'
+import { eventsOn, isWorked } from '../lib/remote'
 import { getSettings, subscribeSettings } from './settings'
 import { orgProfile, subscribeSync } from './sync'
 import { Signal } from './storage'
@@ -69,8 +70,16 @@ export function useWeek(): Week {
   return week
 }
 
+/** A weekly day off, unless I marked that date as a working day. */
 export function isWeekend(w: Week, day: number): boolean {
-  return (w.weekend & (1 << weekday(day))) !== 0
+  return (w.weekend & (1 << weekday(day))) !== 0 && !isWorked(day)
+}
+
+/** `off`: a holiday or weekly day off. `worked`: one I marked as a working day. */
+export function dayStatus(w: Week, day: number): 'off' | 'worked' | 'normal' {
+  const weekly = (w.weekend & (1 << weekday(day))) !== 0
+  const off = weekly || eventsOn(day).some((f) => f.holiday || f.worked === true)
+  return !off ? 'normal' : isWorked(day) ? 'worked' : 'off'
 }
 
 /** The seven days of the week that holds `day`. */

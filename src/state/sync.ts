@@ -440,6 +440,11 @@ export function useSyncVersion(): number {
   return useSyncExternalStore(signal.subscribe, signal.getVersion)
 }
 
+/** For changes made on the phone that every calendar view must redraw for (my working days). */
+export function calendarDataChanged() {
+  dataSignal.emit()
+}
+
 /** For stores derived from synced data (an organisation's published week). */
 export const subscribeSync = dataSignal.subscribe
 

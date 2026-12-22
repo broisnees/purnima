@@ -28,6 +28,8 @@ export interface Festival {
   readonly ne: string
   /** Public holiday (red in the grid). */
   readonly holiday: boolean
+  /** A holiday on a day I marked as a working day; `holiday` is then false. */
+  readonly worked?: boolean
   /** Where it came from: undefined for the computed calendar, `core`, or an organisation slug. */
   readonly source?: string
   /** Server event id, for remote events. */
