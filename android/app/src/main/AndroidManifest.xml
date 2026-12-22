@@ -16,7 +16,27 @@
     android:roundIcon="@mipmap/ic_launcher"
     android:allowBackup="true"
     android:theme="@style/NitroUITheme">
-    <activity android:name=".MainActivity" android:theme="@style/Theme.Purnima.Splash" android:enableOnBackInvokedCallback="true" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
+    <activity android:name=".MainActivity" android:theme="@style/Theme.Purnima.Splash" android:enableOnBackInvokedCallback="true" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden">
+      <!-- Links to follow a calendar: purnima://follow/<slug>, purnima://join/<code>, purnima://i/<invite>. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="purnima" android:host="follow" />
+        <data android:scheme="purnima" android:host="join" />
+        <data android:scheme="purnima" android:host="i" />
+      </intent-filter>
+      <!-- The same on the website, whose /.well-known/assetlinks.json names this app. -->
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" />
+        <data android:host="purnima.safis.fyi" />
+        <data android:pathPrefix="/follow/" />
+        <data android:pathPrefix="/join/" />
+        <data android:pathPrefix="/i/" />
+      </intent-filter>
     </activity>
     <activity-alias android:name=".IconInk" android:targetActivity=".MainActivity"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
