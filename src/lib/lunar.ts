@@ -86,6 +86,7 @@ export interface LunarMonthModel {
 
 const COPY = {
   allDays: { en: 'All days', ne: 'सबै दिन' },
+  keyDates: { en: 'Key dates', ne: 'मुख्य तिथि' },
   keyDays: { en: 'Key days', ne: 'विशेष दिन' },
   lunarMonth: { en: 'Lunar month', ne: 'चन्द्रमास' },
   waxing: { en: 'Waxing', ne: 'बढ्दो चन्द्रमा' },
@@ -93,7 +94,6 @@ const COPY = {
   vriddhi: { en: 'Repeated tithi', ne: 'वृद्धि तिथि' },
   kshaya: { en: 'Skipped', ne: 'क्षय' },
   adhik: { en: 'Adhik', ne: 'अधिक' },
-  selected: { en: 'Selected', ne: 'छानिएको' },
   noKeyDays: { en: 'No key lunar days or events in this month', ne: 'यो महिनामा मुख्य तिथि वा कार्यक्रम छैनन्' },
 } as const
 
