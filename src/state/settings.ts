@@ -104,11 +104,15 @@ export interface Settings {
   readonly showRoutines: boolean
   /** Days before today drawn faded on the month grid and the timeline. */
   readonly fadePast: boolean
+  /** The moon screensaver: turn with the phone, or stay upright or sideways. */
+  readonly saverTurn: 'auto' | 'portrait' | 'landscape'
+  /** Time, Nepali date and tithi beside the screensaver's moon. */
+  readonly saverClock: boolean
 }
 
 const DEFAULTS: Settings = {
   lang: 'en', theme: 'system', palette: 'classic', occasionTheme: true, occasionPick: '', font: 'dm-sans', fontNe: 'same', textSize: 16, iconSet: 'tabler', primary: 'bs', weekStart: 0, weekend: [0, 6], weekFrom: DEFAULT_ORGS[0] ?? '',
-  calView: 'day', cells: DEFAULT_CELLS, timeline: DEFAULT_TIMELINE, dayBadge: 'off', celebrate: true, holidayAlerts: 'holidays', showRoutines: true, fadePast: true,
+  calView: 'day', cells: DEFAULT_CELLS, timeline: DEFAULT_TIMELINE, dayBadge: 'off', celebrate: true, holidayAlerts: 'holidays', showRoutines: true, fadePast: true, saverTurn: 'auto', saverClock: true,
 }
 
 function load(): Settings {

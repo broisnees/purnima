@@ -16,6 +16,8 @@ import { CalendarsScreen } from './screens/Calendars'
 import './state/holidayAlerts'
 // Applies my working days before the first month is built.
 import './state/workDays'
+// Hands the screensaver its choices, for Android's own screen saver as well.
+import './state/moonSaver'
 
 const Stack = createStackNavigator<RootRoutes>()
 
