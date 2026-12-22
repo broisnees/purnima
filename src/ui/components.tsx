@@ -165,6 +165,11 @@ export function Row({
   return onPress ? <Pressable onPress={onPress} pressScale={0.985}>{body}</Pressable> : body
 }
 
+/** A setting that is on or off. The whole row flips it, so a tap beside the small switch still counts. */
+export function SwitchRow({ value, onChange, ...row }: { label: string; description?: string; icon?: IconName; value: boolean; onChange: (v: boolean) => void }) {
+  return <Row {...row} trailing={<Toggle value={value} onChange={onChange} />} onPress={() => { feel('selection'); onChange(!value) }} />
+}
+
 /** Equal-width options on a pill track; the selected one sits on a raised thumb. */
 export function Segmented<V extends string | number>({
   options, value, onChange,

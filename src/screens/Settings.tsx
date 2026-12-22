@@ -22,7 +22,7 @@ import { VIEWS } from '../ui/ViewSwitch'
 import { TimelinePreview } from './Timeline'
 import { OccasionsPage } from './Occasions'
 import { WallpaperPicker } from '../ui/WallpaperPicker'
-import { Header, IconButton, Page, Row, Section, Segmented, Separator, StepSlider, Toggle } from '../ui/components'
+import { Header, IconButton, Page, Row, Section, Segmented, Separator, SwitchRow, StepSlider, Toggle } from '../ui/components'
 import { DayCell, decorate } from '../ui/DayCell'
 import { isIOS } from '../ui/feedback'
 import { Pressable } from '../ui/Pressable'
@@ -173,9 +173,9 @@ function PageBody({ page, lang }: { page: SettingsPageId; lang: Lang }) {
             <Separator />
             <WeatherToggle lang={lang} />
             <Separator />
-            <Row label={tr('fadePast', lang)} description={tr('fadePastHint', lang)} trailing={<Toggle value={s.fadePast} onChange={(v) => updateSettings({ fadePast: v })} />} />
+            <SwitchRow label={tr('fadePast', lang)} description={tr('fadePastHint', lang)} value={s.fadePast} onChange={(v) => updateSettings({ fadePast: v })} />
             <Separator />
-            <Row label={tr('showRoutines', lang)} description={tr('showRoutinesHint', lang)} trailing={<Toggle value={s.showRoutines} onChange={(v) => updateSettings({ showRoutines: v })} />} />
+            <SwitchRow label={tr('showRoutines', lang)} description={tr('showRoutinesHint', lang)} value={s.showRoutines} onChange={(v) => updateSettings({ showRoutines: v })} />
           </Section>
           {!isIOS() && (
             <Section title={tr('dayBadge', lang)} footer={tr('dayBadgeHint', lang)}>
@@ -304,14 +304,14 @@ function DayCellsPage({ lang }: { lang: Lang }) {
             {p.tithi !== 'none' && (
               <>
                 <Separator />
-                <Row label={tr('tithiKeyOnly', lang)} description={tr('tithiKeyOnlyHint', lang)} trailing={<Toggle value={p.tithiKeyOnly} onChange={(v) => updateCells({ tithiKeyOnly: v })} />} />
+                <SwitchRow label={tr('tithiKeyOnly', lang)} description={tr('tithiKeyOnlyHint', lang)} value={p.tithiKeyOnly} onChange={(v) => updateCells({ tithiKeyOnly: v })} />
               </>
             )}
           </Section>
           <Section>
-            <Row icon="calendar" label={tr('cellOther', lang)} description={tr('cellOtherHint', lang)} trailing={<Toggle value={p.other} onChange={(v) => updateCells({ other: v })} />} />
-            <Separator inset={66} />
-            <Row icon="circle" label={tr('cellDots', lang)} description={tr('cellDotsHint', lang)} trailing={<Toggle value={p.dots} onChange={(v) => updateCells({ dots: v })} />} />
+            <SwitchRow icon="calendar" label={tr('cellOther', lang)} description={tr('cellOtherHint', lang)} value={p.other} onChange={(v) => updateCells({ other: v })} />
+            <Separator inset={74} />
+            <SwitchRow icon="circle" label={tr('cellDots', lang)} description={tr('cellDotsHint', lang)} value={p.dots} onChange={(v) => updateCells({ dots: v })} />
           </Section>
           <Section>
             <Row label={tr('resetCells', lang)} labelColor={t.primaryText} onPress={() => updateSettings({ cells: DEFAULT_CELLS })} />
@@ -335,7 +335,7 @@ function TimelinePage({ lang }: { lang: Lang }) {
   const from = Math.max(model.first, Math.min(today - 1, model.last - 2))
   const toggle = (label: StringKey, hint: StringKey | undefined, value: boolean, set: (v: boolean) => void, icon?: IconName) => (
     <Row icon={icon} iconColor={t.foreground} iconBackground="#00000000" label={tr(label, lang)} description={hint !== undefined ? tr(hint, lang) : undefined}
-      trailing={<Toggle value={value} onChange={set} />} />
+      trailing={<Toggle value={value} onChange={set} />} onPress={() => set(!value)} />
   )
   return (
     <View layout={{ flex: 1 }}>
@@ -706,5 +706,5 @@ function DayPicker({ lang, days, isOn, onColor, onText, onPick }: {
 /** Local weather on the Day view; off forgets the stored location. */
 function WeatherToggle({ lang }: { lang: Lang }) {
   const w = useWeather()
-  return <Row label={tr('weatherSetting', lang)} description={tr('weatherSettingHint', lang)} trailing={<Toggle value={w.enabled} onChange={setWeatherEnabled} />} />
+  return <SwitchRow label={tr('weatherSetting', lang)} description={tr('weatherSettingHint', lang)} value={w.enabled} onChange={setWeatherEnabled} />
 }
