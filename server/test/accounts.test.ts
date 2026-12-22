@@ -117,6 +117,18 @@ describe('accounts', () => {
     expect((await call('GET', '/v1/sync?c=team-a:0')).body.sources[0].locked).toBe(true)
   })
 
+  test('follow pages open the app; hidden calendars show only through their code or invite', async () => {
+    const { call, signIn } = setup()
+    const asha = await signIn({ sub: 'g-1', email: 'a@example.com', name: 'Asha' })
+    const { joinCode } = (await call('POST', '/v1/admin/orgs', { cookie: asha, body: { ...ORG, visibility: 'code' } })).body
+    expect((await call('GET', `/join/${joinCode}`)).text).toContain(`purnima://join/${joinCode}`)
+    expect((await call('GET', '/follow/team-a')).status).toBe(404)
+    expect((await call('GET', '/join/AAAA-AAAA')).status).toBe(404)
+    await call('PATCH', '/v1/admin/orgs/team-a', { cookie: asha, body: { visibility: 'invite' } })
+    expect((await call('GET', `/join/${joinCode}`)).status).toBe(404)
+    expect((await call('GET', '/.well-known/assetlinks.json')).body[0].target.package_name).toBe('app.purnima.calendar')
+  })
+
   test('team: editor link, editors edit events but cannot manage', async () => {
     const { call, signIn } = setup()
     const asha = await signIn({ sub: 'g-1', email: 'a@example.com', name: 'Asha' })

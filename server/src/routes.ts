@@ -120,19 +120,37 @@ function parseKeys(h: string | null): Map<string, string> {
 
 const esc = (v: string) => v.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`)
 
-/** The page a follow link opens in a browser. The app does the joining. */
-function invitePage(org: { name: string; about?: string; color: string } | null, link: string): string {
+/** The page a link to follow a calendar opens in a browser: a button into the app, which asks and does the following. */
+function followPage(org: { name: string; about?: string; color: string } | null, app: string, link: string, once: boolean): string {
   const body =
     org === null
-      ? '<h1>This link has expired</h1><p>It was already used or it ran out. Ask for a new one.</p>'
+      ? '<h1>This link does not work</h1><p>It was already used, it ran out, or the calendar is no longer open. Ask for a new one.</p>'
       : `<p class="k">You're invited to follow</p><h1 style="color:${esc(org.color)}">${esc(org.name)}</h1>${org.about ? `<p>${esc(org.about)}</p>` : ''}
-         <ol><li>Open the <b>Purnima</b> app.</li><li>Go to <b>Settings</b>, then <b>Calendars</b>, then <b>Join</b>.</li><li>Paste this link:</li></ol>
-         <code>${esc(link)}</code><p class="small">The link works once. Don't share it after you use it.</p>`
+         <p><a class="b" href="${esc(app)}">Open in Purnima</a></p>
+         <p class="small">Nothing happened? Open the app, go to <b>Settings</b>, then <b>Calendars</b>, and paste this link:</p>
+         <code>${esc(link)}</code>${once ? '<p class="small">The link works once. Don\'t share it after you use it.</p>' : ''}`
   return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Purnima invite</title>
 <style>body{font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:480px;margin:12vh auto;padding:0 20px;color:#111;background:#fcfcfc}
-@media(prefers-color-scheme:dark){body{background:#000;color:#f5f5f5}code{background:#111!important}}
+.b{display:inline-block;padding:12px 22px;border-radius:24px;background:#111;color:#fff;text-decoration:none;font-weight:600}
+@media(prefers-color-scheme:dark){body{background:#000;color:#f5f5f5}code{background:#111!important}.b{background:#f5f5f5;color:#111}}
 h1{margin:.2em 0 .4em;font-size:28px}.k{margin:0;color:#888;font-size:14px}code{display:block;padding:12px;border-radius:8px;background:#f0f0f0;word-break:break-all;font-size:13px}.small{font-size:13px;color:#888}</style>${body}`
 }
+
+const followResponse = (org: Parameters<typeof followPage>[0], app: string, link: string, once: boolean) =>
+  new Response(followPage(org, app, link, once), { status: org === null ? 404 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
+
+/** Lets Android open the links above in the app without asking. The Play signing key, then the key of the APK on GitHub. */
+const ASSET_LINKS = [{
+  relation: ['delegate_permission/common.handle_all_urls'],
+  target: {
+    namespace: 'android_app',
+    package_name: 'app.purnima.calendar',
+    sha256_cert_fingerprints: [
+      '5D:A9:CD:79:9C:F8:3B:10:76:26:89:81:2E:71:34:D9:21:22:6E:57:6C:F1:C4:51:E4:57:F8:F1:41:79:1B:5C',
+      '4C:B8:57:2C:32:E5:40:DF:B0:B0:C7:98:21:D9:A4:27:26:65:19:AC:6D:DC:95:D9:72:0E:97:D9:86:39:8C:DF',
+    ],
+  },
+}]
 
 /** `c=core:0,kmc-school:12` as ordered [source, cursor] pairs; 400 on anything else. */
 function parseCursors(c: string | null): [string, number][] {
@@ -749,9 +767,29 @@ export function createHandler(opts: HandlerOptions): App {
         const inv = await accounts.peekInvite(token)
         if (inv?.kind === 'editor') return new Response(null, { status: 302, headers: { Location: `/admin#/accept/${token}` } })
         const org = inv === null ? null : await store.findOrg(inv.slug)
-        return new Response(invitePage(org, `${publicUrl(c)}/i/${token}`), { status: org === null ? 404 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
+        return followResponse(org, `purnima://i/${token}`, `${publicUrl(c)}/i/${token}`, true)
       },
     ],
+
+    // Links that keep working: a public calendar by its slug, a hidden one by its join code.
+    [
+      'GET',
+      /^\/follow\/([a-z0-9][a-z0-9-]{1,39})$/,
+      async (c) => {
+        const slug = c.params[0]!
+        const org = await store.findOrg(slug)
+        return followResponse(org?.public ? org : null, `purnima://follow/${slug}`, `${publicUrl(c)}/follow/${slug}`, false)
+      },
+    ],
+    [
+      'GET',
+      /^\/join\/([A-Za-z0-9-]{4,16})$/,
+      async (c) => {
+        const code = c.params[0]!
+        return followResponse(await store.orgByJoinCode(code).catch(() => null), `purnima://join/${code}`, `${publicUrl(c)}/join/${code}`, false)
+      },
+    ],
+    ['GET', /^\/\.well-known\/assetlinks\.json$/, () => json(ASSET_LINKS, 200, { 'Cache-Control': 'public, max-age=3600' })],
 
     // Google sign-in for the dashboard.
     ['GET', /^\/v1\/auth$/, () => json({ google: google !== null })],
