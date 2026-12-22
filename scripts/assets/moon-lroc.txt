@@ -1,3 +1,10 @@
 moon-lroc.jpg: lunar color map from NASA's Scientific Visualization Studio CGI Moon Kit
 (https://svs.gsfc.nasa.gov/4720), built from Lunar Reconnaissance Orbiter data. Public domain;
 credit NASA's Scientific Visualization Studio.
+
+moon-hd.jpg, moon-slope-x.jpg, moon-slope-y.jpg: the 4K brightness map and the surface slopes for the
+in-app globe and the screensaver, from the same kit. I make them like this:
+  ffmpeg -i lroc_color_poles_4k.tif -vf "scale=out_range=full,format=gray" -q:v 4 moon-hd.jpg
+  ffmpeg -i ldem_16_uint.tif -vf scale=4096:2048:flags=area -pix_fmt gray16le -f rawvideo height.raw
+  gcc -O2 -o slopes scripts/moon-slopes.c -lm && ./slopes height.raw x.raw y.raw
+  ffmpeg -f rawvideo -pix_fmt gray -s 4096x2048 -i x.raw -q:v 4 moon-slope-x.jpg   (and y)
