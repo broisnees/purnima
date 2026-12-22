@@ -112,8 +112,8 @@ export function MonthDays({ items, lang, primary, onPick, onAdd }: {
         const sub = [first ? other : undefined, it.org].filter((x) => x !== undefined).join(' · ')
         return (
           <View key={it.key}>
-            {i > 0 && <Separator inset={first ? 0 : 74} />}
-            <View layout={{ flexDirection: 'row', alignItems: 'center' }} style={{ opacity: fadePast && past ? 0.45 : 1 }}>
+            {i > 0 && <Separator inset={first ? 0 : 84} />}
+            <View layout={{ flexDirection: 'row', alignItems: 'center' }} style={{ opacity: fadePast && past ? 0.6 : 1 }}>
             <Pressable
               onPress={() => onPick(it.day)}
               onLongPress={onAdd !== undefined ? () => onAdd(it.day) : undefined}
@@ -121,9 +121,9 @@ export function MonthDays({ items, lang, primary, onPick, onAdd }: {
               layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingRight: 14, paddingVertical: 8, minHeight: ROW }}
             >
               {/* The date tile once per day; a second item on the same day lines up under it. */}
-              <View layout={{ width: 48, alignItems: 'center' }}>
+              <View layout={{ width: 58, alignItems: 'center' }}>
                 {first && (
-                  <View layout={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }} style={{ background: n === 0 ? t.primary : t.selected, cornerRadius: 14 }}>
+                  <View layout={{ width: 58, minHeight: 58, paddingVertical: 3, alignItems: 'center', justifyContent: 'center' }} style={{ background: n === 0 ? t.primary : t.selected, cornerRadius: 14 }}>
                     <T size="caption" weight="medium" color={n === 0 ? t.onPrimary : t.secondary}>{WEEKDAYS_SHORT[lang][weekday(it.day)]!}</T>
                     <T size="headline" weight="bold" color={n === 0 ? t.onPrimary : it.kind === 'holiday' ? t.holiday : t.foreground}>{digits(num, lang)}</T>
                   </View>

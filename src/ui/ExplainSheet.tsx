@@ -128,7 +128,7 @@ function ExplainSheet({ topic, lang, scrolls }: { topic: Topic; lang: Lang; scro
         {e !== undefined && <T weight="medium">{e.summary[lang]}</T>}
         {topic.kind === 'tithi' && topic.note !== undefined && (
           <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 40 }} style={{ background: t.groupedCard, cornerRadius: 12 }}>
-            <Icon name="clock" size={16} color={t.secondary} />
+            <Icon name="clock" size={20} color={t.secondary} />
             <T size="sm" color={t.foreground} layout={{ flex: 1 }}>{topic.note}</T>
           </View>
         )}

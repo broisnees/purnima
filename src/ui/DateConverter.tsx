@@ -100,7 +100,7 @@ function DateConverter({ lang, primary, onOpen }: { lang: Lang; primary: Mode; o
           <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 36 }} style={{ background: years ? t.primarySoft : t.groupedCard, cornerRadius: 18 }}>
             <T size="headline" weight="bold" color={years ? t.primaryText : t.foreground}>{digits(date.y, lang)}</T>
             <View style={{ rotate: years ? 180 : 0 }}>
-              <Icon name="chevron-down" size={18} color={years ? t.primaryText : t.iconMuted} />
+              <Icon name="chevron-down" size={22} color={years ? t.primaryText : t.iconMuted} />
             </View>
           </View>
         </Pressable>

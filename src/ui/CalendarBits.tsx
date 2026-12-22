@@ -127,7 +127,7 @@ export function RoutineSection({ routines, day, lang, onOpen }: { routines: read
             {/* Sibling hit areas: the circle ticks, the rest opens. */}
             <View layout={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, minHeight: 56 }}>
               <Pressable onPress={() => haptic(tick(r, day) ? 'success' : 'selection')} pressScale={0.8} layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={done ? 'circle-check' : 'circle'} size={22} color={done ? c : t.iconMuted} />
+                <Icon name={done ? 'circle-check' : 'circle'} size={26} color={done ? c : t.iconMuted} />
               </Pressable>
               <Pressable onPress={() => onOpen(r.id)} pressScale={0.98} layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4, paddingRight: 16, minHeight: 56 }}>
                 <T weight="medium" color={done ? t.secondary : t.foreground} numberOfLines={1} layout={{ flex: 1 }} style={{ opacity: done ? 0.6 : 1 }}>{r.title}</T>

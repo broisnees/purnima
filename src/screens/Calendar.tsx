@@ -393,7 +393,7 @@ function MonthScreen() {
       <Pressable onPress={jumpToday} haptic="selection" pressScale={0.95}
         layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, minHeight: 44 }}
         style={{ background: t.primary, cornerRadius: 22, boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 18, color: '#00000040' }] }}>
-        <Icon name="calendar" size={18} color={t.onPrimary} />
+        <Icon name="calendar" size={22} color={t.onPrimary} />
         <T weight="semibold" color={t.onPrimary}>{tr('today', lang)}</T>
       </Pressable>
     </View>
@@ -410,10 +410,10 @@ function MonthScreen() {
       titleGestures={titlePan}
       actions={
         <>
-          <IconButton icon="search" size={40} onPress={() => once(() => nav.push('Search'))} />
-          <IconButton icon="star" size={40} onPress={() => once(() => nav.push('MonthDays', { ref }))} />
+          <IconButton icon="search" size={44} onPress={() => once(() => nav.push('Search'))} />
+          <IconButton icon="star" size={44} onPress={() => once(() => nav.push('MonthDays', { ref }))} />
           <ViewButton view={calView} lang={lang} />
-          <IconButton icon="settings" size={40} onPress={() => once(() => nav.push('Settings'))} />
+          <IconButton icon="settings" size={44} onPress={() => once(() => nav.push('Settings'))} />
         </>
       }
     />
@@ -602,21 +602,21 @@ function DayDetail({
             <T size="sm" color={t.secondary}>{otherDate}</T>
           </View>
           <Pressable onPress={onAdd} haptic="light" pressScale={0.88} layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} style={{ background: t.primary, cornerRadius: 22 }}>
-            <Icon name="plus" size={22} color={t.onPrimary} />
+            <Icon name="plus" size={26} color={t.onPrimary} />
           </Pressable>
         </View>
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Icon name="moon" size={18} color={t.iconMuted} />
+          <Icon name="moon" size={22} color={t.iconMuted} />
           <View layout={{ flex: 1 }}>
             <T weight="medium" color={t.foreground}>{full}</T>
           </View>
         </View>
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Icon name="sparkles" size={18} color={t.iconMuted} />
+          <Icon name="sparkles" size={22} color={t.iconMuted} />
           <T size="sm" color={t.secondary} layout={{ flex: 1 }}>{limbLine}</T>
         </View>
         <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Icon name="sun" size={18} color={t.iconMuted} />
+          <Icon name="sun" size={22} color={t.iconMuted} />
           <T size="sm" color={t.secondary} layout={{ flex: 1 }}>
             {`${tr('sunrise', lang)} ${formatTime(localSunriseMs(day), lang)}   ·   ${tr('sunset', lang)} ${formatTime(localSunsetMs(day), lang)}`}
           </T>
@@ -641,7 +641,7 @@ function DayDetail({
               {i > 0 && <Separator inset={52} />}
               <Pressable onPress={() => onOpen(r.id)} pressScale={0.98} layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 16, paddingVertical: 6, minHeight: 56 }}>
                 <Pressable onPress={() => completeWithUndo(r.id, lang)} haptic="success" pressScale={0.8} layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name="circle" size={22} color={t.iconMuted} />
+                  <Icon name="circle" size={26} color={t.iconMuted} />
                 </Pressable>
                 <View layout={{ flex: 1 }}>
                   <T weight="medium" color={t.foreground} numberOfLines={2}>{r.title}</T>

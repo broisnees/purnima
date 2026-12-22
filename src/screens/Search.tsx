@@ -104,7 +104,7 @@ const renderers: ListRenderers<Rows> = {
     const t = item.data.dark ? DARK : LIGHT
     return (
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 20, paddingTop: 12 }}>
-        <Icon name="clock" size={14} color={t.primaryText} />
+        <Icon name="clock" size={17} color={t.primaryText} />
         <T size="footnote" weight="medium" color={t.primaryText}>{item.data.text}</T>
       </View>
     )
@@ -257,18 +257,18 @@ export function SearchScreen() {
   }
 
   return (
-    <Page header={<Header title={tr('search', lang)} leading={<IconButton icon="arrow-left" onPress={() => nav.goBack()} />} actions={<IconButton icon="moon-stars" size={40} onPress={moon} />} />}>
+    <Page header={<Header title={tr('search', lang)} leading={<IconButton icon="arrow-left" onPress={() => nav.goBack()} />} actions={<IconButton icon="moon-stars" size={44} onPress={moon} />} />}>
       <View layout={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 }}>
         <View layout={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6, minHeight: 52, gap: 4 }} style={{ background: t.groupedCard, cornerRadius: 26 }}>
-          <Icon name="search" size={20} color={t.iconMuted} />
+          <Icon name="search" size={24} color={t.iconMuted} />
           <TextInput ref={input} placeholder={tr('searchPlaceholder', lang)} layout={{ flex: 1, height: 44, marginLeft: 6 }} onTextChanged={(c) => setQuery(c.text)} />
           {/* Clear sits just inside the clock and keeps its slot while hidden, so nothing moves as I type
               and the clock stays pinned to the edge. */}
           <View style={{ opacity: query !== '' ? 1 : 0 }}>
-            <IconButton icon="x" size={36} iconSize={18} color={t.iconMuted} keepKeyboard haptic={false} onPress={() => { input.current?.setText(''); setQuery('') }} />
+            <IconButton icon="x" size={42} iconSize={22} color={t.iconMuted} keepKeyboard haptic={false} onPress={() => { input.current?.setText(''); setQuery('') }} />
           </View>
           {/* Earlier years: off by default, so results start today and run a year ahead. */}
-          <IconButton icon="clock" size={40} iconSize={18} keepKeyboard haptic="light" color={past ? t.onPrimary : t.iconMuted} background={past ? t.primary : undefined} onPress={() => setPast(!past)} />
+          <IconButton icon="clock" size={44} iconSize={22} keepKeyboard haptic="light" color={past ? t.onPrimary : t.iconMuted} background={past ? t.primary : undefined} onPress={() => setPast(!past)} />
         </View>
       </View>
       {/* Kinds scroll sideways across the full width. */}

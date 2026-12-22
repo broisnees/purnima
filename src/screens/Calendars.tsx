@@ -130,7 +130,7 @@ export function CalendarsScreen() {
 
           <Section title={tr('joinCode', lang)} footer={error !== '' ? error : undefined}>
             <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 16, paddingRight: 8, minHeight: 60 }}>
-              <Icon name="users" size={20} color={t.iconMuted} />
+              <Icon name="users" size={24} color={t.iconMuted} />
               <TextInput
                 ref={codeInput}
                 placeholder={tr('codeOrLink', lang)}
@@ -165,7 +165,7 @@ export function CalendarsScreen() {
                         {`${f.profile !== undefined ? tr(`kind_${f.profile.kind}` as StringKey, lang) : '…'} · ${plural(f.events, 'event', lang)}`}
                       </T>
                     </View>
-                    <IconButton icon="x" iconSize={18} color={t.iconMuted} onPress={() => {
+                    <IconButton icon="x" iconSize={22} color={t.iconMuted} onPress={() => {
                       unfollow(f.slug)
                       if (f.profile !== undefined) {
                         const profile = f.profile
@@ -180,7 +180,7 @@ export function CalendarsScreen() {
 
           <Section title={tr('directory', lang)}>
             <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, minHeight: 52 }}>
-              <Icon name="search" size={18} color={t.iconMuted} />
+              <Icon name="search" size={22} color={t.iconMuted} />
               <TextInput placeholder={tr('searchCalendars', lang)} onTextChanged={(c) => setQuery(c.text)} layout={{ flex: 1, height: 44 }} />
             </View>
             {searchError && (
@@ -201,7 +201,7 @@ export function CalendarsScreen() {
                       <T size="sm" color={t.secondary} numberOfLines={1}>{org.about ?? tr(`kind_${org.kind}` as StringKey, lang)}</T>
                     </View>
                     {on
-                      ? <Icon name="circle-check" size={22} color={t.success} />
+                      ? <Icon name="circle-check" size={26} color={t.success} />
                       : <T size="sm" weight="semibold" color={t.primaryText}>{tr('follow', lang)}</T>}
                   </Pressable>
                 </View>

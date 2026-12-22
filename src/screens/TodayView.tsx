@@ -148,9 +148,9 @@ export function TodayView({
         actions={
           <>
             {!isToday && <Chip compact label={tr('today', lang)} onPress={() => step(today > day ? 1 : -1, today)} />}
-            <IconButton icon="search" size={40} onPress={onSearch} />
+            <IconButton icon="search" size={44} onPress={onSearch} />
             <ViewButton view="day" lang={lang} />
-            <IconButton icon="settings" size={40} onPress={onSettings} />
+            <IconButton icon="settings" size={44} onPress={onSettings} />
           </>
         }
       />
@@ -191,14 +191,14 @@ export function TodayView({
               {occasion?.effect !== undefined ? (
                 <Pressable onPress={() => { if (celebrate) playEffect(occasion, lang) }} haptic="light" pressScale={0.85}
                   layout={{ position: 'absolute', top: 6, right: 6, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name={occasion.icon} size={20} color={occasion.color} />
+                  <Icon name={occasion.icon} size={24} color={occasion.color} />
                 </Pressable>
               ) : mood !== undefined && (
                 <>
                   <Celebration icon={mood.icon} color={mood.color} play={play} />
                   <Pressable onPress={() => { if (celebrate) setPlay((n) => n + 1) }} haptic="light" pressScale={0.85}
                     layout={{ position: 'absolute', top: 6, right: 6, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name={mood.icon} size={20} color={mood.color} />
+                    <Icon name={mood.icon} size={24} color={mood.color} />
                   </Pressable>
                 </>
               )}
@@ -216,7 +216,7 @@ export function TodayView({
 
           <View layout={{ flexDirection: 'row', gap: 12 }}>
             <Tile onPress={() => explain({ kind: 'tithi', tithi: tithi }, lang)} icon="moon" label={`${tr('tithiLabel', lang)} · ${lunar}`} value={tithiName(tithi, lang === 'ne')} sub={`${paksha} ${tr('paksha', lang)}`} />
-            <Tile icon="sun" label={tr('sunLabel', lang)} value={formatTime(localSunriseMs(day), lang)} sub={`${tr('setsAt', lang)} ${formatTime(localSunsetMs(day), lang)}`} />
+            <Tile icon="sunrise" label={tr('sunLabel', lang)} value={formatTime(localSunriseMs(day), lang)} sub={`${tr('setsAt', lang)} ${formatTime(localSunsetMs(day), lang)}`} />
           </View>
 
           
@@ -233,7 +233,7 @@ export function TodayView({
                   {i > 0 && <Separator inset={58} />}
                   <Pressable onPress={() => onOpen(r.id)} pressScale={0.98} layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 16, minHeight: 56 }}>
                     <Pressable onPress={() => completeWithUndo(r.id, lang)} haptic="success" pressScale={0.8} layout={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name="circle" size={22} color={t.iconMuted} />
+                      <Icon name="circle" size={26} color={t.iconMuted} />
                     </Pressable>
                     <T weight="medium" color={t.foreground} numberOfLines={1} layout={{ flex: 1 }}>{r.title}</T>
                     <T size="sm" color={t.secondary}>{formatTime(r.at, lang)}</T>
@@ -251,7 +251,7 @@ export function TodayView({
               layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14 }}
               style={{ background: t.groupedCard, cornerRadius: 16 }}
             >
-              <Icon name="bell" size={18} color={t.primaryText} />
+              <Icon name="bell" size={22} color={t.primaryText} />
               <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{tr('addReminder', lang)}</T>
             </Pressable>
             <Pressable
@@ -279,7 +279,7 @@ function Tile({ icon, label, value, sub, sub2, onPress }: { icon: IconName; labe
   return (
     <Pressable onPress={onPress ?? (() => {})} disabled={onPress === undefined} pressScale={0.97} layout={{ flex: 1, padding: 16, gap: 4 }} style={{ background: t.groupedCard, cornerRadius: 20 }}>
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Icon name={icon} size={16} color={t.iconMuted} />
+        <Icon name={icon} size={20} color={t.iconMuted} />
         <T size="caption" weight="semibold" color={t.secondary} numberOfLines={1}>{label}</T>
       </View>
       <T size="headline" weight="bold" color={t.foreground} numberOfLines={1}>{value}</T>
@@ -302,7 +302,7 @@ function PanchangCard({ day, lang, line }: { day: number; lang: Lang; line: stri
   return (
     <View layout={{ padding: 16, gap: 12 }} style={{ background: t.groupedCard, cornerRadius: 20 }}>
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Icon name="sparkles" size={16} color={t.iconMuted} />
+        <Icon name="sparkles" size={20} color={t.iconMuted} />
         <T size="caption" weight="semibold" color={t.secondary}>{tr('panchang', lang)}</T>
       </View>
       <T size="headline" weight="bold">{line}</T>
