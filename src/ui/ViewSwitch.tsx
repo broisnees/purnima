@@ -21,8 +21,8 @@ export function ViewStrip({ view, lang }: { view: CalView; lang: Lang }) {
   const t = useTheme()
   return (
     <View
-      layout={{ flexDirection: 'row', marginHorizontal: 16, marginBottom: 8, padding: 3, minHeight: 38 }}
-      style={{ background: t.selected, cornerRadius: 14 }}
+      layout={{ flexDirection: 'row', marginHorizontal: 16, marginBottom: 8, padding: 4 }}
+      style={{ background: t.selected, cornerRadius: 18 }}
     >
       {VIEWS.map((v) => {
         const on = v.value === view
@@ -32,10 +32,10 @@ export function ViewStrip({ view, lang }: { view: CalView; lang: Lang }) {
             onPress={() => { if (!on) updateSettings({ calView: v.value }) }}
             haptic="selection"
             pressScale={0.96}
-            layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 32, paddingHorizontal: 4 }}
-            style={{ background: on ? t.card : undefined, cornerRadius: 11 }}
+            layout={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 54, paddingHorizontal: 2, paddingVertical: 5 }}
+            style={{ background: on ? t.card : undefined, cornerRadius: 14 }}
           >
-            <Icon name={v.icon} size={14} color={on ? t.primaryText : t.iconMuted} />
+            <Icon name={v.icon} size={24} color={on ? t.primaryText : t.iconMuted} />
             <T size="caption" weight={on ? 'semibold' : 'medium'} color={on ? t.foreground : t.secondary} numberOfLines={1} iosRenderer="core-text">
               {tr(v.label, lang)}
             </T>
@@ -50,7 +50,7 @@ export function ViewStrip({ view, lang }: { view: CalView; lang: Lang }) {
 export function ViewButton({ view, lang }: { view: CalView; lang: Lang }) {
   const icon = VIEWS.find((v) => v.value === view)?.icon ?? 'layout-grid'
   return (
-    <IconButton icon={icon} size={40} onPress={() => {
+    <IconButton icon={icon} size={44} onPress={() => {
       haptic('light')
       presentSheet(<ViewSheet lang={lang} />)
     }} />
@@ -66,14 +66,14 @@ function ViewSheet({ lang }: { lang: Lang }) {
       <View style={{ background: t.groupedCard, cornerRadius: 16 }} layout={{ overflow: 'hidden' }}>
         {VIEWS.map((v, i) => (
           <View key={v.value}>
-            {i > 0 && <Separator inset={66} />}
+            {i > 0 && <Separator inset={74} />}
             <Row
               icon={v.icon}
               iconColor={t.foreground}
               iconBackground="#00000000"
               label={tr(v.label, lang)}
               description={tr(v.hint, lang)}
-              trailing={v.value === current ? <Icon name="check" size={20} color={t.primaryText} /> : undefined}
+              trailing={v.value === current ? <Icon name="check" size={24} color={t.primaryText} /> : undefined}
               onPress={() => {
                 haptic('selection')
                 dismissSheet(() => updateSettings({ calView: v.value }))
