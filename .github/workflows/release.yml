@@ -6,10 +6,10 @@ on:
     inputs:
       destination:
         type: choice
-        options: [github, internal, production]
+        options: [github, internal, closed, production]
         required: true
       code:
-        description: Tested internal version code (production only)
+        description: Tested internal version code (closed and production only)
         type: string
 
 permissions:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   checks:
-    if: inputs.destination != 'production'
+    if: inputs.destination != 'closed' && inputs.destination != 'production'
     uses: ./.github/workflows/android.yml
   build:
     needs: checks
@@ -88,6 +88,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "v$VERSION_NAME" build/release/Purnima.apk --target "$GITHUB_SHA" --generate-notes
+  closed:
+    if: inputs.destination == 'closed' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Promote internal version to Google Play closed testing
+        env:
+          PLAY_BASE64: ${{ secrets.PLAY_JSON_BASE64 }}
+          CODE: ${{ inputs.code }}
+        run: |
+          [[ "$CODE" =~ ^[1-9][0-9]*$ ]]
+          umask 077
+          export PLAY_JSON_KEY_PATH="$RUNNER_TEMP/play.json"
+          echo "${PLAY_BASE64:?Missing Play credentials}" | base64 -d > "$PLAY_JSON_KEY_PATH"
+          bundle exec fastlane android closed "code:$CODE"
   promote:
     if: inputs.destination == 'production' && github.ref == 'refs/heads/main'
     environment: production
