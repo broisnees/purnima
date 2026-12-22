@@ -20,10 +20,11 @@ import { requestJump } from '../state/jump'
 import { useSettings } from '../state/settings'
 import { orgProfile } from '../state/sync'
 import { eventTone } from '../ui/CalendarBits'
-import { Chip, Empty, Header, IconButton, KeyboardDismissLayer, Page } from '../ui/components'
+import { Empty, Header, IconButton, KeyboardDismissLayer, Page } from '../ui/components'
 import { EventMark } from '../ui/EventMark'
 import { festivalIcon } from '../lib/festivalIcons'
 import { Icon, type IconName } from '../ui/Icon'
+import { FilterTrack } from '../ui/MonthGlance'
 import { Pressable } from '../ui/Pressable'
 import { T } from '../ui/T'
 import { DARK, LIGHT, useTheme } from '../ui/theme'
@@ -47,40 +48,28 @@ type Rows = {
   }
   empty: { readonly title: string; readonly body: string }
   /** Example searches, inside the list so typing swaps content in place instead of moving it. */
-  examples: { readonly items: readonly string[]; readonly dark: boolean }
+  examples: { readonly title: string; readonly items: readonly string[]; readonly dark: boolean }
   /** "Including the last 2 years" while the clock toggle is on. */
   note: { readonly text: string; readonly dark: boolean }
 }
 
 let pick = (_day: number, _open?: string) => {}
-let pickKind = (_k: Kind) => {}
 let runExample = (_q: string) => {}
 
-/** The kind chips, in a horizontal list so the row scrolls sideways on every platform. */
-type KindRows = { kind: { value: Kind; label: string; active: boolean; dark: boolean } }
-const kindRenderers: ListRenderers<KindRows> = {
-  kind: ({ item }) => (
-    <View layout={{ paddingRight: 8, justifyContent: 'center' }}>
-      <Chip compact active={item.data.active} label={item.data.label} onPress={() => pickKind(item.data.value)} />
-    </View>
-  ),
-}
-function createKindSource() {
-  return new ListDataSource<KindRows>({
-    isContentEqualByType: { kind: (a, b) => a.data.label === b.data.label && a.data.active === b.data.active && a.data.dark === b.data.dark },
-  })
-}
 /** "Today" in the current language, so the row can tint it. Set by the mounted screen. */
 let relToday = ''
 
 type Kind = 'all' | 'tithis' | 'events' | 'dates' | 'mine'
-const KINDS: readonly { value: Kind; key: StringKey; icon: IconName }[] = [
-  { value: 'all', key: 'searchAll', icon: 'search' },
-  { value: 'tithis', key: 'searchTithis', icon: 'moon' },
-  { value: 'events', key: 'searchEventsShort', icon: 'confetti' },
-  { value: 'dates', key: 'searchDates', icon: 'calendar' },
-  { value: 'mine', key: 'searchMine', icon: 'bell' },
+const KINDS: readonly { value: Kind; label: StringKey }[] = [
+  { value: 'all', label: 'searchAll' },
+  { value: 'tithis', label: 'searchTithis' },
+  { value: 'events', label: 'searchEventsShort' },
+  { value: 'dates', label: 'searchDates' },
+  { value: 'mine', label: 'searchMine' },
 ]
+
+/** In the order of `EXAMPLES`. */
+const EXAMPLE_ICONS: readonly IconName[] = ['moon-fill', 'moon', 'confetti', 'moon-stars']
 
 /** A few example searches shown before I type; a tap runs one. */
 const EXAMPLES: Record<Lang, readonly string[]> = {
@@ -95,11 +84,24 @@ const renderers: ListRenderers<Rows> = {
   },
   result: ({ item }) => <ResultRow {...item.data} />,
   empty: ({ item }) => <Empty icon="search" title={item.data.title} body={item.data.body} />,
-  examples: ({ item }) => (
-    <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingTop: 16 }}>
-      {item.data.items.map((x) => <Chip key={x} compact icon="search" label={x} onPress={() => runExample(x)} />)}
-    </View>
-  ),
+  examples: ({ item }) => {
+    const t = item.data.dark ? DARK : LIGHT
+    return (
+      <View layout={{ paddingTop: 20 }}>
+        <T size="footnote" weight="semibold" color={t.secondary} layout={{ paddingHorizontal: 20, paddingBottom: 4 }}>{item.data.title}</T>
+        {item.data.items.map((x, i) => (
+          <View key={x}>
+            {i > 0 && <View layout={{ height: 1, marginLeft: 56, marginRight: 20 }} style={{ background: t.separator }} />}
+            <Pressable onPress={() => runExample(x)} haptic="selection" pressScale={0.985} layout={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, minHeight: 54 }}>
+              <Icon name={EXAMPLE_ICONS[i]!} size={22} color={t.iconMuted} />
+              <T weight="medium" color={t.foreground} numberOfLines={1} layout={{ flex: 1 }}>{x}</T>
+              <Icon name="chevron-right" size={20} color={t.iconMuted} />
+            </Pressable>
+          </View>
+        ))}
+      </View>
+    )
+  },
   note: ({ item }) => {
     const t = item.data.dark ? DARK : LIGHT
     return (
@@ -146,7 +148,7 @@ function rows(hits: ReturnType<typeof search>, mine: Mine, kind: Kind, q: string
   const out: ListItem<Rows>[] = []
   if (past) out.push({ type: 'note', key: 'note', data: { text: tr('searchPastOn', lang), dark } })
   if (q.trim() === '' && tithiTitle === undefined) {
-    out.push({ type: 'examples', key: 'examples', data: { items: EXAMPLES[lang], dark } })
+    out.push({ type: 'examples', key: 'examples', data: { title: tr('searchTry', lang), items: EXAMPLES[lang], dark } })
     return out
   }
   const theme = dark ? DARK : LIGHT
@@ -215,16 +217,6 @@ export function SearchScreen() {
     nav.goBack()
   }
   const [kind, setKind] = useState<Kind>('all')
-  pickKind = setKind
-  const kindItems = (k0: Kind) => KINDS.map((k) => ({ type: 'kind' as const, key: k.value, data: { value: k.value, label: tr(k.key, lang), active: k0 === k.value, dark: t.dark } }))
-  const [kindSource] = useState(() => {
-    const s = createKindSource()
-    s.replaceData(kindItems('all'))
-    return s
-  })
-  useLayoutEffect(() => {
-    kindSource.replaceData(kindItems(kind))
-  }, [kindSource, kind, lang, t.dark])
   relToday = tr('today', lang)
 
   // Index this year, then the next and the last, one per idle slot after the screen is up, so
@@ -271,8 +263,7 @@ export function SearchScreen() {
           <IconButton icon="clock" size={44} iconSize={22} keepKeyboard haptic="light" color={past ? t.onPrimary : t.iconMuted} background={past ? t.primary : undefined} onPress={() => setPast(!past)} />
         </View>
       </View>
-      {/* Kinds scroll sideways across the full width. */}
-      <List dataSource={kindSource} renderers={kindRenderers} horizontal layout={{ flex: 0, height: 40 }} contentPadding={{ left: 16, right: 8 }} showsHorizontalScrollIndicator={false} />
+      <FilterTrack options={KINDS} value={kind} onChange={setKind} lang={lang} />
       <View layout={{ flex: 1 }}>
         <List dataSource={source} renderers={renderers} layout={{ flex: 1 }} contentPadding={{ bottom: 24 }} showsVerticalScrollIndicator={false} />
         <KeyboardDismissLayer />

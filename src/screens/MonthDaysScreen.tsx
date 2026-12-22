@@ -1,34 +1,40 @@
 /**
- * This month: the month's holidays, festivals, events from the calendars I follow and tithis. It is
- * the fourth tab, and also a page pushed from the calendar's header on the month shown there. The
- * arrows step through months in place; a row opens the calendar with that day selected.
+ * Events: the month's holidays, festivals, events from the calendars I follow and tithis. The
+ * title picks the month and a sideways swipe turns it; a row opens the calendar with that day selected.
  */
 
-import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
-import { List, ListDataSource, ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
-import { useNavigation, useRoute } from 'nitro-ui-navigation'
+import { useMemo, useState } from 'react'
+import { ScrollView, ScrollViewContent, View } from 'nitro-ui-renderer'
+import { useNavigation } from 'nitro-ui-navigation'
 import { adToDay, bsToDay } from '../lib/bs'
 import { AD_MONTHS, BS_MONTHS, digits, tr } from '../lib/i18n'
+import { otherRangeLabel } from '../lib/format'
 import { addMonths, inRange, monthModel, monthOf, type MonthRef } from '../lib/month'
 import { once } from '../lib/once'
 import { requestJump } from '../state/jump'
+import { markRuns, useMarks } from '../state/marks'
 import { useSettings } from '../state/settings'
 import { followedOrgs, useCalendarDataVersion } from '../state/sync'
 import { openTab, useTabReselect } from '../state/tabs'
 import { useToday } from '../state/today'
 import { useWeek } from '../state/week'
-import { Button, Empty, Header, IconButton, Page } from '../ui/components'
-import { openDayActions } from '../ui/DayActions'
+import { Button, Empty, Header, IconButton, Page, SplitPage, TodayPill, useToolsWidth } from '../ui/components'
+import { markFrom, openDayActions } from '../ui/DayActions'
 import { haptic } from '../ui/feedback'
-import { FILTERS, MonthDays, filterRenderers, monthHighlights, type Filter, type FilterRows, type GlanceKind } from '../ui/MonthGlance'
-import { SheetHost } from '../ui/Sheet'
+import { openDateConverter } from '../ui/DateConverter'
+import { FilterBar, MonthDays, MyDays, monthHighlights, type Filter, type GlanceKind } from '../ui/MonthGlance'
+import { Pressable } from '../ui/Pressable'
 import { T } from '../ui/T'
+import { dismissSheet, presentSheet } from '../ui/Sheet'
+import { useMonthSwipe } from '../ui/useMonthSwipe'
+import { WeatherChip } from '../ui/WeatherCard'
+import { useWindow } from '../ui/window'
 import { useTheme } from '../ui/theme'
-import type { RootNav, RootRoutes } from './routes'
+import { MonthPicker } from './MonthPicker'
+import type { RootNav } from './routes'
 
-/** The fourth tab. Tapping it again returns to the top of the current month. */
+/** The Events tab. Tapping it again returns to the top of the current month. */
 export function MonthTab() {
-  const nav = useNavigation<RootNav>()
   const [anchor, setAnchor] = useState<number | null>(null)
   const [top, setTop] = useState(0)
   useTabReselect('month', () => { setAnchor(null); setTop((n) => n + 1) })
@@ -42,25 +48,7 @@ export function MonthTab() {
       setAnchor={setAnchor}
       top={top}
       onPick={pick}
-      action={<IconButton icon="settings" size={44} onPress={() => once(() => nav.push('Settings'))} />}
     />
-  )
-}
-
-/** Pushed from the calendar's header. Back (or the system back swipe) closes it. */
-export function MonthDaysScreen() {
-  const nav = useNavigation<RootNav>()
-  const route = useRoute() as { params?: RootRoutes['MonthDays'] }
-  const { primary } = useSettings()
-  const [anchor, setAnchor] = useState<number | null>(() => (route.params?.ref === undefined ? null : midMonth(route.params.ref, primary)))
-  const pick = (day: number) => {
-    requestJump(day)
-    nav.goBack()
-  }
-  return (
-    <MonthPage anchor={anchor} setAnchor={setAnchor} onPick={pick} leading={<IconButton icon="arrow-left" onPress={() => nav.goBack()} />}>
-      <SheetHost overlay />
-    </MonthPage>
   )
 }
 
@@ -68,7 +56,7 @@ function midMonth(ref: MonthRef, primary: 'bs' | 'ad'): number {
   return primary === 'bs' ? bsToDay(ref.y, ref.m, 15) : adToDay(ref.y, ref.m, 15)
 }
 
-function MonthPage({ anchor, setAnchor, top = 0, onPick, leading, action, children }: {
+function MonthPage({ anchor, setAnchor, top = 0, onPick }: {
   /**
    * A day inside the month shown; null follows today. A day rather than a month number, so the tab,
    * which stays mounted, survives a BS/AD switch and turns over with the month.
@@ -78,46 +66,60 @@ function MonthPage({ anchor, setAnchor, top = 0, onPick, leading, action, childr
   /** A new value scrolls back to the top. */
   top?: number
   onPick: (day: number) => void
-  leading?: ReactNode
-  action?: ReactNode
-  children?: ReactNode
 }) {
   const t = useTheme()
   const nav = useNavigation<RootNav>()
   const { lang, primary } = useSettings()
   const week = useWeek()
+  const { wide } = useWindow()
+  const tools = useToolsWidth()
   const today = useToday()
   const syncVersion = useCalendarDataVersion()
   const current = monthOf(today, primary)
   const ref = anchor === null ? current : monthOf(anchor, primary)
   const model = useMemo(() => monthModel(ref, primary, week.start, week.weekend), [ref.y, ref.m, primary, week, syncVersion])
-  const items = useMemo(() => monthHighlights(model, lang, t), [model, lang, t, syncVersion])
+  const items = useMemo(() => monthHighlights(model, lang), [model, lang, syncVersion])
   const [filter, setFilter] = useState<Filter>('all')
-  const shown = filter === 'all' ? items : items.filter((i) => i.kind === filter)
+  // My own days are events of their own above the list, not a line on each of their days.
+  const marks = useMarks()
+  const runs = filter === 'all' || filter === 'mine' ? markRuns(marks, model.first, model.last) : []
+  const mine = [...runs.filter((r) => r.last >= today), ...runs.filter((r) => r.last < today)]
+  const shown = items.filter((i) => i.kind !== 'mine' && (filter === 'all' || i.kind === filter))
 
+  const goTo = (next: MonthRef) => setAnchor(next.y === current.y && next.m === current.m ? null : midMonth(next, primary))
   const step = (n: number) => {
     const next = addMonths(ref, n)
     if (!inRange(next, primary)) return haptic('warning')
-    setAnchor(next.y === current.y && next.m === current.m ? null : midMonth(next, primary))
+    haptic('selection')
+    goTo(next)
+  }
+  const titlePan = useMonthSwipe(step)
+  const listPan = useMonthSwipe(step)
+  const openPicker = () => {
+    haptic('light')
+    presentSheet(
+      <MonthPicker
+        primary={primary}
+        lang={lang}
+        current={ref}
+        todayRef={current}
+        onPick={(next) => dismissSheet(() => goTo(next))}
+        onToday={() => dismissSheet(() => setAnchor(null))}
+        onConvert={() => dismissSheet(() => openDateConverter(lang, primary, (d) => dismissSheet(() => goTo(monthOf(d, primary)))))}
+      />,
+      // The year list scrolls, so only the grabber drags the sheet down.
+      { scrolls: true },
+    )
   }
 
-  const chipItems = () => FILTERS.map((x) => ({ type: 'chip' as const, key: x.value, data: { value: x.value, label: tr(x.label, lang), active: filter === x.value, dark: t.dark, pick: setFilter } }))
-  // Filled at creation, so the first frame already has the chips.
-  const [chips] = useState(() => {
-    const s = new ListDataSource<FilterRows>({
-      isContentEqualByType: { chip: (a, b) => a.data.label === b.data.label && a.data.active === b.data.active && a.data.dark === b.data.dark },
-    })
-    s.replaceData(chipItems())
-    return s
-  })
-  useLayoutEffect(() => {
-    chips.replaceData(chipItems())
-  }, [chips, filter, lang, t.dark])
-
   const count = (k: GlanceKind) => items.filter((i) => i.kind === k).length
-  // The line under the title has room for three counts; tithis, there every month, give way first.
   const summary = ([[count('holiday'), 'holidayCount', 'holidaysCount'], [count('festival'), 'festivalCount', 'festivalsCount'], [count('event'), 'event', 'events'], [count('moon'), 'moonDaysCount', 'moonDaysCount']] as const)
-    .filter(([n]) => n > 0).slice(0, 3).map(([n, one, many]) => `${digits(n, lang)} ${tr(n === 1 ? one : many, lang)}`).join(' · ')
+    .filter(([n]) => n > 0).map(([n, one, many]) => `${digits(n, lang)} ${tr(n === 1 ? one : many, lang)}`).join(' · ')
+
+  // This month starts at today, with the days already gone after the rest; another month runs in order.
+  const ahead = shown.filter((i) => i.day >= today)
+  const gone = shown.filter((i) => i.day < today)
+  const split = ahead.length > 0 && gone.length > 0
   const months = primary === 'bs' ? BS_MONTHS[lang] : AD_MONTHS[lang]
 
   // The same quick add as a long press on a calendar day: a reminder or routine dated that day.
@@ -126,30 +128,53 @@ function MonthPage({ anchor, setAnchor, top = 0, onPick, leading, action, childr
     routine: (d) => once(() => nav.push('Routine', { day: d })),
   })
 
-  return (
-    <Page
-      header={
-        <Header
-          title={`${months[ref.m - 1]} ${digits(ref.y, lang)}`}
-          subtitle={summary || tr('nothingThisMonth', lang)}
-          leading={leading}
-          actions={
-            <>
-              <IconButton icon="chevron-left" size={44} onPress={() => step(-1)} />
-              <IconButton icon="chevron-right" size={44} onPress={() => step(1)} />
-              {action}
-            </>
-          }
-        />
-      }
-    >
-      {/* Filters scroll sideways across the full width. */}
-      <List dataSource={chips} renderers={filterRenderers} horizontal layout={{ flex: 0, height: 40, marginTop: 8 }} contentPadding={{ left: 16, right: 8 }} showsHorizontalScrollIndicator={false} />
+  const mark = () => markFrom(anchor === null ? today : model.first)
+
+  // The calendar's header without the view button: the title picks the month, a swipe turns it.
+  const header = (
+        <View>
+          <Header
+            title={`${months[ref.m - 1]} ${digits(ref.y, lang)}`}
+            subtitle={otherRangeLabel(model.first, model.last, primary, lang)}
+            onTitlePress={openPicker}
+            titleGestures={titlePan}
+            actions={<IconButton icon="search" size={44} onPress={() => once(() => nav.push('Search'))} />}
+          />
+          <WeatherChip lang={lang} open={wide} />
+        </View>
+  )
+  const list = (
+    <View layout={{ flex: 1 }}>
+      <View gestureRecognizers={listPan} layout={{ flex: 1 }}>
       {/* Another month or filter is another list, so it opens at its start (a ScrollView has no scroll-to). */}
       <ScrollView key={`${model.id}:${filter}:${top}`} layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
-        <ScrollViewContent layout={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 32 }}>
-          {shown.length > 0
-            ? <MonthDays items={shown} lang={lang} primary={primary} onPick={onPick} onAdd={add} />
+        <ScrollViewContent layout={{ paddingHorizontal: 16, paddingTop: 18, paddingBottom: 32 }}>
+          {(mine.length > 0 || filter === 'mine') && (
+            <View layout={{ paddingBottom: 18 }}>
+              {mine.length > 0 && (
+                <View layout={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6 }}>
+                  <T size="footnote" weight="semibold" color={t.secondary} layout={{ flex: 1 }}>{`${tr('myDays', lang)} · ${digits(mine.length, lang)}`}</T>
+                  <Pressable onPress={mark} haptic="light" layout={{ minHeight: 36, paddingHorizontal: 6, justifyContent: 'center' }}>
+                    <T size="footnote" weight="semibold" color={t.primaryText}>{tr('markDays', lang)}</T>
+                  </Pressable>
+                </View>
+              )}
+              <MyDays runs={mine} lang={lang} primary={primary} onPick={onPick} onAdd={add} />
+              {mine.length === 0 && (
+                <View>
+                  <Empty icon="pencil" title={tr('myDaysNone', lang)} body={tr('myDaysNoneBody', lang)} />
+                  <Button label={tr('markDays', lang)} tone="secondary" onPress={mark} />
+                </View>
+              )}
+            </View>
+          )}
+          {filter === 'mine' ? null : shown.length > 0
+            ? (split ? [['upcoming', ahead], ['searchPast', gone]] as const : [[null, shown]] as const).map(([title, list]) => (
+              <View key={title ?? 'all'} layout={{ paddingBottom: 18 }}>
+                {title !== null && <T size="footnote" weight="semibold" color={t.secondary} layout={{ paddingHorizontal: 6, paddingBottom: 2 }}>{`${tr(title, lang)} · ${digits(list.length, lang)}`}</T>}
+                <MonthDays items={list} lang={lang} primary={primary} onPick={onPick} onAdd={add} />
+              </View>
+            ))
             : filter === 'event' && followedOrgs().length === 0
               ? (
                 <View>
@@ -158,10 +183,35 @@ function MonthPage({ anchor, setAnchor, top = 0, onPick, leading, action, childr
                 </View>
               )
               : <Empty icon="calendar" title={tr('nothingThisMonth', lang)} body="" />}
-          {shown.length > 0 && <T size="footnote" color={t.muted} layout={{ paddingTop: 12, paddingHorizontal: 4 }}>{tr('monthDaysHint', lang)}</T>}
+          {shown.length > 0 && <T size="footnote" weight="medium" color={t.secondary} layout={{ paddingTop: 12, paddingHorizontal: 4 }}>{summary}</T>}
+          {shown.length > 0 && <T size="footnote" color={t.muted} layout={{ paddingTop: 4, paddingHorizontal: 4 }}>{tr('monthDaysHint', lang)}</T>}
         </ScrollViewContent>
       </ScrollView>
-      {children}
+      {/* Rows fade out under the filters instead of being cut off by them. */}
+      <View isUserInteractionEnabled={false} layout={{ position: 'absolute', top: 0, left: 0, right: 0, height: 18 }}
+        style={{ background: { type: 'linear-gradient', colors: [t.screen, `${t.screen}00`], start: { x: 0, y: 0 }, end: { x: 0, y: 1 } } }} />
+      </View>
+      {anchor !== null && <TodayPill label={tr('today', lang)} onPress={() => setAnchor(null)} />}
+    </View>
+  )
+  if (wide) {
+    return (
+      <SplitPage leftWidth={tools} header={null} left={
+        <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+          <ScrollViewContent>
+            {header}
+            <FilterBar column value={filter} onChange={setFilter} lang={lang} />
+          </ScrollViewContent>
+        </ScrollView>
+      }>
+        {list}
+      </SplitPage>
+    )
+  }
+  return (
+    <Page header={header}>
+      <FilterBar value={filter} onChange={setFilter} lang={lang} />
+      {list}
     </Page>
   )
 }

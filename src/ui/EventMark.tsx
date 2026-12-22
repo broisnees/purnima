@@ -3,12 +3,12 @@
 import { useContext } from 'react'
 import { Image, View } from 'nitro-ui-renderer'
 import { useOrgLogo } from '../state/sync'
-import { Icon, type IconName } from './Icon'
+import { Icon, useIconSize, type IconName } from './Icon'
 import { SheetSettled } from './Sheet'
 
 /**
- * `size` is the icon's size. With `tile`, the icon sits on a rounded square and a logo fills that
- * square. Logo and icon take the same box, so a logo that arrives later moves nothing.
+ * `size` is the icon's size. With `tile`, the icon sits on a rounded square and a logo sits on
+ * the same square in white. Logo and icon take the same box, so a logo that arrives later moves nothing.
  */
 export function EventMark({ source, icon, size, color, tile }: {
   source: string | undefined
@@ -19,12 +19,15 @@ export function EventMark({ source, icon, size, color, tile }: {
 }) {
   const logo = useOrgLogo(source)
   const settled = useContext(SheetSettled)
-  const box = tile?.size ?? size
+  const drawn = useIconSize(size)
+  const box = tile?.size ?? drawn
   if (logo !== undefined) {
-    // On white like the dashboard draws it: many logos are dark on a transparent ground.
+    // On white like the dashboard draws it: many logos are dark on a transparent ground. The margin
+    // keeps a square logo as light as the line icons around it.
+    const mark = Math.round(tile !== undefined ? drawn : drawn * 0.76)
     return (
-      <View layout={{ width: box, height: box, overflow: 'hidden' }} style={{ background: '#ffffff', cornerRadius: tile?.radius ?? size * 0.28 }}>
-        <Image key={settled} image={logo} resizeMode="contain" layout={{ width: box, height: box }} />
+      <View layout={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }} style={{ background: '#ffffff', cornerRadius: tile?.radius ?? drawn * 0.28 }}>
+        <Image key={settled} image={logo} resizeMode="contain" layout={{ width: mark, height: mark }} />
       </View>
     )
   }
