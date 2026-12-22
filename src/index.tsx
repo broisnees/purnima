@@ -17,7 +17,7 @@ setFestivalStore(cacheStore)
 const settings = getSettings()
 if (settings.theme !== 'system') applyTheme(settings.theme)
 if (settings.palette !== 'classic') applyPalette(settings.palette)
-if (settings.font !== 'dm-sans' || settings.textSize !== 16 || settings.iconSet !== 'tabler') applyTypography(settings.font, settings.textSize, settings.iconSet)
+if (settings.font !== 'dm-sans' || settings.textSize !== 16 || settings.iconSet !== 'tabler') applyTypography(settings.font, settings.textSize, settings.iconSet, settings.iconSize)
 // Restore today's cached occasion accent in <0.1 ms before the first frame without running astronomy.
 primeOccasionSync()
 

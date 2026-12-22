@@ -138,10 +138,10 @@ function Cell({ icon, label, value }: { icon: IconName; label: string; value: st
 }
 
 /**
- * Weather as one slim row under the calendar header, on every view (Settings, Appearance turns it off).
+ * Weather as one slim row under the calendar header, on every view (switched on in Settings, More).
  * Tapping it opens the full card in a sheet (or asks for location when there is none yet).
  */
-export function WeatherChip({ lang }: { lang: Lang }) {
+export function WeatherChip({ lang, open = false }: { lang: Lang; /** Plain text on the page, without the place, for a narrow column. */ open?: boolean }) {
   const t = useTheme()
   const w = useWeather()
   useEffect(() => {
@@ -158,8 +158,8 @@ export function WeatherChip({ lang }: { lang: Lang }) {
   return (
     // With no forecast there is nothing to show in a sheet: go straight to what fixes it.
     <Pressable onPress={() => (f === null ? fixWeather(w, lang) : presentSheet(<WeatherSheet lang={lang} />))} haptic="light" pressScale={0.98}
-      layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, minHeight: 40 }}
-      style={{ background: t.groupedCard, cornerRadius: 12 }}>
+      layout={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: open ? 20 : 16, marginBottom: open ? 0 : 8, paddingHorizontal: open ? 0 : 12, paddingVertical: open ? 4 : 8, minHeight: 40 }}
+      style={open ? undefined : { background: t.groupedCard, cornerRadius: 12 }}>
       <Icon name={f !== null ? weatherIcon(f.code, f.isDay) : 'cloud'} size={22} color={warn ? t.warning : t.icon} />
       {f !== null ? (
         <>
@@ -167,7 +167,7 @@ export function WeatherChip({ lang }: { lang: Lang }) {
           <T size="sm" color={t.secondary} numberOfLines={1} layout={{ flex: 1 }}>
             {ageNote !== ''
               ? `${weatherLabel(f.code, f.isDay, lang)} · ${ageNote}`
-              : `${weatherLabel(f.code, f.isDay, lang)} · ${tr('weatherHigh', lang)} ${deg(f.max, lang)} ${tr('weatherLow', lang)} ${deg(f.min, lang)}${w.place !== '' ? ` · ${w.place}` : ''}`}
+              : `${weatherLabel(f.code, f.isDay, lang)} · ${tr('weatherHigh', lang)} ${deg(f.max, lang)} ${tr('weatherLow', lang)} ${deg(f.min, lang)}${w.place !== '' && !open ? ` · ${w.place}` : ''}`}
           </T>
         </>
       ) : (

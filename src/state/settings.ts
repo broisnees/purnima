@@ -1,3 +1,4 @@
+import type { TODAY_SCENES } from 'app-moonglobe'
 import { useSyncExternalStore } from 'react'
 import { Appearance } from 'nitro-ui-renderer'
 import { DEFAULT_ORGS } from '../config'
@@ -23,6 +24,8 @@ export interface CellPrefs {
   readonly tithiKeyOnly: boolean
   /** A dot on days with a reminder or a one-off routine item. */
   readonly dots: boolean
+  /** Names under the dates on the whole month too; without it they show closer in and the month has icons. */
+  readonly names: boolean
 }
 
 /**
@@ -32,10 +35,10 @@ export interface CellPrefs {
  * says it is a day off. Tithis name only Purnima and Aunsi, the two most people plan around.
  */
 export const DEFAULT_CELLS: CellPrefs = {
-  other: true, festivals: 'text', orgs: 'dot', tithi: 'text', tithiKeyOnly: true, dots: true,
+  other: true, festivals: 'text', orgs: 'dot', tithi: 'text', tithiKeyOnly: true, dots: true, names: false,
 }
 
-export type CalView = 'grid' | 'timeline' | 'lunar' | 'day'
+export type CalView = 'grid' | 'timeline' | 'lunar' | 'day' | 'minimal'
 
 /** How the Timeline draws each day. */
 export interface TimelinePrefs {
@@ -67,6 +70,8 @@ export const DEFAULT_TIMELINE: TimelinePrefs = {
 }
 
 export interface Settings {
+  /** The first open's choices are made. */
+  readonly onboarded: boolean
   readonly lang: Lang
   readonly theme: 'system' | 'light' | 'dark'
   /** Colour theme: the accent and a tinted header, for light and dark alike. */
@@ -81,6 +86,8 @@ export interface Settings {
   readonly fontNe: FontId | 'same'
   readonly textSize: number
   readonly iconSet: IconSet
+  /** Icon size in percent of the drawn size. */
+  readonly iconSize: number
   /** Which calendar the month grid follows. */
   readonly primary: 'bs' | 'ad'
   /** First day of the week, 0 Sunday to 6 Saturday. Sunday is Nepal's week. */
@@ -92,6 +99,8 @@ export interface Settings {
   /** What the Calendar tab shows when the app opens: just today, or the month grid. */
   /** The calendar's mode; the app reopens on the last one used. */
   readonly calView: CalView
+  /** How close the month grid is: the whole month, five columns or three. */
+  readonly gridZoom: 0 | 1 | 2
   readonly cells: CellPrefs
   readonly timeline: TimelinePrefs
   /** Android: today's BS day as a status bar icon, in Devanagari or Latin digits. */
@@ -102,8 +111,14 @@ export interface Settings {
   readonly holidayAlerts: 'off' | 'holidays' | 'all'
   /** Routine items on the calendar (timeline, grid dots, day card). The Routine tab always has them. */
   readonly showRoutines: boolean
+  /** The Routine tab and its buttons. Null until someone chooses: shown once there is a routine. */
+  readonly routineTab: boolean | null
+  /** Tithi timings and the panchang open under the day, or folded into one row. */
+  readonly dayDetails: boolean
   /** Days before today drawn faded on the month grid and the timeline. */
   readonly fadePast: boolean
+  /** The Today screensaver's design, the last one swiped to. */
+  readonly todayDesign: (typeof TODAY_SCENES)[number]
   /** The moon screensaver: turn with the phone, or stay upright or sideways. */
   readonly saverTurn: 'auto' | 'portrait' | 'landscape'
   /** Time, Nepali date and tithi beside the screensaver's moon. */
@@ -111,8 +126,9 @@ export interface Settings {
 }
 
 const DEFAULTS: Settings = {
-  lang: 'en', theme: 'system', palette: 'classic', occasionTheme: true, occasionPick: '', font: 'dm-sans', fontNe: 'same', textSize: 16, iconSet: 'tabler', primary: 'bs', weekStart: 0, weekend: [0, 6], weekFrom: DEFAULT_ORGS[0] ?? '',
-  calView: 'day', cells: DEFAULT_CELLS, timeline: DEFAULT_TIMELINE, dayBadge: 'off', celebrate: true, holidayAlerts: 'holidays', showRoutines: true, fadePast: true, saverTurn: 'auto', saverClock: true,
+  onboarded: false,
+  lang: 'en', theme: 'system', palette: 'classic', occasionTheme: true, occasionPick: '', font: 'dm-sans', fontNe: 'same', textSize: 16, iconSet: 'tabler', iconSize: 90, primary: 'bs', weekStart: 0, weekend: [0, 6], weekFrom: DEFAULT_ORGS[0] ?? '',
+  calView: 'grid', gridZoom: 0, cells: DEFAULT_CELLS, timeline: DEFAULT_TIMELINE, dayBadge: 'off', celebrate: true, holidayAlerts: 'holidays', showRoutines: true, routineTab: null, dayDetails: false, fadePast: true, todayDesign: 'arc', saverTurn: 'auto', saverClock: true,
 }
 
 function load(): Settings {
@@ -120,6 +136,10 @@ function load(): Settings {
     const raw = settingsStore.getString('v1')
     if (!raw) return DEFAULTS
     const stored = JSON.parse(raw) as { -readonly [K in keyof Settings]?: Settings[K] }
+    // An install from before the welcome has made its choices already.
+    stored.onboarded ??= true
+    // The grid became the first view for new installs; an install that never chose keeps the Day view.
+    stored.calView ??= 'day'
     // Nepal's weekend is Saturday and Sunday. Installs still on the old Saturday-only default move
     // over once; a weekend someone picked themselves is kept.
     if (settingsStore.getBoolean('satSun') !== true) {
@@ -154,8 +174,8 @@ export function updateSettings(patch: Partial<Settings>) {
   if (patch.theme !== undefined && patch.theme !== settings.theme) applyTheme(patch.theme)
   if (patch.palette !== undefined && patch.palette !== settings.palette) applyPalette(patch.palette)
   if ((patch.font !== undefined && patch.font !== settings.font) || (patch.fontNe !== undefined && patch.fontNe !== settings.fontNe) || (patch.textSize !== undefined && patch.textSize !== settings.textSize)
-    || (patch.iconSet !== undefined && patch.iconSet !== settings.iconSet)) {
-    applyTypography(`${next.font}+${next.fontNe}`, next.textSize, next.iconSet)
+    || (patch.iconSet !== undefined && patch.iconSet !== settings.iconSet) || (patch.iconSize !== undefined && patch.iconSize !== settings.iconSize)) {
+    applyTypography(`${next.font}+${next.fontNe}`, next.textSize, next.iconSet, next.iconSize)
   }
   settings = next
   settingsStore.set('v1', JSON.stringify(next))
@@ -170,9 +190,9 @@ export function updateTimeline(patch: Partial<TimelinePrefs>) {
   updateSettings({ timeline: { ...settings.timeline, ...patch } })
 }
 
-/** Re-keys list-heavy views so recycled rows pick up a new font, size or icon set. */
-export function applyTypography(font: string, size: number, icons: IconSet) {
-  setTypeKey(`${font}:${size}:${icons}`)
+/** Re-keys list-heavy views so recycled rows pick up a new font, text size, icon set or icon size. */
+export function applyTypography(font: string, size: number, icons: IconSet, iconSize: number) {
+  setTypeKey(`${font}:${size}:${icons}:${iconSize}`)
 }
 
 export function applyTheme(theme: Settings['theme']) {

@@ -52,3 +52,19 @@ export function relativeLabel(ms: number, lang: Lang, now = Date.now()): string 
   const diff = Math.round((ms - now) / 60000)
   return Math.abs(diff) < 1440 ? relativeMinutes(diff, lang) : ''
 }
+
+export function otherRangeLabel(first: number, last: number, primary: 'bs' | 'ad', lang: Lang): string {
+  if (primary === 'bs') {
+    const a = dayToAd(first)
+    const b = dayToAd(last)
+    const am = lang === 'en' ? AD_MONTHS_SHORT : AD_MONTHS[lang]
+    if (a.y === b.y) return `${am[a.m - 1]} – ${am[b.m - 1]} ${digits(b.y, lang)}`
+    return `${am[a.m - 1]} ${digits(a.y, lang)} – ${am[b.m - 1]} ${digits(b.y, lang)}`
+  }
+  const a = dayToBs(first)
+  const b = dayToBs(last)
+  if (a === null || b === null) return ''
+  const bm = BS_MONTHS[lang]
+  if (a.y === b.y) return `${bm[a.m - 1]} – ${bm[b.m - 1]} ${digits(b.y, lang)}`
+  return `${bm[a.m - 1]} ${digits(a.y, lang)} – ${bm[b.m - 1]} ${digits(b.y, lang)}`
+}

@@ -27,12 +27,12 @@ Reminders and routines stay on the phone. The only thing the app downloads is th
 src/            the app
   lib/          dates, astronomy, festivals, recurrence (pure TypeScript, no UI)
   state/        local stores: settings, reminders, routines, sync
-  screens/      Calendar, Today, Routine, Reminders, This month, Calendars, editors
+  screens/      Calendar, Today, Routine, Reminders, Events, Calendars, editors
   ui/           components, gestures, motion
   config.ts     default server and the calendars a fresh install follows
 shared/api.ts   the wire contract between app and server
 server/         the sync server and admin dashboard (Bun + SQLite)
-Modules/        app-local native modules: Alarms, Haptics, Pickers
+Modules/        app-local native modules: Alarms, Haptics, Pickers, Pinch, DeepLinks
 ```
 
 ## Run the app
@@ -103,6 +103,16 @@ bun run start     # http://localhost:8787, dashboard at /admin
 5. Share the join code. People enter it in **Settings → Calendars**. Public organisations also show up in the in-app directory.
 
 Your events appear in the month grid in your colour, holidays in red, with your icon and name on the day card. People who follow you can switch their grid to your week in Settings.
+
+Links open the app and ask before they follow anything:
+
+| Link | Opens |
+| --- | --- |
+| `purnima://follow/<slug>` or `https://purnima.safis.fyi/follow/<slug>` | a public calendar |
+| `purnima://join/<code>` or `https://purnima.safis.fyi/join/<code>` | a hidden calendar, by its join code |
+| `purnima://i/<invite>` or `https://purnima.safis.fyi/i/<invite>` | a one-time invite |
+
+The web links go straight into the app on Android. On iOS they open a page with an "Open in Purnima" button.
 
 ## Routines
 

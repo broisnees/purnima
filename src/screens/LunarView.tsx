@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { List, ListDataSource, View, type ListItem, type ListRenderers } from 'nitro-ui-renderer'
+import { List, ListDataSource, View, type ListItem, type ListRenderers, type ViewRef } from 'nitro-ui-renderer'
 import { patroDate } from '../lib/tithiRepeat'
-import { tithiName } from '../lib/astro'
+import { panchang, tithiName } from '../lib/astro'
 import { TithiSchedule } from '../ui/TithiSchedule'
 import { festivalIcon } from '../lib/festivalIcons'
 import { formatTime } from '../lib/format'
@@ -11,6 +11,7 @@ import {
   anomalySummary, buildLunarMonth, lunarCopy, lunarMonthLabel, pakshaSpanLabel, shortOtherDate,
   pakshaLabel, type LunarMilestone,
 } from '../lib/lunar'
+import { tithiOverride } from '../lib/remote'
 import type { Festival } from '../lib/festivals'
 import type { MonthModel } from '../lib/month'
 import type { AgendaItem } from '../state/agenda'
@@ -21,6 +22,7 @@ import { EventMark } from '../ui/EventMark'
 import { explain } from '../ui/ExplainSheet'
 import { MoonGlobe } from 'app-moonglobe'
 import { MoonGlyph } from '../ui/MoonGlyph'
+import { SPRING } from '../ui/motion'
 import { Pressable } from '../ui/Pressable'
 import { T } from '../ui/T'
 import { DARK, LIGHT, RADIUS, useTheme, type Theme } from '../ui/theme'
@@ -87,6 +89,8 @@ type Rows = {
     routine?: boolean
     f?: Festival
     text: string
+    /** Holiday tag, organisation and note, on their own line. */
+    sub?: string
     icon: IconName
     holiday: boolean
     today: boolean
@@ -108,6 +112,8 @@ export interface LunarViewProps {
   /** Changes when reminders, routines or synced calendars change. */
   dataKey: string
   onPick: (day: number) => void
+  /** Selects a day that may lie outside this month. */
+  onJump: (day: number) => void
   onOpen: (id: string, routine: boolean) => void
   onLong?: (day: number) => void
   onMoon?: (tithi: number) => void
@@ -124,6 +130,8 @@ const actions = {
   festival: (_f: Festival) => {},
   long: (_day: number) => {},
   moon: (_tithi: number) => {},
+  /** Opens the day of a tithi in the hero's fortnight. */
+  tithi: (_from: number, _tithi: number) => {},
 }
 
 const renderers: ListRenderers<Rows> = {
@@ -151,7 +159,7 @@ function createSource() {
 }
 
 export function LunarView({
-  model, today, selected, land, lang, primary, weekend, agendaDays, dataKey, onPick, onOpen, onLong, onMoon,
+  model, today, selected, land, lang, primary, weekend, agendaDays, dataKey, onPick, onJump, onOpen, onLong, onMoon,
 }: LunarViewProps) {
   const t = useTheme()
   const [filter, setFilter] = useState<FilterMode>('all')
@@ -160,6 +168,7 @@ export function LunarView({
   actions.setFilter = setFilter
   actions.long = onLong ?? (() => {})
   actions.moon = onMoon ?? (() => {})
+  actions.tithi = (from, tithi) => onJump(dayOfTithi(from, tithi))
   actions.explain = (tithi, note) => explain({ kind: 'tithi', tithi, note }, lang)
   actions.festival = (f) => explain({ kind: 'festival', f }, lang)
 
@@ -255,15 +264,15 @@ export function LunarView({
         d.festivals.forEach((ev, i) => {
           const org = ev.source !== undefined && ev.source !== 'core' ? orgProfile(ev.source)?.name : undefined
           const name = lang === 'ne' ? ev.ne : ev.en
-          const text = [name, ev.holiday ? tr('holiday', lang) : '', org, ev.note].filter(Boolean).join(' · ')
+          const sub = [ev.holiday ? tr('holiday', lang) : '', org, ev.note].filter(Boolean).join(' · ')
           const icon = festivalIcon(ev)
           const last = i === d.festivals.length - 1 && d.agenda.length === 0
           out.push({
             type: 'detail',
             key: `e:${day}:${ev.source ?? 'local'}:${ev.id ?? i}`,
             data: {
-              day, f: ev, text, icon, holiday: ev.holiday, today: isToday, selected: isSel, last, dark,
-              sig: `${base}|${ev.source ?? ''}|${text}|${icon}|${ev.holiday}|${isToday}|${isSel}|${last}`,
+              day, f: ev, text: name, sub, icon, holiday: ev.holiday, today: isToday, selected: isSel, last, dark,
+              sig: `${base}|${ev.source ?? ''}|${name}|${sub}|${icon}|${ev.holiday}|${isToday}|${isSel}|${last}`,
             },
           })
         })
@@ -328,7 +337,7 @@ export function LunarView({
       renderers={renderers}
       estimatedItemSize={64}
       layout={{ flex: 1 }}
-      contentPadding={{ top: 4, bottom: 32 }}
+      contentPadding={{ bottom: 32 }}
       showsVerticalScrollIndicator={false}
     />
   )
@@ -337,25 +346,25 @@ export function LunarView({
 function HeroRow({ day, tithi, step, today, label, date, other, title, paksha, primary, observances, riseLabel, setLabel, rise, set, dark, lang }: Rows['hero']) {
   const t = dark ? DARK : LIGHT
   return (
-    <View layout={{ marginHorizontal: 16, marginTop: 10, padding: 18, gap: 16 }} style={{ cornerRadius: RADIUS.group, background: t.groupedCard }}>
+    <View layout={{ marginHorizontal: 16, marginTop: 10, padding: 16, gap: 12 }} style={{ cornerRadius: RADIUS.group, background: t.groupedCard }}>
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View layout={{ flex: 1 }}>
           <T size="footnote" weight="semibold" color={today ? t.primaryText : t.secondary} iosRenderer="label">{label}</T>
           {/* Only the tithi name opens its explainer. */}
-          <Pressable onPress={() => actions.explain(tithi, paksha, day)} haptic="selection" pressScale={0.96} layout={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
-            <T size={27} weight="bold" color={t.foreground} iosRenderer="label">{title}</T>
+          <Pressable onPress={() => actions.explain(tithi, paksha, day)} haptic="selection" pressScale={0.96} layout={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
+            <T size={24} weight="bold" color={t.foreground} iosRenderer="label">{title}</T>
           </Pressable>
           <T size="sm" weight="medium" color={t.secondary} iosRenderer="label">{paksha}</T>
-          <T weight="semibold" color={t.foreground} layout={{ marginTop: 10 }} iosRenderer="label">{date}</T>
-          <T size="sm" color={t.secondary} iosRenderer="label">{other}</T>
+          <T size="sm" weight="semibold" color={t.foreground} layout={{ marginTop: 6 }} iosRenderer="label">{date}</T>
+          <T size="footnote" color={t.secondary} iosRenderer="label">{other}</T>
         </View>
         {/* The moon turns under a finger and opens its own page on a tap. */}
-        <MoonGlobe tithi={tithi} onTap={() => actions.moon(tithi)} layout={{ width: 128, height: 128 }} />
+        <MoonGlobe tithi={tithi} onTap={() => actions.moon(tithi)} layout={{ width: 108, height: 108 }} />
       </View>
-      <Fortnight shukla={tithi < 15} step={step} dark={dark} />
+      <Fortnight day={day} shukla={tithi < 15} step={step} dark={dark} />
       {observances !== '' && <T size="sm" weight="semibold" color={t.primaryText}>{observances}</T>}
       <TithiSchedule day={day} primary={primary} lang={lang} bare />
-      <View layout={{ flexDirection: 'row', gap: 12, paddingTop: 14 }}>
+      <View layout={{ flexDirection: 'row', gap: 12, paddingTop: 12 }}>
         <View layout={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1 }} style={{ background: t.separator }} />
         <SunTime label={riseLabel} time={rise} rise dark={dark} />
         <SunTime label={setLabel} time={set} rise={false} dark={dark} />
@@ -364,20 +373,48 @@ function HeroRow({ day, tithi, step, today, label, date, other, title, paksha, p
   )
 }
 
-/** The fifteen moons of the fortnight, the day's own one larger with a mark under it. */
-function Fortnight({ shukla, step, dark }: { shukla: boolean; step: number; dark: boolean }) {
+/**
+ * The day a tithi falls on, walking from `from` inside the same fortnight. A tithi that no sunrise
+ * touches has no day of its own, so the walk stops on the day after it.
+ */
+function dayOfTithi(from: number, tithi: number): number {
+  const at = (d: number) => tithiOverride(d) ?? panchang(d).tithi
+  const start = at(from)
+  if (start === tithi) return from
+  const dir = tithi > start ? 1 : -1
+  for (let d = from + dir; Math.abs(d - from) <= 17; d += dir) {
+    const x = at(d)
+    if (x === tithi || (dir > 0 ? x > tithi || x < start : x < tithi || x > start)) return d
+  }
+  return from
+}
+
+/** The fifteen moons of the fortnight, the day's own one larger with a mark under it. A tap goes to that tithi's day. */
+function Fortnight({ day, shukla, step, dark }: { day: number; shukla: boolean; step: number; dark: boolean }) {
   const t = dark ? DARK : LIGHT
+  const current = useRef<ViewRef>(null)
+  // The chosen moon springs up to size; the first draw is still.
+  const seen = useRef(day)
+  useLayoutEffect(() => {
+    const v = current.current
+    if (v === null || seen.current === day) return
+    seen.current = day
+    v.setScale(0.6, 0.6, 1)
+    v.animateSpring(SPRING.bouncy[0], SPRING.bouncy[1], () => v.setScale(1, 1, 1)).startAnimation()
+  }, [day])
   return (
-    <View layout={{ flexDirection: 'row', justifyContent: 'space-between', height: 32 }}>
+    <View layout={{ flexDirection: 'row', marginHorizontal: -4 }}>
       {Array.from({ length: 15 }, (_, i) => {
         const on = i + 1 === step
+        const tithi = shukla ? i : i + 15
         return (
-          <View key={i} layout={{ alignItems: 'center' }}>
-            <View layout={{ height: 22, justifyContent: 'center' }}>
-              <MoonGlyph tithi={shukla ? i : i + 15} size={on ? 22 : 14} dark={dark} />
+          <Pressable key={i} onPress={() => { if (!on) actions.tithi(day, tithi) }} haptic="selection" pressScale={0.8}
+            layout={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <View ref={on ? current : undefined}>
+              <MoonGlyph tithi={tithi} size={on ? 22 : 14} dark={dark} />
             </View>
-            {on && <View layout={{ width: 6, height: 6, marginTop: 4 }} style={{ background: t.primary, cornerRadius: 3 }} />}
-          </View>
+            {on && <View layout={{ position: 'absolute', bottom: 1, width: 6, height: 6 }} style={{ background: t.primary, cornerRadius: 3 }} />}
+          </Pressable>
         )
       })}
     </View>
@@ -387,11 +424,11 @@ function Fortnight({ shukla, step, dark }: { shukla: boolean; step: number; dark
 function SunTime({ label, time, rise, dark }: { label: string; time: string; rise: boolean; dark: boolean }) {
   const t = dark ? DARK : LIGHT
   return (
-    <View layout={{ flex: 1, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-      <Icon name={rise ? 'sunrise' : 'sun'} size={26} color={t.iconMuted} />
+    <View layout={{ flex: 1, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <Icon name={rise ? 'sunrise' : 'sunset'} size={22} color={t.iconMuted} />
       <View layout={{ flex: 1 }}>
-        <T size="footnote" color={t.secondary} iosRenderer="label">{label}</T>
-        <T weight="semibold" color={t.foreground} iosRenderer="label">{time}</T>
+        <T size="caption" color={t.secondary} iosRenderer="label">{label}</T>
+        <T size="sm" weight="semibold" color={t.foreground} iosRenderer="label">{time}</T>
       </View>
     </View>
   )
@@ -504,7 +541,7 @@ function DayRow({ day, num, wd, tithi, highlight, title, sub, red, today, select
 /** The moon in a day row; an event's icon is centred under it. */
 const MOON = 38
 
-function DetailRow({ day, id, routine, f, text, icon, holiday, today, selected, last, dark }: Rows['detail']) {
+function DetailRow({ day, id, routine, f, text, sub, icon, holiday, today, selected, last, dark }: Rows['detail']) {
   const t = dark ? DARK : LIGHT
   return (
     <Pressable
@@ -520,7 +557,10 @@ function DetailRow({ day, id, routine, f, text, icon, holiday, today, selected, 
       <View layout={{ width: MOON, alignItems: 'center' }}>
         <EventMark source={f?.source} icon={icon} size={22} color={holiday ? t.holiday : t.primaryText} />
       </View>
-      <T size="sm" weight="medium" color={holiday ? t.holiday : t.foreground} layout={{ flex: 1 }} iosRenderer="label">{text}</T>
+      <View layout={{ flex: 1 }}>
+        <T size="sm" weight="medium" color={holiday ? t.holiday : t.foreground} iosRenderer="label">{text}</T>
+        {sub !== undefined && sub !== '' && <T size="caption" color={t.secondary} numberOfLines={1} iosRenderer="label">{sub}</T>}
+      </View>
     </Pressable>
   )
 }

@@ -2,7 +2,6 @@ import { Image } from 'nitro-ui-renderer'
 import type { Image as Decoded, ImageLoader } from 'nitro-ui-renderer/hybrids'
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import { SheetSettled } from './Sheet'
-import { TypeContext } from './T'
 import hAlarm from '../assets/icons/huge/alarm.svg'
 import hArrowLeft from '../assets/icons/huge/arrow-left.svg'
 import hArrowUp from '../assets/icons/huge/arrow-up.svg'
@@ -535,11 +534,18 @@ export function preloadIcons(set: IconSet) {
   })
 }
 
-/** Grows with the text size, up to a fifth, so a large-text setup gets matching icons that still fit their tiles. */
+/** The Icon size setting as a factor. */
+export const IconScaleContext = createContext(1)
+
+/** An icon's drawn size after the Icon size setting. */
+export function useIconSize(base: number): number {
+  return Math.round(base * useContext(IconScaleContext))
+}
+
+/** Sized by the Icon size setting alone, so larger text does not swell the icons with it. */
 export function Icon({ name, size: base = 26, color }: { name: IconName; size?: number; color: string }) {
   const set = useContext(IconSetContext)
-  const { scale } = useContext(TypeContext)
-  const size = Math.round(base * Math.min(1.2, Math.max(1, scale)))
+  const size = useIconSize(base)
   const settled = useContext(SheetSettled)
   const ready = useSyncExternalStore(subscribe, readVersion)
   const loader = set === 'huge' ? (HUGE[name] ?? ICONS[name]) : ICONS[name]

@@ -1930,7 +1930,7 @@ async function sharingTab(org) {
 
   return h('div', {},
     section('Who can follow', manage ? 'Change it any time. Switching to invite only keeps everyone who already joined with your code.' : 'Only an owner can change this.', reviewNote, vis),
-    org.visibility === 'invite' ? null : section('Join code', 'People open Purnima, go to Settings, Calendars, and type this code.', h('div', { class: 'row wrap', style: { gap: '14px' } }, code, h('div', { class: 'grow' }), copy(org.joinCode), manage ? newCode : null)),
+    org.visibility === 'invite' ? null : section('Join code', 'People open the link on their phone, or type this code in Purnima under Settings, Calendars.', h('div', { class: 'row wrap', style: { gap: '14px' } }, code, h('div', { class: 'grow' }), copy(org.joinCode), copy(`${location.origin}/join/${org.joinCode}`, 'Copy link'), manage ? newCode : null)),
     section('One-time links', org.visibility === 'invite' ? 'The only way in. Each link lets one phone follow.' : 'Each link lets one phone follow, even if you go invite only later.',
       h('div', { class: 'row wrap' }, count, days, h('div', { class: 'grow', style: { 'min-width': '180px' } }, label), make), linkList),
     section('Followers', 'Phones that follow this calendar, from the directory, a join code or a link. You never see who.', h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { style: { 'font-size': '24px', 'font-weight': 600 } }, followers), h('span', { class: 'small muted' }, `${followers === 1 ? 'phone follows' : 'phones follow'} this calendar`)), manage && followers > 0 ? resetAll : null)),

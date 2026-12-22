@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
-import { Image, ScrollView, ScrollViewContent, TextInput, View, Keyboard, type TextInputRef } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent, TextInput, View, Keyboard, type TextInputRef } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
 import type { OrgProfile } from '../../shared/api'
 import { DEFAULT_SERVER } from '../config'
 import { plural, relativeMinutes, tr, type Lang, type StringKey } from '../lib/i18n'
+import { clearOpenedLink, useOpenedLink } from '../state/openedLink'
 import { updateSettings, useSettings } from '../state/settings'
 import {
-  cachedDirectory, follow, followedOrgs, getSyncStatus, joinWithCode, resetCursors, searchDirectory, syncNow, unfollow, useOrgLogo, useSyncVersion,
+  cachedDirectory, follow, followedOrgs, getSyncStatus, joinWithCode, resetCursors, searchDirectory, syncNow, unfollow, useSyncVersion,
 } from '../state/sync'
 import { Header, IconButton, Page, Section, Separator, useKeyboard } from '../ui/components'
 import { haptic } from '../ui/feedback'
 import { Icon } from '../ui/Icon'
+import { FollowSheet } from '../ui/FollowSheet'
+import { OrgBadge } from '../ui/OrgBadge'
 import { Pressable } from '../ui/Pressable'
+import { SheetHost, presentSheet } from '../ui/Sheet'
 import { T } from '../ui/T'
 import { useTheme } from '../ui/theme'
 import { showToast } from '../ui/toast'
@@ -23,24 +27,6 @@ function ago(ms: number, lang: Lang): string {
   if (min < 1) return tr('justNow', lang).toLowerCase()
   if (min < 24 * 60) return relativeMinutes(-min, lang)
   return new Date(ms).toLocaleDateString()
-}
-
-/** The organisation's logo, or its initial on its colour until a logo arrives. */
-export function OrgBadge({ org, slug, size = 40 }: { org?: OrgProfile; slug: string; size?: number }) {
-  const logo = useOrgLogo(slug)
-  const color = org?.color ?? '#71717b'
-  if (logo !== undefined) {
-    return (
-      <View layout={{ width: size, height: size, overflow: 'hidden' }} style={{ cornerRadius: size * 0.3 }}>
-        <Image image={logo} resizeMode="cover" layout={{ width: size, height: size }} />
-      </View>
-    )
-  }
-  return (
-    <View layout={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} style={{ background: color, cornerRadius: size * 0.3 }}>
-      <T size={size * 0.42} weight="bold" color="#ffffff">{(org?.name ?? slug).slice(0, 1).toUpperCase()}</T>
-    </View>
-  )
 }
 
 /**
@@ -84,6 +70,14 @@ export function CalendarsScreen() {
 
   useEffect(() => void syncNow(), [])
 
+  // A link to follow a calendar opened this page: ask first.
+  const link = useOpenedLink()
+  useEffect(() => {
+    if (link === null) return
+    presentSheet(<FollowSheet link={link} lang={lang} />)
+    clearOpenedLink()
+  }, [link])
+
   const join = () => {
     if (joining || code.replace(/[^a-z0-9]/gi, '').length < 4) {
       haptic('warning')
@@ -123,6 +117,7 @@ export function CalendarsScreen() {
   const followedSlugs = new Set(followed.map((f) => f.slug))
 
   return (
+    <View layout={{ flex: 1 }}>
     <Page header={header}>
       <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false} onScroll={() => { if (keyboard > 0) void Keyboard.dismiss({ animated: true }) }}>
         <ScrollViewContent layout={{ padding: 16, gap: 20, paddingBottom: 40 + keyboard }}>
@@ -212,6 +207,8 @@ export function CalendarsScreen() {
         </ScrollViewContent>
       </ScrollView>
     </Page>
+    <SheetHost overlay />
+    </View>
   )
 }
 

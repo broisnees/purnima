@@ -17,6 +17,8 @@ export interface UpdateCheck {
   readonly staleDays: number
   /** A flexible update already finished downloading and waits for a restart. */
   readonly downloaded: boolean
+  /** The store gave no answer (offline, sideloaded, no Play services), so `available` means nothing. */
+  readonly failed: boolean
 }
 
 /**
@@ -31,7 +33,7 @@ export declare class AppUpdate extends HybridObject {
   version(): string
   /** The installed build number (version code on Android, CFBundleVersion on iOS). */
   build(): string
-  /** Asks the store whether a newer build is out. Never throws: failures read as not available. */
+  /** Asks the store whether a newer build is out. Never throws: failures set `failed`. */
   check(): Promise<UpdateCheck>
   /**
    * Shows the store's update dialog. `immediate` blocks the app until it installs; otherwise it

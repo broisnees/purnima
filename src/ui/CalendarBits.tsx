@@ -4,9 +4,11 @@ import { View } from 'nitro-ui-renderer'
 import type { Festival } from '../lib/festivals'
 import { digits, tr, type Lang } from '../lib/i18n'
 import { rangeLabel, routineColor, tick, useDayProgress, useDoneOn, type Routine } from '../state/routines'
+import { updateSettings, useSettings } from '../state/settings'
 import { orgProfile } from '../state/sync'
 import { toggleWorkDay } from '../state/workDays'
-import { Section, Separator } from './components'
+import { clearDaysWithUndo, markIdOf } from '../state/marks'
+import { IconButton, Section, Separator } from './components'
 import { haptic } from './feedback'
 import { festivalIcon } from '../lib/festivalIcons'
 import { canExplain, explain } from './ExplainSheet'
@@ -38,10 +40,11 @@ export function EventPill({ f, lang }: { f: Festival; lang: Lang }) {
   const t = useTheme()
   const tone = eventTone(f, t)
   const org = sourceName(f)
+  const mark = markIdOf(f.id)
   return (
     <Pressable
       onPress={() => explain({ kind: 'festival', f }, lang)}
-      disabled={!canExplain({ kind: 'festival', f })}
+      disabled={mark === undefined && !canExplain({ kind: 'festival', f })}
       pressScale={0.96}
       layout={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingHorizontal: 12, minHeight: 30, maxWidth: '100%' }}
       style={{ background: tone.bg, cornerRadius: 15 }}
@@ -58,21 +61,25 @@ export function EventPill({ f, lang }: { f: Festival; lang: Lang }) {
 export function EventLine({ f, lang }: { f: Festival; lang: Lang }) {
   const t = useTheme()
   const org = sourceName(f)
+  const mark = markIdOf(f.id)
   return (
-    <Pressable
-      onPress={() => explain({ kind: 'festival', f }, lang)}
-      disabled={!canExplain({ kind: 'festival', f })}
-      pressScale={0.98}
-      layout={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}
-    >
-      <EventMark source={f.source} icon={festivalIcon(f)} size={18} color={t.iconMuted} />
-      <View layout={{ flex: 1 }}>
-        <T weight="medium" color={t.foreground} numberOfLines={2}>{lang === 'ne' ? f.ne : f.en}</T>
-        {(org !== undefined || f.note !== undefined) && (
-          <T size="sm" color={t.secondary} numberOfLines={2}>{[org, f.note].filter(Boolean).join(' · ')}</T>
-        )}
-      </View>
-    </Pressable>
+    <View layout={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Pressable
+        onPress={() => explain({ kind: 'festival', f }, lang)}
+        disabled={!canExplain({ kind: 'festival', f })}
+        pressScale={0.98}
+        layout={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}
+      >
+        <EventMark source={f.source} icon={festivalIcon(f)} size={18} color={t.iconMuted} />
+        <View layout={{ flex: 1 }}>
+          <T weight="medium" color={t.foreground} numberOfLines={2}>{lang === 'ne' ? f.ne : f.en}</T>
+          {(org !== undefined || f.note !== undefined) && (
+            <T size="sm" color={t.secondary} numberOfLines={2}>{[org, f.note].filter(Boolean).join(' · ')}</T>
+          )}
+        </View>
+      </Pressable>
+      {mark !== undefined && <IconButton icon="x" size={36} iconSize={18} color={t.iconMuted} onPress={() => clearDaysWithUndo(mark, f.day, f.day, lang)} />}
+    </View>
   )
 }
 
@@ -110,6 +117,21 @@ export function WorkDayButton({ day, status, lang }: { day: number; status: 'off
 }
 
 /** The day's checklist as a compact grouped list; the circle ticks an item for that day. */
+/** One row that folds the tithi timings and the panchang away, and remembers the choice. */
+export function DetailsRow({ lang, bare = false }: { lang: Lang; bare?: boolean }) {
+  const t = useTheme()
+  const { dayDetails } = useSettings()
+  return (
+    <Pressable onPress={() => updateSettings({ dayDetails: !dayDetails })} haptic="light" pressScale={0.98}
+      layout={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: bare ? 0 : 16 }}
+      style={bare ? undefined : { background: t.groupedCard, cornerRadius: 16 }}>
+      <Icon name="sparkles" size={22} color={t.iconMuted} />
+      <T size="sm" weight="medium" color={bare ? t.secondary : t.foreground} layout={{ flex: 1 }}>{tr('dayDetails', lang)}</T>
+      <Icon name={dayDetails ? 'chevron-down' : 'chevron-right'} size={20} color={t.iconMuted} />
+    </Pressable>
+  )
+}
+
 export function RoutineSection({ routines, day, lang, onOpen }: { routines: readonly Routine[]; day: number; lang: Lang; onOpen: (id: string) => void }) {
   const t = useTheme()
   // Hooks before the early return; they hand back fresh values after each tick.

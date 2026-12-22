@@ -3,8 +3,11 @@ package com.margelo.nitro.app.systembars
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.TypedValue
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.invoke
@@ -42,8 +45,51 @@ class HybridSystemBars : HybridSystemBarsSpec() {
     }
   }
 
+  /** Android 14 and later enlarge headings less than body text, so it depends on the size. */
+  override fun fontScale(size: Double): Double {
+    val metrics = AndroidHost.context.resources.displayMetrics
+    return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size.toFloat(), metrics) / (size * metrics.density)
+  }
+
+  override fun setImmersive(on: Boolean, awake: Boolean) {
+    Handler(Looper.getMainLooper()).post {
+      val window = runCatching { AndroidHost.activity.window }.getOrNull() ?: return@post
+      if (on && awake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+      // Without this the screen gets a black band beside the camera once the bars are gone.
+      if (Build.VERSION.SDK_INT >= 28) {
+        window.attributes = window.attributes.apply {
+          if (on) {
+            cutout = cutout ?: layoutInDisplayCutoutMode
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+          } else {
+            cutout?.let { layoutInDisplayCutoutMode = it }
+            cutout = null
+          }
+        }
+      }
+      if (Build.VERSION.SDK_INT >= 30) {
+        window.insetsController?.let {
+          if (on) {
+            it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            it.hide(WindowInsets.Type.systemBars())
+          } else {
+            it.show(WindowInsets.Type.systemBars())
+          }
+        }
+      } else {
+        val decor = window.decorView
+        @Suppress("DEPRECATION")
+        val flags = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+        @Suppress("DEPRECATION")
+        decor.systemUiVisibility = if (on) decor.systemUiVisibility or flags else decor.systemUiVisibility and flags.inv()
+      }
+    }
+  }
+
   companion object : HybridSystemBarsSpec.Companion {
     private var back: OnBackPressedCallback? = null
+    /** The window's own cutout mode, kept while the bars are hidden. */
+    private var cutout: Int? = null
 
     override fun constructor() = HybridSystemBars()
   }

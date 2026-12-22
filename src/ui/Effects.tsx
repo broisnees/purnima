@@ -27,8 +27,14 @@ const signal = new Signal()
 const year = () => new Date().getFullYear()
 const dayStamp = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() }
 
+/** The day of the welcome stays quiet: snow or a gift over an app seen for the first time only confuses. */
+export function skipLaunchEffect() {
+  settingsStore.set('fx.quiet', dayStamp())
+}
+
 /** True when the occasion's effect hasn't played on launch today; marks it as played. */
 export function claimLaunchEffect(occasion: Occasion): boolean {
+  if (settingsStore.getNumber('fx.quiet') === dayStamp()) return false
   const key = `fx.launch.${occasion.id}`
   const today = dayStamp()
   if (settingsStore.getNumber(key) === today) return false

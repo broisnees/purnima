@@ -11,6 +11,7 @@ import { formatTime } from '../lib/format'
 import { digits, tr, type Lang } from '../lib/i18n'
 import { showToast } from '../ui/toast'
 import { nativeAlarms, registerAlarmOwner } from './reminders'
+import { useSettings } from './settings'
 import { Signal, newId } from './storage'
 
 export interface Routine {
@@ -97,6 +98,13 @@ const sortKey = (r: Routine) => (r.anytime === true ? 24 * 60 : r.start)
 export function allRoutines(): readonly Routine[] {
   if (sorted === null) sorted = [...map().values()].sort((a, b) => sortKey(a) - sortKey(b) || a.created - b.created)
   return sorted
+}
+
+/** Routines stay out of the way until there is one, or until they are switched on in Settings, More. */
+export function useRoutineShown(): boolean {
+  const { routineTab } = useSettings()
+  useRoutinesVersion()
+  return routineTab ?? allRoutines().length > 0
 }
 
 export function getRoutine(id: string): Routine | undefined {

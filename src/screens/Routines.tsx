@@ -11,7 +11,7 @@ import {
 import { useSettings } from '../state/settings'
 import { useCalendarDataVersion } from '../state/sync'
 import { isWeekend, useWeek, weekOf } from '../state/week'
-import { Chip, Empty, Header, IconButton, KeyboardDismissLayer, Page, Section, useKeyboardLiftInTab, useKeyboardUp, TodayPill } from '../ui/components'
+import { Chip, Empty, Header, IconButton, KeyboardDismissLayer, Page, Section, SplitPage, useToolsWidth, useKeyboardLiftInTab, useKeyboardUp, TodayPill } from '../ui/components'
 import { haptic } from '../ui/feedback'
 import { Icon, iconOr } from '../ui/Icon'
 import { once } from '../lib/once'
@@ -20,6 +20,7 @@ import { Pressable } from '../ui/Pressable'
 import { SwipeRow } from '../ui/SwipeRow'
 import { T } from '../ui/T'
 import { useTheme } from '../ui/theme'
+import { useWindow } from '../ui/window'
 import { DayStrip } from '../ui/DayStrip'
 import { showToast } from '../ui/toast'
 import type { RootNav } from './routes'
@@ -59,6 +60,8 @@ export function RoutinesScreen() {
   const nav = useNavigation<RootNav>()
   const { lang, primary } = useSettings()
   const keyboardUp = useKeyboardUp()
+  const { wide } = useWindow()
+  const tools = useToolsWidth()
   const today = todayDay()
   const [day, setDay] = useState(today)
   const isToday = day === today
@@ -117,11 +120,8 @@ export function RoutinesScreen() {
     />
   )
 
-  return (
-    <Page header={header}>
-      <View layout={{ flex: 1 }}>
-      <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
-        <ScrollViewContent layout={{ padding: 16, gap: 14, paddingBottom: 24 }}>
+  const strip = (
+    <>
           {/* Days scroll freely, one at a time; the dot shows each day's ticks: none, some, all. */}
           <DayStrip
             day={day} today={today} lang={lang} primary={primary} dark={t.dark}
@@ -135,7 +135,10 @@ export function RoutinesScreen() {
           />
 
           {selected.total > 0 && <ProgressCard done={selected.done} total={selected.total} lang={lang} />}
-
+    </>
+  )
+  const items = (
+    <>
           {list.length === 0 ? (
             <Empty icon="list-check" title={tr('noItems', lang)} body={tr('noItemsHint', lang)} />
           ) : (
@@ -147,17 +150,52 @@ export function RoutinesScreen() {
           )}
 
           <JournalCard day={day} isToday={isToday} lang={lang} writing={writing} onWrite={() => setWriting(true)} />
-        </ScrollViewContent>
-      </ScrollView>
-      {/* While the keyboard is up, a tap or drag anywhere above the bar only closes it. */}
-      <KeyboardDismissLayer />
-      {!isToday && !keyboardUp && <TodayPill label={tr('today', lang)} onPress={() => setDay(today)} />}
-      </View>
+    </>
+  )
+  const bar = (
       <KeyboardBar>
         {writing
           ? <JournalEditor key={`j${day}`} day={day} isToday={isToday} lang={lang} />
           : <Composer key={`c${day}`} day={day} isToday={isToday} lang={lang} />}
       </KeyboardBar>
+  )
+  const pill = !isToday && !keyboardUp && <TodayPill label={tr('today', lang)} onPress={() => setDay(today)} />
+
+  // Sideways: the days and the line to add on the left, the day's list on the right.
+  if (wide) {
+    return (
+      <SplitPage leftWidth={tools} header={null} left={
+        <View layout={{ flex: 1 }}>
+          {header}
+          <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+            <ScrollViewContent layout={{ paddingHorizontal: 16, paddingTop: 4, gap: 14, paddingBottom: 8 }}>{strip}</ScrollViewContent>
+          </ScrollView>
+          {bar}
+        </View>
+      }>
+        <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+          <ScrollViewContent layout={{ padding: 16, gap: 14, paddingBottom: 24 }}>{items}</ScrollViewContent>
+        </ScrollView>
+        <KeyboardDismissLayer />
+        {pill}
+      </SplitPage>
+    )
+  }
+
+  return (
+    <Page header={header}>
+      <View layout={{ flex: 1 }}>
+      <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+        <ScrollViewContent layout={{ padding: 16, gap: 14, paddingBottom: 24 }}>
+          {strip}
+          {items}
+        </ScrollViewContent>
+      </ScrollView>
+      {/* While the keyboard is up, a tap or drag anywhere above the bar only closes it. */}
+      <KeyboardDismissLayer />
+      {pill}
+      </View>
+      {bar}
     </Page>
   )
 }

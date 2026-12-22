@@ -13,7 +13,7 @@ import {
 } from '../state/reminders'
 import { presentExactAlarmSheet, presentNotificationSheet } from '../ui/PermissionSheet'
 import { useSettings } from '../state/settings'
-import { Chip, Empty, Header, IconButton, KeyboardDismissLayer, Page } from '../ui/components'
+import { Chip, Empty, Header, IconButton, KeyboardDismissLayer, Page, SplitPage, useToolsWidth } from '../ui/components'
 import { Icon, type IconName } from '../ui/Icon'
 import { once } from '../lib/once'
 import { haptic } from '../ui/feedback'
@@ -21,6 +21,7 @@ import { Pressable } from '../ui/Pressable'
 import { SwipeRow } from '../ui/SwipeRow'
 import { T } from '../ui/T'
 import { useTheme } from '../ui/theme'
+import { useWindow } from '../ui/window'
 import type { RootNav } from './routes'
 import { lunarRepeatPhrase, tithiKey } from '../lib/tithiRepeat'
 
@@ -78,6 +79,8 @@ export function RemindersScreen() {
   const { lang, primary } = useSettings()
   const version = useRemindersVersion()
   const health = useAlarmHealth()
+  const { wide } = useWindow()
+  const tools = useToolsWidth()
   const [source] = useState(createSource)
   const [showDone, setShowDone] = useState(false)
   const [tick, setTick] = useState(0)
@@ -112,8 +115,10 @@ export function RemindersScreen() {
     const today = dateToDay(new Date(now))
     const items: ListItem<Rows>[] = []
     const dark = t.dark
-    if (!health.notifications) items.push({ type: 'notice', key: 'notif', data: { id: 'notif', icon: 'bell', title: tr('notifOff', lang), body: tr('notifOffBody', lang), tone: 'danger', dark } })
-    else if (!health.exact) items.push({ type: 'notice', key: 'exact', data: { id: 'exact', icon: 'alarm', title: tr('exactOff', lang), body: tr('exactOffBody', lang), tone: 'warning', dark } })
+    // A permission matters once something is due to ring; before that it is only noise.
+    const waiting = allReminders().some((r) => !r.done)
+    if (waiting && !health.notifications) items.push({ type: 'notice', key: 'notif', data: { id: 'notif', icon: 'bell', title: tr('notifOff', lang), body: tr('notifOffBody', lang), tone: 'danger', dark } })
+    else if (waiting && !health.exact) items.push({ type: 'notice', key: 'exact', data: { id: 'exact', icon: 'alarm', title: tr('exactOff', lang), body: tr('exactOffBody', lang), tone: 'warning', dark } })
     const all = allReminders()
     const groups: { key: StringKey; list: Reminder[] }[] = [
       { key: 'overdue', list: [] }, { key: 'today', list: [] }, { key: 'tomorrow', list: [] }, { key: 'upcoming', list: [] },
@@ -159,15 +164,16 @@ export function RemindersScreen() {
     filled.current = true
   }, [source, version, lang, primary, showDone, health, t.dark, tick])
 
-  return (
-    <Page header={<Header title={tr('reminders', lang)} actions={<IconButton icon="settings" onPress={() => once(() => nav.push('Settings'))} />} />}>
-      <Composer lang={lang} primary={primary} onPick={(text, tithi) => once(() => nav.push('Reminder', { text, tithi }))} />
-      <View layout={{ flex: 1 }}>
-        <List dataSource={source} renderers={renderers} layout={{ flex: 1 }} contentPadding={{ bottom: 24 }} showsVerticalScrollIndicator={false} />
-        <KeyboardDismissLayer />
-      </View>
-    </Page>
+  const header = <Header title={tr('reminders', lang)} />
+  const composer = <Composer lang={lang} primary={primary} onPick={(text, tithi) => once(() => nav.push('Reminder', { text, tithi }))} />
+  const list = (
+    <View layout={{ flex: 1 }}>
+      <List dataSource={source} renderers={renderers} layout={{ flex: 1 }} contentPadding={{ bottom: 24 }} showsVerticalScrollIndicator={false} />
+      <KeyboardDismissLayer />
+    </View>
   )
+  if (wide) return <SplitPage leftWidth={tools} header={null} left={<View>{header}{composer}</View>}>{list}</SplitPage>
+  return <Page header={header}>{composer}{list}</Page>
 }
 
 /** Type a reminder in plain words; Enter adds it. Shows what it understood as you type. */

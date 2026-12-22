@@ -381,6 +381,28 @@ export function inviteToken(input: string): string | null {
   return /thi_[\w-]{20,80}/.exec(input)?.[0] ?? null
 }
 
+/** What a link to follow a calendar points at: a public calendar, a join code or a one-time invite. */
+export type FollowLink = { readonly kind: 'org' | 'code' | 'invite'; readonly id: string }
+
+/** Reads `purnima://follow/<slug>`, `/join/<code>` or `/i/<invite>`, or the same page on the website. */
+export function followLink(url: string): FollowLink | null {
+  const m = /^(?:purnima:\/\/|https:\/\/purnima\.safis\.fyi\/)(follow|join|i)\/([\w-]{2,100})\/?(?:[?#].*)?$/i.exec(url.trim())
+  if (m === null) return null
+  const id = m[2]!
+  switch (m[1]!.toLowerCase()) {
+    case 'follow': return /^[a-z0-9][a-z0-9-]{1,39}$/.test(id) ? { kind: 'org', id } : null
+    case 'join': return /^[a-z0-9-]{4,16}$/i.test(id) ? { kind: 'code', id: id.toUpperCase() } : null
+    default: return inviteToken(id) === id ? { kind: 'invite', id } : null
+  }
+}
+
+/** The calendar behind a link, without following it or using the invite up. A join code does not say. */
+export async function peekFollowLink(link: FollowLink): Promise<OrgProfile | null> {
+  if (link.kind === 'code') return null
+  if (link.kind === 'org') return (await getJson<OrgProfile>(`/v1/orgs/${link.id}`)).body!
+  return (await getJson<{ org: OrgProfile }>(`/v1/invite/${link.id}`)).body!.org
+}
+
 /** Follows by join code or one-time invite link. Resolves with the profile; rejects with a readable message. */
 export async function joinWithCode(input: string): Promise<OrgProfile> {
   const token = inviteToken(input)

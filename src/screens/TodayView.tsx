@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  AnimationCurve, GestureRecognizerState, PanGestureRecognizer, ScrollView, ScrollViewContent, View, type ViewRef,
+  AnimationCurve, GestureRecognizerState, PanGestureRecognizer, ScrollView, ScrollViewContent, View, useSafeAreaInsets, type ViewRef,
 } from 'nitro-ui-renderer'
 import { localSunriseMs, localSunsetMs, KARANA_EN, KARANA_NE, NAKSHATRA_EN, NAKSHATRA_NE, YOGA_EN, YOGA_NE, limbs, tithiName } from '../lib/astro'
 import { dayToAd, dayToBs, dayToMs, weekday } from '../lib/bs'
@@ -9,15 +9,15 @@ import { eventsOn } from '../lib/remote'
 import { formatTime, weekdayName } from '../lib/format'
 import { AD_MONTHS, BS_MONTHS, WEEKDAYS_SHORT, digits, tr, type Lang } from '../lib/i18n'
 import { completeWithUndo, remindersBetween, type Reminder } from '../state/reminders'
-import { Chip, Header, IconButton, Page, Section, Separator, TodayPill } from '../ui/components'
+import { Chip, Header, IconButton, Page, Section, Separator, SplitPage, TodayPill } from '../ui/components'
 import { ViewButton } from '../ui/ViewSwitch'
 import { TithiSchedule } from '../ui/TithiSchedule'
 import { WeatherChip } from '../ui/WeatherCard'
 import { useSettings } from '../state/settings'
 import { dayStatus, isWeekend, useWeek, weekOf } from '../state/week'
-import { useRoutinesOn } from '../state/routines'
+import { useRoutineShown, useRoutinesOn } from '../state/routines'
 import { useCalendarDataVersion } from '../state/sync'
-import { EventPill, RoutineSection, WorkDayButton } from '../ui/CalendarBits'
+import { DetailsRow, EventPill, RoutineSection, WorkDayButton } from '../ui/CalendarBits'
 import { Celebration } from '../ui/Celebration'
 import { moodFor } from '../lib/season'
 import { occasionOn } from '../lib/occasions'
@@ -25,10 +25,11 @@ import { playEffect } from '../ui/Effects'
 import { haptic } from '../ui/feedback'
 import { explain } from '../ui/ExplainSheet'
 import { Icon, type IconName } from '../ui/Icon'
-import { SPRING, project } from '../ui/motion'
+import { SPRING, project, heading } from '../ui/motion'
 import { DayStrip } from '../ui/DayStrip'
 import { Pressable } from '../ui/Pressable'
 import { T } from '../ui/T'
+import { RAIL, useWindow } from '../ui/window'
 import { RADIUS, useTheme } from '../ui/theme'
 
 /**
@@ -40,14 +41,13 @@ const FESTIVE_IDS = new Set(['dashain', 'tihar', 'newyear', 'holi', 'christmas']
 const played = new Set<string>()
 
 export function TodayView({
-  today, lang, primary, remindersVersion, onSearch, onSettings, onAdd, onRoutineNew, onOpen, onRoutine,
+  today, lang, primary, remindersVersion, onSearch, onAdd, onRoutineNew, onOpen, onRoutine,
 }: {
   today: number
   lang: Lang
   primary: 'bs' | 'ad'
   remindersVersion: number
   onSearch: () => void
-  onSettings: () => void
   onAdd: (day: number) => void
   onRoutineNew: (day: number) => void
   onOpen: (id: string) => void
@@ -83,7 +83,10 @@ export function TodayView({
   const accent = holiday || dayOff ? t.holiday : t.primary
   // The day's mood (a festival, else the season) marks the card's corner; tapping it lets the mood
   // drift across the card. A festival plays it once by itself per app session, unless turned off.
-  const { celebrate, showRoutines } = useSettings()
+  const { celebrate, showRoutines, dayDetails } = useSettings()
+  const routineShown = useRoutineShown()
+  const win = useWindow()
+  const insets = useSafeAreaInsets()
   const occasion = useMemo(() => occasionOn(day), [day])
   const mood = useMemo(() => moodFor(day, festivals), [day, festivals])
   const [play, setPlay] = useState(0)
@@ -118,7 +121,7 @@ export function TodayView({
   const pan = useMemo(() => {
     const p = new PanGestureRecognizer()
     p.gestureRecognizerShouldBegin = (r, v) => {
-      const { x, y } = r.translation(v)
+      const { x, y } = heading(r, v)
       return Math.abs(x) > Math.abs(y) * 1.2
     }
     p.onPan = (r, v) => {
@@ -150,7 +153,6 @@ export function TodayView({
             {!isToday && <Chip compact label={tr('today', lang)} onPress={() => step(today > day ? 1 : -1, today)} />}
             <IconButton icon="search" size={44} onPress={onSearch} />
             <ViewButton view="day" lang={lang} />
-            <IconButton icon="settings" size={44} onPress={onSettings} />
           </>
         }
       />
@@ -158,11 +160,8 @@ export function TodayView({
     </View>
   )
 
-  return (
-    <Page header={header}>
-      <View layout={{ flex: 1 }}>
-      <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
-        <ScrollViewContent layout={{ padding: 16, gap: 14, paddingBottom: 72 }}>
+  const leaf = (
+    <>
           <View ref={hero} gestureRecognizers={[pan]}>
             <Pressable
               onPress={() => {}}
@@ -213,16 +212,18 @@ export function TodayView({
             dotKey={`${syncVersion}:${JSON.stringify(w)}`}
             onPick={(d) => { if (d !== day) step(d > day ? 1 : -1, d) }}
           />
-
+    </>
+  )
+  const rest = (
+    <>
           <View layout={{ flexDirection: 'row', gap: 12 }}>
             <Tile onPress={() => explain({ kind: 'tithi', tithi: tithi }, lang)} icon="moon" label={`${tr('tithiLabel', lang)} · ${lunar}`} value={tithiName(tithi, lang === 'ne')} sub={`${paksha} ${tr('paksha', lang)}`} />
             <Tile icon="sunrise" label={tr('sunLabel', lang)} value={formatTime(localSunriseMs(day), lang)} sub={`${tr('setsAt', lang)} ${formatTime(localSunsetMs(day), lang)}`} />
           </View>
 
-          
-
-          <TithiSchedule day={day} primary={primary} lang={lang} />
-          <PanchangCard day={day} lang={lang} line={full} />
+          <DetailsRow lang={lang} />
+          {dayDetails && <TithiSchedule day={day} primary={primary} lang={lang} />}
+          {dayDetails && <PanchangCard day={day} lang={lang} line={full} />}
 
           {showRoutines && <RoutineSection routines={routines} day={day} lang={lang} onOpen={onRoutine} />}
 
@@ -254,7 +255,7 @@ export function TodayView({
               <Icon name="bell" size={22} color={t.primaryText} />
               <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{tr('addReminder', lang)}</T>
             </Pressable>
-            <Pressable
+            {routineShown && <Pressable
               onPress={() => onRoutineNew(day)}
               haptic="light"
               pressScale={0.97}
@@ -263,12 +264,44 @@ export function TodayView({
             >
               <Icon name="alarm" size={22} color={t.primaryText} />
               <T size="sm" weight="semibold" color={t.foreground} numberOfLines={1}>{tr('addRoutine', lang)}</T>
-            </Pressable>
+            </Pressable>}
           </View>
+    </>
+  )
+  const pill = !isToday && <TodayPill label={tr('today', lang)} onPress={() => step(today > day ? 1 : -1, today)} />
 
+  // Sideways the date stays on the left while the rest of the day scrolls beside it.
+  if (win.wide) {
+    return (
+      <SplitPage
+        leftWidth={Math.round((win.w - RAIL) * 0.48)}
+        header={header}
+        left={
+          <View layout={{ flex: 1 }}>
+            <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+              <ScrollViewContent layout={{ padding: 16, gap: 14 }}>{leaf}</ScrollViewContent>
+            </ScrollView>
+            {pill}
+          </View>
+        }
+      >
+        <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+          <ScrollViewContent layout={{ paddingHorizontal: 16, paddingTop: 4, gap: 14, paddingBottom: 24 + insets.bottom }}>{rest}</ScrollViewContent>
+        </ScrollView>
+      </SplitPage>
+    )
+  }
+
+  return (
+    <Page header={header}>
+      <View layout={{ flex: 1 }}>
+      <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+        <ScrollViewContent layout={{ padding: 16, gap: 14, paddingBottom: 72 }}>
+          {leaf}
+          {rest}
         </ScrollViewContent>
       </ScrollView>
-      {!isToday && <TodayPill label={tr('today', lang)} onPress={() => step(today > day ? 1 : -1, today)} />}
+      {pill}
       </View>
     </Page>
   )

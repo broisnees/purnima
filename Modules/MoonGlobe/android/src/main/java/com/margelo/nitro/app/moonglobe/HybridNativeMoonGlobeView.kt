@@ -18,6 +18,12 @@ private constructor(
       globe.setTithi(value)
     }
 
+  override var ambient: Boolean = false
+    set(value) {
+      field = value
+      globe.ambient = value
+    }
+
   override var onSpinStart: Callback<() -> Unit>? = null
 
   override var onTap: Callback<() -> Unit>? = null

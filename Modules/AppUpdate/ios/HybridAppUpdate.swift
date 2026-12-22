@@ -14,7 +14,7 @@ final class HybridAppUpdate: HybridAppUpdateSpec {
   func check() throws -> any Promise<UpdateCheck> {
     let promise: any Promise<UpdateCheck> = .pending()
     promise.resolve(result: UpdateCheck(
-      available: false, versionCode: 0, immediate: false, flexible: false, priority: 0, staleDays: -1, downloaded: false))
+      available: false, versionCode: 0, immediate: false, flexible: false, priority: 0, staleDays: -1, downloaded: false, failed: true))
     return promise
   }
 

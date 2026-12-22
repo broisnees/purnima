@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Google Play In-App Updates. Play shows its own dialog; this only asks and reports. Off Play (a
- * sideloaded APK, an emulator without Play) every call fails quietly and reads as no update.
+ * sideloaded APK, an emulator without Play) nothing throws: a check comes back as `failed`.
  */
 class HybridAppUpdate : HybridAppUpdateSpec() {
   private val ctx get() = AndroidHost.context.applicationContext
@@ -38,7 +38,7 @@ class HybridAppUpdate : HybridAppUpdateSpec() {
 
   override fun check(): Promise<UpdateCheck> {
     val promise = Promise<UpdateCheck>()
-    val none = UpdateCheck(false, 0.0, false, false, 0.0, -1.0, false)
+    val none = UpdateCheck(false, 0.0, false, false, 0.0, -1.0, downloaded = false, failed = true)
     try {
       manager.appUpdateInfo
         .addOnSuccessListener { u ->
@@ -53,6 +53,7 @@ class HybridAppUpdate : HybridAppUpdateSpec() {
             priority = u.updatePriority().toDouble(),
             staleDays = (u.clientVersionStalenessDays() ?: -1).toDouble(),
             downloaded = downloaded,
+            failed = false,
           ))
         }
         .addOnFailureListener { promise.resolve(none) }

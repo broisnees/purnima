@@ -6,13 +6,15 @@
 
 import { createContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
-  AnimationCurve, GestureRecognizerState, PanGestureRecognizer, TapGestureRecognizer, View, useSafeAreaInsets,
+  AnimationCurve, GestureRecognizerState, Keyboard, PanGestureRecognizer, ScrollView, ScrollViewContent, TapGestureRecognizer, View, useSafeAreaInsets,
   type ViewRef,
 } from 'nitro-ui-renderer'
 import { SystemBars } from 'app-systembars'
 import { Signal } from '../state/storage'
-import { SPRING, project, rubberBand } from './motion'
+import { useKeyboard } from './components'
+import { SPRING, project, rubberBand, heading } from './motion'
 import { RADIUS, useTheme } from './theme'
+import { useWindow } from './window'
 
 let content: { readonly id: number; readonly node: ReactNode; readonly scrolls: boolean } | null = null
 let seq = 0
@@ -91,10 +93,25 @@ export const SheetSettled = createContext(0)
 
 /** Off-screen start; taller than any sheet here, short enough that the spring stays quick. */
 const OFFSCREEN = 720
+/** Wider than this a sheet stands in the middle. */
+const SHEET_MAX = 640
 
 function SheetFrame({ children, scrolls }: { children: ReactNode; scrolls: boolean }) {
   const t = useTheme()
   const insets = useSafeAreaInsets()
+  const win = useWindow()
+  // A field in the sheet stays above the keyboard.
+  const keyboard = useKeyboard((inset) => inset)
+  const up = useRef(0)
+  up.current = keyboard
+  // On its side a phone is too low for most sheets: the content scrolls inside one no taller than the screen.
+  const inner = useRef<ViewRef>(null)
+  const [tall, setTall] = useState(0)
+  const low = win.wide && win.h < 560 && !scrolls
+  useLayoutEffect(() => {
+    const h = low ? inner.current?.getFrame().height ?? 0 : 0
+    if (Math.abs(h - tall) > 0.5) setTall(h)
+  })
   const scrim = useRef<ViewRef>(null)
   const panel = useRef<ViewRef>(null)
   const [settled, setSettled] = useState(0)
@@ -118,6 +135,7 @@ function SheetFrame({ children, scrolls }: { children: ReactNode; scrolls: boole
     close = (then) => {
       if (leaving) return
       leaving = true
+      if (up.current > 0) void Keyboard.dismiss({ animated: true })
       const h = p.getFrame().height || OFFSCREEN
       s.animate(0.18, AnimationCurve.EaseIn, () => { s.opacity = 0 }).startAnimation()
       p.animate(0.2, AnimationCurve.EaseIn, () => p.setTranslation(0, h, 0)).startAnimation()
@@ -144,7 +162,7 @@ function SheetFrame({ children, scrolls }: { children: ReactNode; scrolls: boole
     r.gestureRecognizerShouldBegin = (g) => {
       const still = scrim.current
       if (still === null) return false
-      const { x, y } = g.translation(still)
+      const { x, y } = heading(g, still)
       return y > 0 && y > Math.abs(x)
     }
     r.onPan = (g) => {
@@ -167,19 +185,24 @@ function SheetFrame({ children, scrolls }: { children: ReactNode; scrolls: boole
     return r
   }, [])
 
+  const body = <SheetSettled.Provider value={settled}>{children}</SheetSettled.Provider>
   return (
     <View layout={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'flex-end' }}>
       <View ref={scrim} gestureRecognizers={[tap]} layout={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} style={{ background: t.scrim }} />
       <View
         ref={panel}
         gestureRecognizers={scrolls ? [] : [pan]}
-        layout={{ paddingBottom: insets.bottom + 12, maxHeight: '88%' }}
+        layout={{ paddingBottom: insets.bottom + keyboard + 12, maxHeight: win.h > 0 && win.h < 560 ? '96%' : '88%', ...(win.w > SHEET_MAX ? { width: SHEET_MAX, alignSelf: 'center' } : undefined) }}
         style={{ background: t.screen, cornerRadius: RADIUS.group, maskedCorners: ['topLeft', 'topRight'] }}
       >
         <View gestureRecognizers={scrolls ? [pan] : []} layout={{ alignItems: 'center', paddingTop: scrolls ? 10 : 8, paddingBottom: scrolls ? 12 : 4 }}>
           <View layout={{ width: 36, height: 5 }} style={{ background: t.selected, cornerRadius: 2.5 }} />
         </View>
-        <SheetSettled.Provider value={settled}>{children}</SheetSettled.Provider>
+        {low ? (
+          <ScrollView layout={{ height: Math.min(tall === 0 ? win.h * 0.8 : tall, win.h * 0.96 - insets.bottom - keyboard - 34), flex: 0 }} showsVerticalScrollIndicator={false}>
+            <ScrollViewContent><View ref={inner}>{body}</View></ScrollViewContent>
+          </ScrollView>
+        ) : body}
       </View>
     </View>
   )

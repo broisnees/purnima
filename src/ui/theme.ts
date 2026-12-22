@@ -261,3 +261,11 @@ export function currentTheme(): Theme {
 /** Grouped card corner radius and row height (T3 mobile's Android shape tokens). */
 export const RADIUS = { group: 24, card: 20, pill: 999, cell: 14 } as const
 export const ROW = 60
+
+/** One of my mark colours as text or an icon: lighter on the dark theme, where the full colour is hard to read. */
+export function inkOf(color: string, dark: boolean): string {
+  if (!dark) return color
+  const n = parseInt(color.slice(1, 7), 16)
+  const up = (v: number) => Math.round(v + (255 - v) * 0.38)
+  return `#${((up(n >> 16) << 16) | (up((n >> 8) & 255) << 8) | up(n & 255)).toString(16).padStart(6, '0')}`
+}
