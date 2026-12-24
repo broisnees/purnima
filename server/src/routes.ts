@@ -16,10 +16,12 @@ import { todayDay } from '../../src/lib/bs'
 import { aiEnabled, extractEvents } from './extract'
 import { parseJsonEvents, toJson } from './eventsJson'
 import { createMcp } from './mcp'
+import { publicMcp } from './mcp-public'
 import { type Accounts, createAccounts, type InviteKind, type User } from './accounts'
 import { createGoogleFlow, type Exchange, type GoogleConfig, googleConfig, googleExchange, safeNext } from './google'
 
 const MAX_BODY = 1 << 20
+const MAX_PUBLIC_MCP = 64 << 10
 const MAX_LOGO = 256 << 10
 const MAX_UPLOAD = 10 << 20
 const MAX_SOURCES = 20
@@ -845,6 +847,16 @@ export function createHandler(opts: HandlerOptions): App {
       }),
     ],
 
+    // The national calendar for any AI agent: read-only and computed in memory, so it needs no account.
+    [
+      'POST',
+      /^\/mcp\/public$/,
+      async (c) => {
+        const out = await publicMcp.handle(undefined, await readJson(c.req, MAX_PUBLIC_MCP, true))
+        return out === null ? new Response(null, { status: 202, headers: CORS }) : json(out)
+      },
+    ],
+
     ['GET', /^\/llms\.txt$/, (c) => new Response(llmsTxt(publicUrl(c)), { headers: { ...CORS, 'Content-Type': 'text/plain; charset=utf-8' } })],
 
     [
@@ -974,11 +986,18 @@ function llmsTxt(base: string): string {
 > Purnima is a Nepali Bikram Sambat calendar. Organisations (schools, offices, government bodies)
 > publish their own events to it. People see them in the app next to the national calendar.
 
+## Nepali dates, festivals and tithis (no account)
+
+MCP:    ${base}/mcp/public  (Streamable HTTP, read-only, no key)
+Tools:  get_day, find_festival, list_festivals, find_tithi, convert_date
+
+## An organisation's calendar
+
 An agent can manage one organisation's events with an agent key the organisation made in
 its dashboard (AI agents tab), or with the organisation's admin token (it starts with tho_). National days, festivals, BS month lengths and tithis are the core
 calendar: read-only, nobody edits them through the API.
 
-## MCP (recommended)
+### MCP (recommended)
 
 Endpoint: ${base}/mcp  (Streamable HTTP, JSON responses)
 Header:   Authorization: Bearer <agent key or organisation token>
@@ -988,7 +1007,7 @@ Tools:    get_calendar_info, list_events, add_events, update_event, delete_event
 Example config for an MCP client:
 {"mcpServers":{"Purnima":{"type":"http","url":"${base}/mcp","headers":{"Authorization":"Bearer tho_..."}}}}
 
-## Plain HTTP
+### Plain HTTP
 
 All need: Authorization: Bearer <agent key or organisation token>. <slug> is the organisation id.
 
@@ -999,7 +1018,7 @@ POST   ${base}/v1/admin/sources/<slug>/events               add one event
 PATCH  ${base}/v1/admin/sources/<slug>/events/<id>          change fields of one event
 DELETE ${base}/v1/admin/sources/<slug>/events/<id>          delete one event
 
-## Event fields
+### Event fields
 
 title     English title (required, up to 120 characters)
 titleNe   Nepali title in Devanagari

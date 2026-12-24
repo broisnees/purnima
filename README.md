@@ -90,6 +90,10 @@ bun run seed      # demo school, prints the admin tokens and a join code
 bun run start     # http://localhost:8787, dashboard at /admin
 ```
 
+## Ask an AI assistant
+
+Add `https://purnima.safis.fyi/mcp/public` as a custom connector (a remote MCP server) in Claude or any assistant that supports MCP. No account or key. Then ask "when is the next Dashain?", "what is today's tithi?" or "convert 15 Poush 2083 to AD".
+
 ## For schools, offices and government bodies
 
 1. The server's admin creates your organisation and hands you an **admin token** and a **join code**.

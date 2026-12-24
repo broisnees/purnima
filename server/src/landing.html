@@ -106,6 +106,16 @@
   .browser .bar em { flex: 1; text-align: center; font-style: normal; font-size: 12.5px; color: var(--faint); margin-right: 50px; }
   .browser img { width: 100%; height: auto; aspect-ratio: 1600 / 1000; }
 
+  .ask { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 48px; align-items: start; }
+  .ask > * { min-width: 0; }
+  .ask ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .ask li { padding: 15px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; }
+  .ask h3 { font-size: 15.5px; font-weight: 600; margin: 0 0 6px; }
+  .ask p { color: var(--muted); font-size: 14.5px; margin: 0 0 14px; text-wrap: pretty; }
+  .copy { display: flex; align-items: center; gap: 8px; margin: 0 0 28px; padding: 6px 6px 6px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); }
+  .copy code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+  .copy .btn { flex: none; min-width: 78px; background: none; font-family: inherit; cursor: pointer; }
+
   .end { text-align: center; padding: 120px 0 132px; border-top: 1px solid var(--line); }
   .end h2 { margin: 0 auto; }
   .end .sub { margin: 18px auto 0; }
@@ -116,6 +126,7 @@
   @media (max-width: 900px) {
     nav .hide { display: none; }
     .features { grid-template-columns: 1fr 1fr; }
+    .ask { grid-template-columns: 1fr; gap: 40px; }
     .show, .show.flip { grid-template-columns: 1fr; gap: 48px; justify-items: center; }
     .show.flip > :first-child { order: 2; }
     .steps { grid-template-columns: 1fr 1fr; row-gap: 8px; }
@@ -138,6 +149,7 @@
     <a class="brand" href="/"><img src="/icon.svg" alt="">Purnima</a>
     <nav>
       <a class="hide" href="#features">Features</a>
+      <a class="hide" href="#ask">Ask AI</a>
       <a class="hide" href="#organisations">For organisations</a>
       <a class="btn gh" href="https://github.com/panelab/purnima" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
       <a class="btn" href="/admin">Sign in</a>
@@ -234,6 +246,31 @@
   </div>
 </section>
 
+<section id="ask">
+  <div class="wrap">
+    <p class="kicker">For AI assistants</p>
+    <h2>Ask your assistant when Dashain is</h2>
+    <p class="sub">Connect Purnima to Claude or any assistant that supports MCP. It then looks up Nepali dates instead of guessing them. No account and no key.</p>
+    <div class="ask">
+      <ul aria-label="Questions to ask">
+        <li>When is the next Dashain, and which days are holidays?</li>
+        <li>What is today's Nepali date and tithi?</li>
+        <li>When is the next Ekadashi?</li>
+        <li>Convert 15 Poush 2083 to AD.</li>
+        <li lang="ne">यो वर्ष तिहार कहिले हो?</li>
+      </ul>
+      <div>
+        <h3>Connector address</h3>
+        <p>In Claude, open Settings, then Connectors, add a custom connector and paste this.</p>
+        <div class="copy"><code id="ask-connector">https://purnima.safis.fyi/mcp/public</code><button class="btn" type="button" aria-describedby="ask-connector">Copy</button></div>
+        <h3>Claude Code</h3>
+        <p>Run this once in a terminal.</p>
+        <div class="copy"><code id="ask-command">claude mcp add --transport http purnima https://purnima.safis.fyi/mcp/public</code><button class="btn" type="button" aria-describedby="ask-command">Copy</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="organisations">
   <div class="wrap">
     <p class="kicker">For organisations</p>
@@ -288,6 +325,20 @@
     document.getElementById('today').classList.add('on')
   }
 
+
+  for (const box of document.querySelectorAll('.copy')) {
+    const button = box.querySelector('button')
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(box.querySelector('code').textContent)
+        button.textContent = 'Copied'
+      } catch {
+        getSelection().selectAllChildren(box.querySelector('code'))
+        button.textContent = 'Selected'
+      }
+      setTimeout(() => { button.textContent = 'Copy' }, 1600)
+    })
+  }
 </script>
 </body>
 </html>
