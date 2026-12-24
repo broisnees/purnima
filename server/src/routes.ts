@@ -16,12 +16,11 @@ import { todayDay } from '../../src/lib/bs'
 import { aiEnabled, extractEvents } from './extract'
 import { parseJsonEvents, toJson } from './eventsJson'
 import { createMcp } from './mcp'
-import { publicMcp } from './mcp-public'
+import { fetchPublicMcp, PUBLIC_MCP_PATH } from './mcp-public'
 import { type Accounts, createAccounts, type InviteKind, type User } from './accounts'
 import { createGoogleFlow, type Exchange, type GoogleConfig, googleConfig, googleExchange, safeNext } from './google'
 
 const MAX_BODY = 1 << 20
-const MAX_PUBLIC_MCP = 64 << 10
 const MAX_LOGO = 256 << 10
 const MAX_UPLOAD = 10 << 20
 const MAX_SOURCES = 20
@@ -842,19 +841,8 @@ export function createHandler(opts: HandlerOptions): App {
       /^\/mcp$/,
       guarded(async (c, auth) => {
         if (auth.role !== 'org') throw new HttpError(403, 'connect with an organisation token; the core calendar is read-only')
-        const out = await mcp.handle(auth.slug, await readJson(c.req, MAX_BODY, true))
-        return out === null ? new Response(null, { status: 202, headers: CORS }) : json(out)
+        return mcp.handle(auth.slug, c.req.headers, await readJson(c.req, MAX_BODY, true))
       }),
-    ],
-
-    // The national calendar for any AI agent: read-only and computed in memory, so it needs no account.
-    [
-      'POST',
-      /^\/mcp\/public$/,
-      async (c) => {
-        const out = await publicMcp.handle(undefined, await readJson(c.req, MAX_PUBLIC_MCP, true))
-        return out === null ? new Response(null, { status: 202, headers: CORS }) : json(out)
-      },
     ],
 
     ['GET', /^\/llms\.txt$/, (c) => new Response(llmsTxt(publicUrl(c)), { headers: { ...CORS, 'Content-Type': 'text/plain; charset=utf-8' } })],
@@ -957,6 +945,8 @@ export function createHandler(opts: HandlerOptions): App {
 
   async function fetch(req: Request, ip = 'unknown'): Promise<Response> {
     const url = new URL(req.url)
+    // The national calendar for any AI agent. Ahead of the routes because those wait for the database.
+    if (url.pathname === PUBLIC_MCP_PATH) return fetchPublicMcp(req)
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
     let pathMatched = false
     try {

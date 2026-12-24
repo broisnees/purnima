@@ -190,7 +190,7 @@ function monthMatches(word: string, aliases: readonly (readonly string[])[]): nu
 }
 
 /** Dates the query names, nearest to today first. */
-function dateHits(q: string, today: number): Hit[] {
+export function dateHits(q: string, today: number): Hit[] {
   const out: Hit[] = []
   const iso = /^(\d{4})[-/. ](\d{1,2})[-/. ](\d{1,2})$/.exec(q)
   if (iso !== null) {

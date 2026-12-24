@@ -4,8 +4,8 @@
  * only, core is read-only, every write validated.
  */
 import { EVENT_ICONS } from '../../shared/api'
-import { dayToBs, todayDay } from '../../src/lib/bs'
-import { dayRange, formatBs, parseDay } from './dates'
+import { dayToBs } from '../../src/lib/bs'
+import { dayRange, formatBs, nepalToday, parseDay } from './dates'
 import { formatAd, parseJsonEvents, toJson } from './eventsJson'
 import { HttpError } from './http'
 import { createMcpServer } from './mcp-rpc'
@@ -60,7 +60,7 @@ export function createMcp(store: Store) {
   async function call(slug: string, name: string, args: Record<string, unknown>): Promise<unknown> {
     switch (name) {
       case 'get_calendar_info': {
-        const today = todayDay()
+        const today = nepalToday()
         const { min, max } = dayRange()
         return {
           organisation: await store.adminOrg(slug),
@@ -106,6 +106,7 @@ export function createMcp(store: Store) {
   return createMcpServer<string>({
     name: 'Purnima',
     instructions: (slug) => `Manage the calendar of the organisation "${slug}" in the Purnima Nepali calendar. Call get_calendar_info first.`,
+    shared: false,
     tools: TOOLS,
     call,
   })

@@ -120,6 +120,16 @@ Public routes send `Access-Control-Allow-Origin: *` and JSON. Every error is `{ 
 
 `/mcp/public` answers questions like "when is Dashain?" for any AI assistant that speaks MCP. It needs no key, reads nothing from the database and changes nothing. The answers come from the app's own calendar code in `../src/lib` with the corrections in `core/core.json`, so the assistant and the app agree. "Today" is the date in Nepal.
 
+Every result starts with `answer`, a sentence an assistant can repeat, followed by the details. Dates can be written as "tomorrow", "15 Poush 2083" or "2083-09-15" (a plain year up to 2034 is AD, later ones BS), and near spellings of a festival still find it.
+
+**Speed.** `worker/mcp.ts` runs this endpoint as a Worker of its own, `purnima-mcp`, near the caller instead of next to the database in Seoul. Its route takes `/mcp/public` ahead of the main Worker, which answers the same way when the route is absent. It speaks MCP 2026-07-28 (no handshake, a tool list clients may keep for an hour) and the older versions. Finished answers stay in memory, up to 4 MB, keyed by the day in Nepal.
+
+```sh
+bunx wrangler deploy -c wrangler.mcp.jsonc
+```
+
+Deploy it together with the main Worker whenever `core.json` or the calendar code changes, or the two answer differently.
+
 BS 2067 to 2083 follow published calendars ([coverage](core/COVERAGE.md)). Days outside those years carry `calculated: true` and a note that the official date can differ. When a new year is published in `core.json`, move `PUBLISHED` in `src/mcp-public.ts` with it.
 
 ```sh

@@ -112,6 +112,7 @@
   .ask li { padding: 15px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; }
   .ask h3 { font-size: 15.5px; font-weight: 600; margin: 0 0 6px; }
   .ask p { color: var(--muted); font-size: 14.5px; margin: 0 0 14px; text-wrap: pretty; }
+  .add { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
   .copy { display: flex; align-items: center; gap: 8px; margin: 0 0 28px; padding: 6px 6px 6px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); }
   .copy code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
   .copy .btn { flex: none; min-width: 78px; background: none; font-family: inherit; cursor: pointer; }
@@ -255,6 +256,7 @@
       <ul aria-label="Questions to ask">
         <li>When is the next Dashain, and which days are holidays?</li>
         <li>What is today's Nepali date and tithi?</li>
+        <li>How many days until Tihar?</li>
         <li>When is the next Ekadashi?</li>
         <li>Convert 15 Poush 2083 to AD.</li>
         <li lang="ne">यो वर्ष तिहार कहिले हो?</li>
@@ -263,6 +265,9 @@
         <h3>Connector address</h3>
         <p>In Claude, open Settings, then Connectors, add a custom connector and paste this.</p>
         <div class="copy"><code id="ask-connector">https://purnima.safis.fyi/mcp/public</code><button class="btn" type="button" aria-describedby="ask-connector">Copy</button></div>
+        <h3>One click</h3>
+        <p>Opens the editor and asks before it adds anything.</p>
+        <div class="add"><a class="btn" href="cursor://anysphere.cursor-deeplink/mcp/install?name=purnima&amp;config=eyJ1cmwiOiJodHRwczovL3B1cm5pbWEuc2FmaXMuZnlpL21jcC9wdWJsaWMifQ%3D%3D">Add to Cursor</a><a class="btn" href="vscode:mcp/install?%7B%22name%22%3A%22purnima%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fpurnima.safis.fyi%2Fmcp%2Fpublic%22%7D">Add to VS Code</a></div>
         <h3>Claude Code</h3>
         <p>Run this once in a terminal.</p>
         <div class="copy"><code id="ask-command">claude mcp add --transport http purnima https://purnima.safis.fyi/mcp/public</code><button class="btn" type="button" aria-describedby="ask-command">Copy</button></div>
