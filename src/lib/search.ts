@@ -65,7 +65,7 @@ const EVENT_ALIASES: Readonly<Record<string, string>> = {
   'hartalika-teej': 'haritalika teej tij हरितालिका',
   'indra-jatra': 'yenya punhi yenyaa',
   'ghatasthapana': 'dashain dasain navaratri nawaratri दशैं',
-  'fulpati': 'phulpati phoolpati saptami दशैं',
+  'fulpati': 'phulpati phoolpati saptami dashain dasain दशैं',
   'maha-ashtami': 'mahaastami astami dashain dasain दशैं',
   'maha-navami': 'mahanavami nawami dashain dasain दशैं',
   'vijaya-dashami': 'bijaya dashami dasami dashain dasain tika teeka दशैं',
@@ -75,6 +75,7 @@ const EVENT_ALIASES: Readonly<Record<string, string>> = {
   'kukur-tihar': 'narak chaturdashi tihar deepawali diwali',
   'laxmi-puja': 'lakshmi puja lakshmi pooja tihar deepawali diwali dipawali दीपावली',
   'govardhan-puja': 'gobardhan goru puja mha puja mhapuja nepal sambat new year tihar म्हपूजा',
+  'mha-puja': 'mhapuja nepal sambat new year tihar म्हपूजा',
   'bhai-tika': 'bhaitika bhai teeka bhai dooj kija puja tihar',
   'chhath-parva': 'chhath chhat chath surya puja',
   'yomari-punhi': 'yomari purnima yomaripunhi यःमरि पुन्हि',
@@ -101,7 +102,8 @@ const EVENT_ALIASES: Readonly<Record<string, string>> = {
   'labour-day': 'labor day may day majdur diwas',
 }
 
-function eventText(f: Festival): string {
+/** An event's names plus the other spellings people type, lowercase. */
+export function eventText(f: Festival): string {
   const alias = f.source === undefined || f.source === 'core' ? EVENT_ALIASES[festivalKey(f.en)] : undefined
   return (alias === undefined ? `${f.en}\n${f.ne}` : `${f.en}\n${f.ne}\n${alias}`).toLowerCase()
 }
@@ -188,7 +190,7 @@ function monthMatches(word: string, aliases: readonly (readonly string[])[]): nu
 }
 
 /** Dates the query names, nearest to today first. */
-function dateHits(q: string, today: number): Hit[] {
+export function dateHits(q: string, today: number): Hit[] {
   const out: Hit[] = []
   const iso = /^(\d{4})[-/. ](\d{1,2})[-/. ](\d{1,2})$/.exec(q)
   if (iso !== null) {

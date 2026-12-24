@@ -4,15 +4,14 @@
  * only, core is read-only, every write validated.
  */
 import { EVENT_ICONS } from '../../shared/api'
-import { dayToBs, todayDay } from '../../src/lib/bs'
-import { dayRange, formatBs, parseDay } from './dates'
+import { dayToBs } from '../../src/lib/bs'
+import { dayRange, formatBs, nepalToday, parseDay } from './dates'
 import { formatAd, parseJsonEvents, toJson } from './eventsJson'
 import { HttpError } from './http'
+import { createMcpServer } from './mcp-rpc'
 import type { Store } from './store'
 import { parseEvent } from './validate'
 import { eventInput } from './store'
-
-const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
 const EVENT_SCHEMA = {
   type: 'object',
@@ -57,13 +56,11 @@ const TOOLS = [
   { name: 'convert_date', description: 'Convert a date between Bikram Sambat and Gregorian.', inputSchema: { type: 'object', properties: { date: { type: 'string', description: 'bs:YYYY-MM-DD or ad:YYYY-MM-DD' } }, required: ['date'] } },
 ]
 
-type Rpc = { jsonrpc: '2.0'; id?: string | number | null; method: string; params?: Record<string, unknown> }
-
 export function createMcp(store: Store) {
   async function call(slug: string, name: string, args: Record<string, unknown>): Promise<unknown> {
     switch (name) {
       case 'get_calendar_info': {
-        const today = todayDay()
+        const today = nepalToday()
         const { min, max } = dayRange()
         return {
           organisation: await store.adminOrg(slug),
@@ -106,54 +103,11 @@ export function createMcp(store: Store) {
     }
   }
 
-  async function handle(slug: string, msg: Rpc): Promise<object | null> {
-    const reply = (result: unknown) => ({ jsonrpc: '2.0', id: msg.id ?? null, result })
-    switch (msg.method) {
-      case 'initialize': {
-        const asked = String(msg.params?.protocolVersion ?? '')
-        return reply({
-          protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0],
-          capabilities: { tools: {} },
-          serverInfo: { name: 'Purnima', version: '1.0.0' },
-          instructions: `Manage the calendar of the organisation "${slug}" in the Purnima Nepali calendar. Call get_calendar_info first.`,
-        })
-      }
-      case 'ping':
-        return reply({})
-      case 'tools/list':
-        return reply({ tools: TOOLS })
-      case 'tools/call': {
-        const name = String(msg.params?.name ?? '')
-        try {
-          const out = await call(slug, name, (msg.params?.arguments ?? {}) as Record<string, unknown>)
-          return reply({ content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out })
-        } catch (e) {
-          if (!(e instanceof HttpError)) throw e
-          return reply({ isError: true, content: [{ type: 'text', text: JSON.stringify({ error: e.message, ...e.extra }) }] })
-        }
-      }
-      default:
-        if (msg.method.startsWith('notifications/')) return null
-        return { jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32601, message: `method ${msg.method} not found` } }
-    }
-  }
-
-  return {
-    /** One message or a batch; null when every message was a notification (the reply is 202). */
-    async handle(slug: string, body: unknown): Promise<object | null> {
-      if (Array.isArray(body)) {
-        // One after the other, in the order the agent sent them.
-        const out: object[] = []
-        for (const m of body) {
-          const r = await handle(slug, m as Rpc)
-          if (r !== null) out.push(r)
-        }
-        return out.length > 0 ? out : null
-      }
-      if (typeof body !== 'object' || body === null || typeof (body as Rpc).method !== 'string') {
-        return { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'invalid request' } }
-      }
-      return handle(slug, body as Rpc)
-    },
-  }
+  return createMcpServer<string>({
+    name: 'Purnima',
+    instructions: (slug) => `Manage the calendar of the organisation "${slug}" in the Purnima Nepali calendar. Call get_calendar_info first.`,
+    shared: false,
+    tools: TOOLS,
+    call,
+  })
 }

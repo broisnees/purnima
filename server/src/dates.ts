@@ -1,4 +1,5 @@
 import { adToDay, bsInRange, bsMaxYear, bsMonthLength, bsToDay, BS_MIN_YEAR, dayToAd, dayToBs } from '../../src/lib/bs'
+import { NPT_OFFSET_MIN } from '../../src/lib/astro'
 import { festivalsForYear } from '../../src/lib/festivals'
 import { HttpError } from './http'
 
@@ -44,6 +45,9 @@ export function parseDay(value: unknown, field: string): number {
   if (day < min || day > max) throw new HttpError(400, `${field}: outside the supported BS range`)
   return day
 }
+
+/** Today in Nepal, wherever the server runs. */
+export const nepalToday = (now = Date.now()) => Math.floor((now + NPT_OFFSET_MIN * 60_000) / 86_400_000)
 
 /** `"bs:2083-09-15"` for a day number, for messages and CSV. */
 export function formatBs(day: number): string {

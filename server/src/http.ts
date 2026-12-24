@@ -11,7 +11,7 @@ export class HttpError extends Error {
 export const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match, X-Thithi-Key, X-Thithi-Keys',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match, X-Thithi-Key, X-Thithi-Keys, Mcp-Protocol-Version, Mcp-Session-Id, Mcp-Method, Mcp-Name',
   'Access-Control-Expose-Headers': 'ETag',
   'Access-Control-Max-Age': '86400',
 }

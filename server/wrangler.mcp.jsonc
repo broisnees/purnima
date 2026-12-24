@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "purnima-mcp",
+  "main": "worker/mcp.ts",
+  "account_id": "16b2c363a412bfaaec2a5a2572964728",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  // A route runs before the main Worker's custom domain on the same host. No "placement": it stays near the caller.
+  "routes": [{ "pattern": "purnima.safis.fyi/mcp/public*", "zone_name": "safis.fyi" }],
+  "observability": { "enabled": true }
+}
